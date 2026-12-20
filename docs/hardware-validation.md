@@ -8,6 +8,33 @@ All automated tests run offline. The physical unit reported product 1C75:028C. T
 
 [physical_reference.rs](../tests/physical_reference.rs) compares all 18 device bytes, all 215 configuration bytes, eight names and the identity reply after stripping USB MIDI framing. Only the guest supplies the emulated values. Neither fixture is a boot input.
 
+## Normal and update mode on the same unit
+
+The owner entered update mode with buttons 3 and 4 following the [Arturia procedure](https://support.arturia.com/hc/en-us/articles/4405748009362-MIDI-Control-Center-MCC-Firmware-Update), then powered up normally after the capture. Both normal captures matched all 18 device and 215 configuration bytes in the original reference. The [update fixture](../tests/fixtures/physical-update-usb.json) contains only the device and configuration bytes and the DFU interface label. The serial string was never requested by the capture tool.
+
+| Observation | Normal | Update |
+| --- | --- | --- |
+| VID and PID | 1C75 / 028C | 1C75 / 028C |
+| bcdDevice | 0x1201 | 0x0200 |
+| Configuration length | 215 | 27 |
+| Interfaces | DFU, Audio Control, MIDI Streaming | DFU only, index 0, label MCU Flash |
+| Endpoints beyond EP0 | OUT 0x02, IN 0x81 | None |
+| EP0 maximum packet | 64 | 64 |
+| DFU class, subclass, protocol | FE / 01 / 02 | FE / 01 / 02 |
+| DFU attributes, detach timeout | 0x0B, 255 ms | 0x0B, 255 ms |
+| wTransferSize | 64 bytes | 64 bytes |
+| bcdDFU | 0x0110 | 0x011A |
+
+Windows reported the same Arturia MIDI driver in both modes. The [offline decoder](../src/firmware/package_audit/usb_modes.rs) checks revision, interface layout and endpoints together. VID/PID and the presence of DFU alone are ambiguous. The raw bcdDevice values are USB revision fields. The capture cannot establish a bootloader software version. The label supplies no memory map. The [private-test reader](usb-identity.md) is separate from the three physical captures. Only simulated descriptors have been tested for that profile.
+
+The [Windows tool](../tools/usb_descriptors.py) opens only the matching parent hub with zero desired access. It reads the [connection information](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbioctl/ni-usbioctl-ioctl_usb_get_node_connection_information_ex) and [standard descriptors](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbioctl/ni-usbioctl-ioctl_usb_get_descriptor_from_node_connection). It never opens a MIDI port, requests DFU state, sends vendor commands or writes to device storage. Windows performs its usual enumeration independently.
+
+For a coordinated physical session only, run `python tools/usb_descriptors.py normal`, then `update` and `restored` separately after the owner changes modes on the same port. The tool expects this unit's profiles, stores captures under ignored `out/` and removes the local port comparison token after a successful return. For routine offline checks use `package-audit` and `rehearse-install`. They load the curated fixtures and never invoke the Windows tool.
+
+## Official firmware reinstallation
+
+In a later session the owner installed 1.2.1 from MCC and reported a successful automatic restart. The recorder observed the same port return from the 27-byte update configuration to the original 215-byte MIDI configuration. See the [capture results and limits](update-package.md#official-121-reinstallation) for transfer counts and timing.
+
 ## Performance capture
 
 The player selected Arturia Program and performed a short sequence. The [reference](../tests/fixtures/arturia-program.json) contains the original 201 channel voice messages and driver timestamps in microseconds. The [replay](../examples/physical-panel.json) supplies switch contacts, travel intervals and analog levels. It uses simulated time. Both runs used the main USB MIDI cable.

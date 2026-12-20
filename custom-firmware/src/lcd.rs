@@ -1,6 +1,6 @@
 use crate::{
-    board_layout::{DISPLAY_BYTES, HEIGHT, WIDTH},
     font,
+    geometry::{DISPLAY_BYTES, HEIGHT, WIDTH},
 };
 
 pub struct Lcd {

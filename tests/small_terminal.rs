@@ -80,7 +80,10 @@ fn guest_distinguishes_encoder_soft_keys_taps_and_holds_without_repeats() -> Res
 fn invalid_or_missing_pages_sequences_and_protocol_versions_abort_cleanly() -> Result<()> {
     let mut guest = CustomFirmware::power_on()?;
     let logo = guest.display().clone();
+    let mut bad_rgb = frame(1, 255, 0x11);
+    bad_rgb[11] = 64;
     for invalid in [
+        bad_rgb,
         frame(1, 1, 0),
         frame(2, 255, 0),
         packet(3, &[1, 0, 0, 0, 255]),

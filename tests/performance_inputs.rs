@@ -24,6 +24,35 @@ fn serial(instrument: &mut Instrument) -> Vec<u8> {
 }
 
 #[test]
+fn native_midi_matches_stock_contact_samples() -> Result<()> {
+    let mut reference = boot()?;
+    let mut native = keylab61_lab::emulation::NativeTerminal::power_on()?;
+    for travel_ms in [1, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 70, 100] {
+        for key in [24, 25] {
+            reference.set_key(key, true, u16::from(travel_ms) * 10)?;
+            reference.advance_scans(2)?;
+            native.set_key(key, true, travel_ms)?;
+            let notes = native.midi_in()?;
+            assert_eq!(notes.len(), 1);
+            assert_eq!(notes[0][0], 9);
+            assert_eq!(
+                notes[0][1..],
+                serial(&mut reference),
+                "Key {key} at {travel_ms} ms"
+            );
+            reference.set_key(key, false, 0)?;
+            reference.advance_scans(2)?;
+            native.set_key(key, false, 0)?;
+            let releases = native.midi_in()?;
+            assert_eq!(releases.len(), 1);
+            assert_eq!(releases[0][0], 8);
+            assert_eq!(releases[0][1..], serial(&mut reference));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn every_key_generates_a_distinct_note_and_matching_release() -> Result<()> {
     let mut keyboard = boot()?;
     for key in 0..61 {

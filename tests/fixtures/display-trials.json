@@ -1,0 +1,92 @@
+{
+  "0.0.1": {
+    "package": "RackForge-61-DIAGNOSTIC-0.0.1.kle3",
+    "sha256": "af96e4375b954810aeb354008cee10ff61198e2ac064667fc70fdd9dbbc9ecd1",
+    "version": "0.0.1",
+    "model": "KeyLab Essential 61 mk3",
+    "payload_sha256": "ffb96e047eaa96f90c2f76c5191081b243a1bddad20f585782a45ece41c67b96",
+    "bytes": 12686,
+    "application_bytes": 12052,
+    "application_end_exclusive": "0x800a714",
+    "experimental": true,
+    "field_0a_0b": "00 01, meaning unknown",
+    "reserved_region_protection": "unknown",
+    "erase_scope": "unknown",
+    "loader_acceptance": "unknown",
+    "official_image": false,
+    "diagnostic": {
+      "trace_sha256": "82adf085f29d77c800e8ef40941cabe678145c0b21e93b405acb47afdb61200c",
+      "replies": 382,
+      "next_language_reply_us": 967125,
+      "status_codes": {
+        "0": 381
+      },
+      "busy_idle_pairs": 190,
+      "last_reply": "000100000700",
+      "first_status_us": 157776,
+      "separately_observed_usb_mode": "update"
+    },
+    "recovery": {
+      "trace_sha256": "162e52c8714639b4826ed6ea41a6f5b4c564f700ce76905e4851fb92a66726e2",
+      "replies": 6048,
+      "next_language_reply_us": 1027160,
+      "status_codes": {
+        "0": 6047
+      },
+      "busy_idle_pairs": 3023,
+      "last_reply": "000100000700",
+      "first_status_us": 2115347,
+      "separately_observed_usb_mode": "normal"
+    },
+    "flash_ready": false,
+    "outcome": "FAILED - remained in update mode",
+    "application_execution": "unconfirmed",
+    "recovery_result": "Official 1.2.1 booted",
+    "usb_mode_source": "Separate same-port hub descriptor checks, not inferred from DFU"
+  },
+  "0.0.2": {
+    "package": "RackForge-61-DIAGNOSTIC-0.0.2.kle3",
+    "sha256": "25306d05084ec4897f2b41dbcf2be2e5e85c4b4f39c4be3d98bc94c14c14eda7",
+    "version": "0.0.2",
+    "model": "KeyLab Essential 61 mk3",
+    "payload_sha256": "f98cc76b15a0cd54181666bc29433146ef4228ff46ec858ebf80ac07fae08cba",
+    "bytes": 12702,
+    "application_bytes": 12068,
+    "application_end_exclusive": "0x800a724",
+    "experimental": true,
+    "field_0a_0b": "00 01, meaning unknown",
+    "reserved_region_protection": "unknown",
+    "erase_scope": "unknown",
+    "loader_acceptance": "unknown",
+    "official_image": false,
+    "diagnostic": {
+      "trace_sha256": "c83fca3905481d451cc6e807886be4625e42627a3cbcfda8aef82027d420b7a9",
+      "replies": 382,
+      "next_language_reply_us": 966131,
+      "status_codes": {
+        "0": 381
+      },
+      "busy_idle_pairs": 190,
+      "last_reply": "000100000700",
+      "first_status_us": 157179,
+      "separately_observed_usb_mode": "update"
+    },
+    "recovery": {
+      "trace_sha256": "e8b0f5a1a1a7b71b3acaef34e8f6655be64e70f98d0e8286490cceb1562d051b",
+      "replies": 6048,
+      "next_language_reply_us": 1014107,
+      "status_codes": {
+        "0": 6047
+      },
+      "busy_idle_pairs": 3023,
+      "last_reply": "000100000700",
+      "first_status_us": 2115243,
+      "separately_observed_usb_mode": "normal"
+    },
+    "flash_ready": false,
+    "outcome": "FAILED - remained in update mode",
+    "application_execution": "unconfirmed",
+    "recovery_result": "Official 1.2.1 booted",
+    "usb_mode_source": "Separate same-port hub descriptor checks, not inferred from DFU"
+  }
+}

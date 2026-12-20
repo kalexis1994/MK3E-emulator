@@ -1,8 +1,18 @@
 # MK3E-emulator · Engineering handoff
 
-**Start here.** The next milestone is to make a separate Rust ARM application show the RackForge mark and **AWAITING CONNECTION** from reset through modeled GPIO and SPI writes. The same screen already works through the virtual mailbox. The physical keyboard has never run our code. **No custom update is ready to flash.**
+**Start here.** [Native LCD and SMALL](docs/native-lcd.md) now run from a separate ARM reset through modeled GPIO and SPI. The laboratory host uses EP0 for diagnostics, EP1 for SMALL and EP2 for MIDI through modeled exceptions. Use **OpenNativeLab.cmd** to exercise the native guest. Both [display trials](docs/update-package.md#second-display-trial) returned to MCU Flash. Official 1.2.1 restored normal operation both times. **No custom update is ready to flash.**
 
-Baseline [d69d198](https://github.com/kalexis1994/MK3E-emulator/commit/d69d198) on `main` in the private [MK3E-emulator](https://github.com/kalexis1994/MK3E-emulator) repo. The existing Windows checkout is named `keylab61-lab` alongside `rackforge`. A fresh clone can keep the GitHub name. The Cargo package and build cache still use `keylab61-lab`. RackForge integration baseline is `62d40c35` in the separate RackForge repo.
+Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. The sibling RackForge checkout is at `62d40c35`. The Cargo package and build cache still use `keylab61-lab`.
+
+## Resume on a different PC
+
+Use branch `codex/small-keylab-integration` in the sibling RackForge checkout. On a clean Windows checkout run `python -m unittest -q tools.test_keylab_status tools.test_keylab_ucx` first. This ran 14 checks and skipped one private replay. The [curated four-session evidence](tests/fixtures/display-trials.json) travels with the checkout. For Rust, follow the baseline below. The development PC passed the locked suite, the private USB library and board tests and both ignored display checks. Its local LLVM wrapper is machine-specific. The tracked Windows build script uses the MSVC setup described below.
+
+Full Python discovery with `python -m unittest discover -s tools -p 'test_*.py' -q` passed 29 checks on the source PC. It requires additional inputs under `out/stock-history`, `out/ghidra/catalog` and `out/private-usb`. Running it without those files produces missing-file errors. Keep them outside Git.
+
+The [reset comparison](docs/update-package.md#reset-and-usb-attachment-on-the-display-diagnostic) needs the original local inputs. For an exact replay, transfer privately the original 1.2.1 package, both display directories under `out` and the four status folders referenced by `SESSIONS` in [the offline audit](tools/bank_display_trial.py). Preserve the archived binaries before rebuilding. Ghidra 12.2 and the JDK locations are in [Compare-ArmReset.ps1](tools/Compare-ArmReset.ps1). A fresh clone contains neither the private captures nor the local Ghidra installation.
+
+The first unresolved question is whether the loader ever enters the diagnostic reset handler. The USB timing correction passed the emulated redraw tests and still produced the same physical result. The owner could not confirm a transient LCD message. Look for independent evidence of application entry before proposing any further physical trial. Do not retry either failed package.
 
 ## Product direction and working agreements
 
@@ -12,19 +22,20 @@ Baseline [d69d198](https://github.com/kalexis1994/MK3E-emulator/commit/d69d198) 
 - Respect the user's request to leave the desktop alone. Use headless commands. Nothing here requires the keyboard. Do not run `tools/identity-check` as part of a test, change device mode, send MIDI, edit presets or flash the instrument. Coordinate any future physical session with the user first. An attached keyboard can control a live DAW.
 - Keep vendor files, raw captures, serial numbers, build products and generated reports out of Git. The curated regression fixtures are in [tests/fixtures](tests/fixtures). Save new local output under `out/`. Preserve unrelated working tree changes.
 
-## Three execution paths
+## Four execution paths
 
 | Path | What actually runs | Current limit |
 | --- | --- | --- |
-| Original, `src/emulation` | Verified Arturia Thumb instructions in Unicorn, from reset through scheduler, UI and selected peripheral callbacks | Synthetic peripheral readiness, scan timing, DMA and interrupts. Delay and SPI routines are intercepted. |
+| Original, `src/emulation` | Verified Arturia Thumb instructions in Unicorn, from reset through scheduler, UI and selected peripheral callbacks | Synthetic peripheral readiness, scan timing, DMA and interrupts. Delay and SPI routines are normally intercepted. The optional `lcd-trace` path executes the SPI routine. |
 | [Custom Rust](custom-firmware/src/main.rs), `19e2baf` | Independent `no_std` ARM application, native waiting screen, optional local menu and SMALL terminal | Two initial vector words, SVC yield and a virtual 4 KiB register page at `0x40000000`. On the candidate board this conflicts with TIM2. Keep this path as a working reference. |
 | [Startup experiment](startup-probe/src/reset.s), `d69d198` | Independent Cortex-M reset code, [linker script](startup-probe/memory.ld) and Rust entry | Verification stops before the first Rust instruction. Interrupt handlers park. No peripheral drivers, host link or LCD output. |
+| [Native LCD](native-firmware/src/main.rs) | Independent boot, SPI LCD, GPIO keys and dial, simulated USB enumeration, three fixed diagnostic queries and SMALL fragments | The harness supplies IRQ8 and SysTick events, exception stacking and return. ARM foreground code handles bulk packets. SysTick sends MIDI independently of SMALL. The host decodes TIM3 DMA frames for four soft lights and eight pads. The model checks 16 GPIOC selector writes per key scan. Physical USB, LED and key timing remain unverified. |
 
 **Frequent trap.** A successful virtual SMALL session, a matching vector layout and an exact reconstruction of the original ZIP are three different results. None tests bootloader acceptance or proves hardware compatibility.
 
 ## Reproduce the baseline
 
-Use PowerShell 7 in this repo, stable Rust MSVC x64, Visual Studio C++ Build Tools, CMake and Python with pip. [rust-toolchain.toml](rust-toolchain.toml) requests `thumbv6m-none-eabi` and `llvm-tools-preview`. [build.ps1](build.ps1) configures Ninja, libclang and the external target directory. [build.rs](build.rs) compiles both standalone images. The reset probe goes through ELF and LLVM objcopy to preserve the flash load address of RAM initializers. Rebuild before using an existing executable.
+Use PowerShell 7 in this repo, stable Rust MSVC x64, Visual Studio C++ Build Tools, CMake and Python with pip. [rust-toolchain.toml](rust-toolchain.toml) requests `thumbv6m-none-eabi` and `llvm-tools-preview`. [build.ps1](build.ps1) configures Ninja, libclang and the external target directory. [build.rs](build.rs) compiles three standalone images. The reset probe goes through ELF and LLVM objcopy to preserve the flash load address of RAM initializers. Rebuild before using an existing executable.
 
 Default input on the development machine
 
@@ -39,22 +50,28 @@ git status -sb
 .\build.ps1 test --locked --lib --test scene_contract --test custom_firmware --test small_terminal
 .\build.ps1 build --locked
 .\build.ps1 test --locked
-.\build.ps1 clippy --locked --all-targets --no-deps '--' -D warnings
+.\build.ps1 clippy --locked --all-targets --no-deps '--' -D warnings -A clippy::chunks_exact_to_as_chunks
 .\build.ps1 fmt --all '--' --check
-rustfmt --edition 2024 --check custom-firmware/src/main.rs startup-probe/src/main.rs
+rustfmt --edition 2024 --check custom-firmware/src/main.rs startup-probe/src/main.rs native-firmware/src/main.rs
 
 $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab package-audit
 & $lab board-profile
+& $lab native-lcd
+& $lab rehearse-install
+.\build.ps1 build --locked --example small_roundtrip
+pwsh -NoProfile -File "$env:LOCALAPPDATA\RackForge\build-tools\Build-Small.ps1" -Target Roundtrip
 & $lab board --ticks 0
 & $lab disassemble initialize_panel --count 48
 & $lab replay examples\arp-navigation.json --output out\arp
 & $lab replay examples\virtual-usb.json --output out\virtual-usb
 ```
 
-The baseline has 46 passing tests. `out/package-audit.json` reports identical stock members and archive. `out/board-profile.json` reports the candidate and `flash_ready: false`. `out/board.json` at zero ticks has 153 register addresses, 58 matching startup transfers and delay arguments `[5, 5]`. Check the [README](README.md) for more scripts and the full survey.
+The full lab suite passed 85 tests with the 1.2.1 package. The cross-project test passed separately. Rustfmt passed. Clippy on Rust 1.100.1 required `-A clippy::chunks_exact_to_as_chunks` for existing code with warnings denied. See [native LCD](docs/native-lcd.md) for the new commands and evidence. `out/package-audit.json` reports identical stock members and archive. `out/board-profile.json` reports the candidate and `flash_ready: false`. `out/board.json` at zero ticks has 153 register addresses, 58 matching startup transfers and delay arguments `[5, 5]`. Check the [README](README.md) for more scripts and the full survey.
 
 ## What the update and reset establish
+
+The [board experiments](docs/board-profile.md#application-entry-and-usb-selection) verify all 16 selector values and 864 GRB bits. Build 746 requests HSI48 and preserves each of three seeded USB clock selections through scheduler entry. The independent image selects HSI48 explicitly, resets inherited USB state and clears pending interrupts in the model. The [storage experiment](docs/board-profile.md#storage-geometry-from-the-original-application) observed a 2 KiB stride, six paired-slot saves and different page encodings under synthetic bank configurations. The RAM rehearsal detected 298 incomplete block prefixes using the observed 64-byte transfer limit and ten incomplete page prefixes, booted twice and exactly restored the original model eleven times. The first unresolved boot question is which state the actual loader supplies to the application at 0x08007800. The update lacks that loader. The native lab uses placeholder USB IDs and leaves D+ disconnected by default. A separate simulated [USB attachment probe](docs/native-lcd.md#usb-state-at-startup) exercises the ARM driver. The 0x53 bank report is available only inside the new firmware. The [draft technical inquiry](docs/arturia-hardware-inquiry.md) has not been sent. The owner requested local research only. The [five-release comparison](docs/update-package.md#comparison-across-five-official-releases) confirms a common application base. The WRP cases in the RAM rehearsal model protection of the preceding 30 KiB with synthetic data only. Neither MCC acceptance nor physical WRP has been verified. The [ELF load check](docs/update-package.md#elf-load-ranges) now excludes the old ELF metadata segment below the application. The independent flat image is unchanged. The [warm handoff tests](docs/native-lcd.md#interrupt-priorities-and-sleep-at-handoff) cover opposite inherited IRQ priorities, sleep flags, stale PMA and oscillator readiness at the polling boundary. Ghidra project SMALL-WarmStart contains the current private ELF. Eight Python checks cover the private USB descriptors, MCC model matching and five local release archives.
 
 The [package audit](docs/update-package.md) landed in `8211f56`. The local 49, 61 and 88 packages were identical 581,399-byte stored ZIPs. `info.json` declares `dfu`. The 61 uses USB `1C75:028C`, decimal product 652, member `Kle3_fw_2__fw1_2_1_746__2025_08_27.bin`. Each 64-byte header precedes the same 193,348-byte application. Only header offsets `0x02` and `0x3F` vary. The meaning of `0x01D9` at offset `0x0A`, update acceptance and erase semantics remain unresolved. The manifest alone cannot establish the transfer protocol.
 
@@ -82,17 +99,23 @@ Addresses below are hexadecimal. Ranges exclude the end. [Memory constants](src/
 - Stock startup writes `40000000` twice. IRQ15 vector `0800841D` independently reads TIM2 DIER, SR and CNT when called with no pending events. IRQ8 and IRQ9 fit USB and DMA. IRQ30 is populated and the next word is zero. G0B0 reserves IRQ15. G0C1 could omit its unused IRQ31.
 - GPIO D pull-ups cover PD0–PD6, PD8 and PD9. Under the G0B1 hypothesis, package variants must expose those pins if they are wired. Obtain independent evidence of the marking and board revision, ideally an existing service record or photo. The [ST datasheet](https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf) covers multiple variants.
 - The stack fits 144 KiB SRAM. Both 256 and 512 KiB flash remain possible. The emulator supplies 256 KiB at `1FFF75E0`. This value is synthetic. The assumed 64 MHz timer input also needs independent confirmation.
-- [Startup verifier](src/emulation/startup_probe.rs) exercises a 320-byte baseline image, 48 vector words, privileged entry with MSP or PSP selected and RAM prefilled with `A5` or `5A`. All four combinations reload MSP, mask configurable interrupts, set VTOR, copy eight bytes, zero 32 and preserve the remaining SRAM including the first word. The corruption test catches a changed initializer. VTOR is modeled as memory. Real vector dispatch, inherited clocks, watchdog state and loader handoff are open.
+- [Startup verifier](src/emulation/startup_probe.rs) exercises a 324-byte baseline image, 48 vector words, privileged entry with MSP or PSP selected and RAM prefilled with `A5` or `5A`. All four combinations reload MSP, mask configurable interrupts, set VTOR, copy eight bytes, zero 32 and preserve the remaining SRAM including the first word. The corruption test catches a changed initializer. VTOR is modeled as memory. Real vector dispatch, inherited clocks, watchdog state and loader handoff are open.
 
-## Next engineering task · from reset to the RackForge screen
+## Current milestone and next acceptance test
 
-**Begin with a stock trace.** Read [hardware hooks](src/emulation/hardware_hooks.rs), [peripheral readiness](src/emulation/peripheral_registers.rs), [panel decoding](src/display/panel_transfer.rs) and [firmware map](docs/firmware-map.md). The current hook intercepts `WRITE_SPI` at `08012C08`, reads R1 and R2 as pointer and length, samples GPIOB, then returns success. `DELAY` is also skipped. The trace gives the intended transfers at this call boundary. It cannot establish bus timing, pin multiplexing or even the exact LCD controller.
+The [native display report](docs/native-lcd.md) covers the completed reset, bus, GPIO input and read-only diagnostic work. Use the same build shell as above and run the following commands.
 
-1. Add a focused, opt-in headless trace of RCC, GPIO and SPI initialization. Record address, value, width, PC and order, separating synthetic changes from guest writes. Start from `INITIALIZE_PANEL` at `08009624`. Trace the reset pin, chip select, data/command line and delays relative to each transfer. Inspect the SPI handle and port configuration before choosing a bus or alternate function. The existing SPI1 access alone is insufficient.
-2. Add a separate test for the original SPI send routine with a bounded peripheral model. Capture actual data register writes, ready/busy state and GPIO transitions. Preserve the existing fast hook for normal regressions. Compare the reconstructed byte stream against `board --ticks 0`. Include missing-ready and malformed transfer cases with deterministic timeouts.
-3. Preserve the isolated reset checks. Add a separate execution mode that continues past the Rust checkpoint with only the required peripheral model. Establish the clock tree, GPIO and SPI contract from evidence. Keep driver code small and bounded. A native waiting screen should require neither a host nor a virtual SVC or mailbox.
-4. Share the portable pieces of [waiting.rs](custom-firmware/src/waiting.rs), [lcd.rs](custom-firmware/src/lcd.rs) and the font. Separate dimensions from the mailbox layout. Generate the screen in Rust. Keep the stock logo out of the custom build.
-5. **Acceptance test** — boot from the custom reset vector, collect writes at the modeled bus, group command/data transfers, call `decode_frame` and compare every one of the 1,024 bytes with `CustomFirmware::power_on()?.display().bytes()` before a host connects. Verify both initial stack modes, reset reproducibility and a bounded failure on a stalled bus. Keep the isolated reset, stock navigation and SMALL tests green. A screenshot alone cannot detect transfer ordering errors.
+```powershell
+./build.ps1 run --locked -- lcd-trace
+./build.ps1 run --locked -- native-lcd
+./build.ps1 run --locked -- rehearse-install
+./build.ps1 test --locked
+rustfmt --edition 2024 --check native-firmware/src/main.rs
+```
+
+The new stock trace reconstructed 58 transfers from 2,107 data register writes. The 19,028-byte independent application produced the exact 1,024-byte RF waiting screen from reset. The cross-project peer compares both ARM images on every transaction. The latest run matched across 57 LCD changes including 44 animated changes. The peer also checked 57 MIDI note pairs and the soft lights. Totals depend on timing. The owner reported one prior recovery to stock after an earlier modified image failed to boot. A separate owner-coordinated [USB descriptor session](docs/hardware-validation.md#normal-and-update-mode-on-the-same-unit) confirmed normal, DFU-only and normal enumeration again on the same port without a device write.
+
+The laboratory host reads short and full descriptors, assigns an address, selects a configuration and compares both read-only reports against direct callbacks. The model checks stall recovery, deferred addressing, reset and four clock or SPI fault cases. The default uses zero VID and PID placeholders. The [private build](docs/usb-identity.md) exercises a shared test ID, configuration strings and a local LCD fallback in Unicorn. Bulk tests cover backpressure, stale replies, pending IRQs, timeout, reconnect and reset during LCD rendering. The RAM-only rehearsal verifies two boots with MIDI and pad feedback and eleven stock restorations under a 2 KiB page assumption. A 4 KiB page would overlap the preceding region. Physical board identity, real exception delivery, physical USB, loader behavior and recovery remain open.
 
 ### Exact stock LCD reference
 
@@ -162,8 +185,8 @@ The cross-project test uses an ephemeral port, exercises Studio, browser and FX 
 | Order | Work | Evidence required to close it |
 | --- | --- | --- |
 | 1 | Confirm hardware assumptions in parallel with offline work | Independent part and board identification, clock sources, pin routing, flash geometry, loader entry state and actual interrupt behavior. Record the source and confidence for each. |
-| 2 | Add local inputs and light feedback | Scan the four context keys and encoder, debounce, handle release and held states, verify direction and lamp order. Compare raw events with the stock scripts and existing guest gesture tests. |
-| 3 | Implement a device transport behind the terminal contract | Define USB endpoints, framing, buffering, time budget and recovery. Exercise partial frames, backpressure, disconnect and reconnection in simulation. Preserve musical MIDI independently of UI traffic. The TCP link is a development transport. |
+| 2 | Add local inputs and light feedback | Verify the modeled GPIO scanning, debounce and encoder direction against independent physical evidence. Check the candidate PC6 waveform against the [stock DMA trace](docs/board-profile.md#led-data-path) and verify wiring independently. Compare raw events with the stock scripts and existing guest gesture tests. |
+| 3 | Implement a device transport behind the terminal contract | Validate the simulated EP1 and EP2 pairs against an identified board. Exercise simultaneous events and independently scheduled traffic. Preserve musical MIDI independently of UI traffic. The TCP link is a development transport. |
 | 4 | Close instrument and original-emulation gaps | Calibrate key travel, velocity, pads, pedal and faders. Check real clock and compare interrupts, LED driving, MCU/HUI and ALV routing, more display commands, user template transfer and unmapped parameters. Use matched replays plus independent physical evidence. |
 | 5 | Determine installation feasibility separately | Establish a documented custom-image path, supported updater behavior, storage protection, backup and tested recovery for this exact unit before proposing any write. The stock package lacks the bootloader. Official update recovery cannot be assumed to recover a custom image. Keep `flash_ready` false while unresolved. |
 | 6 | Extend RackForge integration | Once the firmware contract is stable, assess `rfcontroller` and `rfplugin` capabilities for discovery, dynamic actions, parameter feedback, live state and device profiles. Keep the host as the single menu owner. |

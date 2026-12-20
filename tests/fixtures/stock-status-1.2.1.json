@@ -1,0 +1,51 @@
+{
+  "scope": "Device status replies only. No outbound payloads or boot verification.",
+  "total_replies": 6048,
+  "getstate": [
+    2
+  ],
+  "getstatus_count": 6047,
+  "leading_busy_idle_pairs": 3023,
+  "status_codes": {
+    "0": 6047
+  },
+  "states": {
+    "4": 3023,
+    "5": 3023,
+    "7": 1
+  },
+  "poll_ms": {
+    "0": 6046,
+    "1": 1
+  },
+  "reply_counts": {
+    "000000000400": 3023,
+    "000000000500": 3023,
+    "000100000700": 1
+  },
+  "median_duration_us": 2938,
+  "longest_getstatus": {
+    "ordinal": 1,
+    "event": "GETSTATUS",
+    "time_us": 3129151,
+    "duration_us": 2113993,
+    "reply_hex": "000000000400",
+    "state": 4,
+    "status": 0,
+    "poll_ms": 0,
+    "string_index": 0
+  },
+  "last_getstatus": {
+    "event": "GETSTATUS",
+    "time_us": 30335739,
+    "duration_us": 2928,
+    "reply_hex": "000100000700",
+    "state": 7,
+    "status": 0,
+    "poll_ms": 1,
+    "string_index": 0
+  },
+  "custom_firmware_acceptance": "unknown",
+  "flash_ready": false,
+  "trace_sha256": "409239cb233a4c57f3745d60c95ea1858f89f3b719affc2dd6596db1f05acfdf"
+}

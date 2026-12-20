@@ -27,9 +27,13 @@ pub fn open(
     output: PathBuf,
     workspace: Workspace,
     gestures: Vec<keylab61_lab::emulation::Gesture>,
+    native: bool,
 ) -> Result<()> {
     let keyboard = instrument::InstrumentView::new(&image, &gestures)?;
-    let custom = instrument::CustomView::new()?;
+    let mut custom = instrument::CustomView::new()?;
+    if native {
+        custom.enable_native()?;
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1340., 810.])

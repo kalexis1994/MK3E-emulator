@@ -34,6 +34,27 @@ fn installed_package_reproduces_all_members_but_the_guest_is_virtual_only() -> R
         serde_json::json!([])
     );
     let guest = &audit["custom_guest"];
+    let native = &audit["native_guest"];
+    assert_eq!(native["flash_ready"], false);
+    let loads = &native["elf_load_check"];
+    assert_eq!(loads["file_backed_segments"], 3);
+    assert_eq!(loads["covers_pre_application_region"], false);
+    assert_eq!(loads["first_address"], "0x08007800");
+    assert_eq!(loads["end_exclusive"], native["startup"]["end_exclusive"]);
+    assert_eq!(native["page_span_below_storage"], true);
+    assert_eq!(
+        native["startup"]["vector_slots_incompatible_with_reference_layout"],
+        serde_json::json!([])
+    );
+    assert_eq!(native["startup"]["matches_reference_stack"], true);
+    let evidence = &audit["acceptance_evidence"];
+    assert_eq!(evidence["bootloader_acceptance_of_native"], "unknown");
+    assert_eq!(evidence["pre_application_bytes"], 30_720);
+    assert_eq!(evidence["physical_write_protection_verified"], false);
+    assert_eq!(evidence["erase_plan_verified"], false);
+    assert_eq!(evidence["independent_loader_recovery_in_package"], false);
+    assert_eq!(evidence["stock_erase_end_exclusive_2k"], "0x08037000");
+    assert_eq!(evidence["stock_bytes_to_storage"], 1212);
     assert_eq!(guest["flash_ready"], false);
     assert_eq!(guest["startup"]["reset_in_image_and_thumb"], true);
     assert!(

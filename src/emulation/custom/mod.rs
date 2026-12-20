@@ -3,7 +3,7 @@
 mod board_layout;
 mod processor;
 mod transport;
-pub use transport::VirtualCable;
+pub use transport::{CableEndpoint, VirtualCable};
 
 use super::{PanelButton, PanelLights, Rgb};
 use crate::display::Framebuffer;

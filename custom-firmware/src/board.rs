@@ -11,13 +11,22 @@ pub fn local(display: &Lcd, editing: bool) {
 }
 
 pub fn present(display: &Lcd, colors: [[u8; 3]; 4]) {
+    let _ = pages(display, 255, colors);
+}
+
+pub fn pages(display: &Lcd, mask: u8, colors: [[u8; 3]; 4]) -> Option<()> {
     // SAFETY: The virtual board maps 4 KiB at PORT. Both ranges fit this page.
     unsafe {
-        for (index, byte) in display.bytes.iter().enumerate() {
-            write_volatile((LCD as *mut u8).add(index), *byte);
+        for (page, bytes) in display.bytes.chunks_exact(WIDTH).enumerate() {
+            if mask & (1 << page) != 0 {
+                for (column, byte) in bytes.iter().enumerate() {
+                    write_volatile((LCD as *mut u8).add(page * WIDTH + column), *byte);
+                }
+            }
         }
         for (index, byte) in colors.as_flattened().iter().enumerate() {
             write_volatile((SOFT_KEY_RGB as *mut u8).add(index), *byte);
         }
     }
+    Some(())
 }

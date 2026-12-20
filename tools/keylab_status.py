@@ -1,0 +1,183 @@
+"""Read a device-filtered USBPcap 1.5 stream. No USB writes or raw capture files.
+
+Call only after checking the KeyLab update descriptors on the selected port.
+The capture source must be restricted to its current USB address with a
+36-byte snapshot limit. The live reader requires a verified update device
+and a matching public state response or language descriptor. The stdin
+reader requires a language descriptor. No IRP identifiers are persisted.
+"""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import threading
+import time
+
+GLOBAL = struct.Struct("<IHHIIII")
+PACKET = struct.Struct("<IIII")
+CONTROL = struct.Struct("<HQIHBHHBBIB")
+SETUP = struct.Struct("<BBHHH")
+SNAP = CONTROL.size + SETUP.size
+USBPCAP = 249
+
+
+def decode_reply(event, payload):
+    """Decode just the public status fields, also used to check saved traces."""
+    if event == "GETSTATE" and len(payload) == 1:
+        return {"state": payload[0]}
+    if event == "GETSTATUS" and len(payload) == 6:
+        return {"state": payload[4], "status": payload[0],
+                "poll_ms": int.from_bytes(payload[1:4], "little"), "string_index": payload[5]}
+    raise ValueError("Unexpected response type or length")
+
+
+def read_exact(stream, count):
+    data = stream.read(count)
+    if len(data) != count:
+        raise ValueError("Truncated USBPcap input")
+    return data
+
+
+def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None):
+    if not (1 <= bus <= 65535 and 1 <= device <= 127):
+        raise ValueError("Invalid USB address")
+    magic, major, minor, _, _, snap, link = GLOBAL.unpack(read_exact(stream, GLOBAL.size))
+    if (magic, major, minor, snap, link) != (0xa1b2c3d4, 2, 4, SNAP, USBPCAP):
+        raise ValueError("Expected a 36-byte USBPcap stream")
+    active = {}
+    calibrated = False
+    initial = None
+    while head := stream.read(PACKET.size):
+        if len(head) != PACKET.size:
+            raise ValueError("Short record header")
+        sec, usec, caplen, wirelen = PACKET.unpack(head)
+        if not 0 < caplen <= min(SNAP, wirelen) or usec >= 1_000_000:
+            raise ValueError("Invalid packet extent")
+        packet = read_exact(stream, caplen)
+        if len(packet) < CONTROL.size:
+            continue
+        hdr, token, status, _, info, root, address, ep, kind, size, stage = CONTROL.unpack_from(packet)
+        if (root, address) != (bus, device):
+            raise ValueError("Unexpected USB address. Check the device filter")
+        if metrics is not None:
+            metrics["frames"] += 1
+        if (midi_probe and hdr == 27 and kind == 3 and ep == 0x81 and info == 1
+                and status == 0 and packet[hdr:hdr+8] == bytes.fromhex("04 f0 7e 7f 04 06 02 00")):
+            yield {"event": "calibrated", "source": "MIDI identity reply"}
+            return
+        if hdr != CONTROL.size or kind != 2 or ep & 127:
+            continue
+        now = sec * 1_000_000 + usec
+        if initial is None:
+            initial = now
+        if stage == 0 and info == 0:
+            # OUT data follows the eight setup bytes and falls outside SNAP.
+            if token in active:
+                raise ValueError("Ambiguous pending request")
+            if size != SETUP.size or caplen != SNAP:
+                continue
+            bm, req, value, index, length = SETUP.unpack_from(packet, hdr)
+            if (bm, req, value, index) == (128, 6, 0x300, 0) and length >= 4:
+                expected = 4
+            elif (bm, value, index) == (161, 0, 0) and (req, length) in ((3, 6), (5, 1)):
+                expected = length
+            else:
+                continue
+            if len(active) >= 32:
+                raise ValueError("Too many unanswered status requests")
+            active[token] = (now, req, expected)
+        elif stage == 3 and info == 1 and token in active:
+            sent, req, expected = active.pop(token)
+            if now < sent or status or size != expected or caplen != hdr + size or wirelen != caplen:
+                raise ValueError("Incomplete or failed USB response")
+            payload = packet[hdr:]
+            if req == 6:
+                if payload[:2] != b"\x04\x03":
+                    raise ValueError("Invalid language-list response")
+                calibrated = True
+                yield {"event": "calibrated", "time_us": now - initial}
+            else:
+                if not calibrated and verified_update and req == 5 and payload[0] <= 10:
+                    calibrated = True
+                    yield {"event": "calibrated", "source": "DFU state on verified update port"}
+                if not calibrated:
+                    raise ValueError("Status received before calibration")
+                event = "GETSTATUS" if req == 3 else "GETSTATE"
+                yield {"event": event,
+                       "time_us": now - initial, "duration_us": now - sent,
+                       "reply_hex": payload.hex(), **decode_reply(event, payload)}
+    if active:
+        raise ValueError("Capture ended with a pending status request")
+    if not calibrated:
+        raise ValueError("No calibration response")
+
+
+def listen(bus, device, tag, calibration):
+    """Run a single bounded device-filtered session with the installed Windows tool."""
+    if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
+        raise RuntimeError("Run with Windows python -I -S")
+    if not re.fullmatch("[a-f0-9]{12}", tag) or not (1 <= bus <= 65535 and 1 <= device <= 127):
+        raise ValueError("Check session name and USB address")
+    exe = Path(r"C:\Program Files\USBPcap\USBPcapCMD.exe")
+    if sha256(exe.read_bytes()).hexdigest() != "8b13173e9453fda9914d707c732880de44081e20e1113b3a2c827abd7a28b15d":
+        raise ValueError("Expected the verified local USBPcapCMD 1.5.4.0")
+    folder = Path(__file__).resolve().parents[1] / "out" / ("status-" + tag)
+    folder.mkdir(exist_ok=False)
+    limit = 60 if calibration else 600
+    finished = threading.Event()
+    with (folder / "events.jsonl").open("x", encoding="ascii", buffering=1) as log:
+        def write(event):
+            log.write(json.dumps(event, separators=(",", ":")) + "\n")
+        write(dict(event="starting", limit_seconds=limit, calibration_only=calibration))
+        command = [str(exe), "-d", rf"\\.\USBPcap{bus}", "--devices", str(device),
+                   "-s", str(SNAP), "-o", "-"]
+        with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, cwd=exe.parent,
+                              creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+            def guard():
+                until = time.monotonic() + limit
+                while not finished.wait(.25):
+                    if time.monotonic() >= until or (folder / "stop").exists():
+                        break
+                if proc.poll() is None:
+                    proc.terminate()
+            watcher = threading.Thread(target=guard, daemon=True)
+            watcher.start()
+            count = 0
+            metrics = {"frames": 0}
+            try:
+                write(dict(event="listening"))
+                for event in replies(proc.stdout, bus, device, midi_probe=calibration,
+                                     verified_update=not calibration, metrics=metrics):
+                    if calibration and event["event"] != "calibrated":
+                        raise ValueError("Unexpected status during calibration")
+                    write(event)
+                    if calibration:
+                        break
+                    count += event["event"] != "calibrated"
+            except (OSError, ValueError) as exc:
+                write(dict(event="error", detail=str(exc)))
+            finally:
+                finished.set()
+                watcher.join(3)
+                write(dict(event="stopped", replies=count, **metrics))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bus", type=int, required=True)
+    parser.add_argument("--device", type=int, required=True)
+    parser.add_argument("--session", help="Local capture session tag, otherwise read stdin")
+    parser.add_argument("--calibrate", action="store_true")
+    args = parser.parse_args()
+    if args.session:
+        listen(args.bus, args.device, args.session, args.calibrate)
+        raise SystemExit(0)
+    if args.calibrate:
+        parser.error("--calibrate requires --session")
+    for event in replies(sys.stdin.buffer, args.bus, args.device):
+        print(json.dumps(event), flush=True)

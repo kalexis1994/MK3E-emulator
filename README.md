@@ -8,7 +8,15 @@ Run `./build.ps1 run --locked -- package-audit` to compare the installed 1.2.1 p
 
 ## Check the board profile and ARM reset
 
-Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interrupt and compare the [isolated startup experiment](docs/board-profile.md) with the original vector layout. The build uses `llvm-tools-preview` from the pinned Rust toolchain. The report is saved in `out/board-profile.json`. The command has no device access.
+Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interrupt, compare three application entry states, check 16 matrix selections and decode all 36 LED slots. The [board profile](docs/board-profile.md) explains what the original firmware reveals about USB clock selection and the missing loader. The build uses `llvm-tools-preview` from the pinned Rust toolchain. The report in `out/board-profile.json` also checks the original application's virtual program saves and page conversions under three candidate memory configurations. The command has no device access.
+
+## Native LCD and diagnostic experiments
+
+Run `./build.ps1 run --locked -- lcd-trace` to trace the original SPI routine. Then run `./build.ps1 run --locked -- native-lcd` to boot the independent ARM image, compare the RF screen and exercise a simulated USB host on EP0, SMALL on EP1 and keyboard MIDI on EP2. Run `./build.ps1 run --locked -- rehearse-install` for the RAM-only page, boot and restoration checks. See [Native LCD and SMALL](docs/native-lcd.md) for the tests, diagnostics and hardware assumptions. For the local ARM and Windows import reports see the [Ghidra check](docs/update-package.md#ghidra-cross-check). For the five official archives and the simulated write protection checks, see [release history](docs/update-package.md#comparison-across-five-official-releases). This experiment runs in Unicorn only. It produces a PNG and JSON report under `out/`. There is no installable custom update.
+
+## Try the native keyboard
+
+Double-click **OpenNativeLab.cmd** or run `./build.ps1 run --locked -- gui --native`. While waiting for SMALL, hold the main encoder or Enter to see the [simulated flash map](docs/usb-identity.md). Release it to return. Click keys for virtual MIDI notes and pads for host LED feedback. The four screen lamps follow RackForge SMALL. See [music and lights](docs/native-lcd.md#music-and-lights) for the supported inputs and limits. The lab keeps MIDI local and produces no audio.
 
 ## Open the lab
 

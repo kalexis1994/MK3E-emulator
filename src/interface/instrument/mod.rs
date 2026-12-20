@@ -1,6 +1,7 @@
 mod backlight;
 mod controls;
 mod custom_view;
+mod native_view;
 pub(super) use custom_view::CustomView;
 mod encoder;
 mod input_state;

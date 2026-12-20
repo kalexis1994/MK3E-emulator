@@ -1,0 +1,61 @@
+{
+  "interface_control_pairs": 9074,
+  "interface_interval_us": 29847480,
+  "successful_nonempty_out_sizes": {
+    "4": 1,
+    "64": 3022
+  },
+  "successful_nonempty_out_bytes": 193412,
+  "out_runs": [
+    {
+      "bytes": 64,
+      "count": 3022
+    },
+    {
+      "bytes": 4,
+      "count": 1
+    }
+  ],
+  "completion_timing": {
+    "first_to_second_out_us": 2121039,
+    "later_gap_count": 3021,
+    "later_min_us": 8234,
+    "later_median_us": 9000,
+    "later_max_us": 9763,
+    "longest_successful_in": {
+      "duration_us": 2115023,
+      "prior_nonempty_out": 1
+    }
+  },
+  "nonzero_usb_completions": [
+    {
+      "status": "0xC0000011",
+      "direction": "out",
+      "requested": 0,
+      "actual": 0,
+      "last_control": true,
+      "us_before_detach": 27236
+    }
+  ],
+  "disconnect_to_reconnect_us": 274438,
+  "last_control_to_normal_configuration_us": 426945,
+  "scope": "One official reinstallation. UCX interface control headers on the selected USB port.",
+  "trace_sha256": "58a6b9660606f150a0d6e9d293e5f7ec8ec9334e9db5d16aea57a3c02547dcc8",
+  "reference_zip_sha256": "c57604bebb688f3c03d508ff5a24171fb142331edd64a1cdde815aad06dbfc93",
+  "reference_zip_bytes": 581399,
+  "reference_member_bytes": 193412,
+  "reference_application_bytes": 193348,
+  "out_length_matches_member": true,
+  "out_length_minus_application": 64,
+  "normal_update_restored_descriptors_verified": true,
+  "payload_captured": false,
+  "bootloader_erase_policy": "unknown",
+  "custom_firmware_acceptance": "unknown",
+  "flash_ready": false,
+  "ghidra": {
+    "vector_prefix_bytes": 64,
+    "first_out_size_matches_prefix": true,
+    "remaining_out_size_matches_application": true,
+    "content_identity_verified": false
+  }
+}

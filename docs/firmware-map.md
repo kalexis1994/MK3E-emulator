@@ -2,7 +2,7 @@
 
 Windows reported KL Essential 61 mk3 with USB VID 1C75 and PID 028C. This identifies the model. A universal MIDI identity inquiry returned the same 17 bytes on the physical keyboard and in the emulator. See [peripheral evidence](peripheral-evidence.md) for the reply and its limits. The package contains three products. The selected member is `Kle3_fw_2__fw1_2_1_746__2025_08_27.bin`.
 
-After a 64-byte header, 193,348 application bytes occupy 0x08007800 through 0x08036B43. The declared slot limit is 0x0803FFF7. Bytes beyond the application and the bootloader are absent. The archive remains on disk at its installed location. The loader checks the payload digest before applying build-specific addresses.
+After a 64-byte header, 193,348 application bytes occupy 0x08007800 through 0x08036B43. The declared slot limit is 0x0803FFF7. Bytes beyond the application and the bootloader are absent. The archive remains on disk at its installed location. The emulator checks the reference payload digest before applying build-specific addresses. The physical bootloader's acceptance rules remain unknown.
 
 ## Observed paths
 

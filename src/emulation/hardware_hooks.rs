@@ -120,9 +120,17 @@ fn observe_entry(cpu: &mut Unicorn<MachineState>, routine: Routine) -> Result<()
         HANDLE_BUTTON_PRESS | HANDLE_BUTTON_RELEASE | HANDLE_ENCODER_TURN => {
             return super::panel_events::record(cpu, routine);
         }
-        WRITE_SPI => capture_panel_transfer(cpu)?,
+        WRITE_SPI => {
+            if cpu.get_data().lcd.is_some() {
+                return super::lcd_trace::begin(cpu);
+            }
+            capture_panel_transfer(cpu)?;
+        }
         DELAY => {
             let delay = cpu.reg_read(RegisterARM::R0)? as u32;
+            if let Some(lcd) = cpu.get_data_mut().lcd.as_mut() {
+                lcd.delay(delay);
+            }
             if cpu.get_data().panel.is_none() {
                 cpu.get_data_mut().trace.delay_arguments.push(delay);
             }

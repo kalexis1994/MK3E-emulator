@@ -30,6 +30,7 @@ pub struct RegisterAccess {
 
 #[derive(Default)]
 pub(super) struct MachineState {
+    pub lcd: Option<Box<super::lcd_trace::Trace>>,
     pub trace: ExecutionTrace,
     pub visited_blocks: Vec<bool>,
     pub stop_reason: Option<String>,

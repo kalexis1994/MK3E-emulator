@@ -26,6 +26,12 @@ impl Default for PanelLights {
 }
 
 impl PanelLights {
+    pub(super) fn with_native_lamps(colors: [Rgb; 12]) -> Self {
+        let mut lights = Self::default();
+        lights.0[FIRST_PAD - 4..].copy_from_slice(&colors);
+        lights
+    }
+
     pub(super) fn with_soft_keys(colors: [Rgb; 4]) -> Self {
         let mut lights = Self::default();
         let first = (PanelButton::Soft1 as u8 - PanelButton::MidiChannel as u8) as usize;

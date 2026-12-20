@@ -2,8 +2,10 @@
 mod archive;
 mod header;
 pub(crate) mod startup;
+pub(crate) mod stock_capture;
 #[cfg(test)]
 mod tests;
+pub(crate) mod usb_modes;
 
 use super::{
     ApplicationImage,
@@ -17,6 +19,7 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, fs::File, io::Read, path::Path};
 
 const GUEST: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/custom-firmware.bin"));
+const NATIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/native-firmware.bin"));
 const PRODUCTS: [u16; 3] = [0x024c, 0x028c, 0x02cc];
 const MAX_PACKAGE: u64 = 1024 * 1024;
 
@@ -61,6 +64,7 @@ pub fn inspect(path: &Path, reference: &ApplicationImage) -> Result<Value> {
     let mut products = BTreeSet::new();
     let mut members = Vec::new();
     let mut headers = Vec::new();
+    let mut selected_limit = None;
     for image in &manifest.images {
         let product = image
             .productid
@@ -85,6 +89,7 @@ pub fn inspect(path: &Path, reference: &ApplicationImage) -> Result<Value> {
             "Application differs from the verified 61-key payload"
         );
         if product == USB_PRODUCT_ID {
+            selected_limit = Some(u64::from(header.limit));
             ensure!(
                 image.file_name == reference.member_name,
                 "Incorrect 61-key selection"
@@ -111,6 +116,14 @@ pub fn inspect(path: &Path, reference: &ApplicationImage) -> Result<Value> {
         .filter(|&i| headers.iter().any(|bytes| bytes[i] != headers[0][i]))
         .collect();
     let comparison = archive::verify_round_trip(&data, &entries, reference.bytes())?;
+    let selected = members
+        .iter()
+        .find(|member| member["selected_61"] == true)
+        .context("Missing verified 61-key member")?;
+    let candidate_end = APPLICATION_START + NATIVE.len() as u64;
+    let stock_end = APPLICATION_START + reference.bytes().len() as u64;
+    let page = 2048;
+    let declared_limit = selected_limit.context("Missing 61-key upper bound")?;
     Ok(json!({
         "archive": {
             "bytes": data.len(),
@@ -122,6 +135,52 @@ pub fn inspect(path: &Path, reference: &ApplicationImage) -> Result<Value> {
             "stock_round_trip": comparison,
         },
         "header_bytes": HEADER_SIZE,
+        "acceptance_evidence":{
+            "scope":"offline consistency checks for the supplied build 746 only",
+            "verified_reference_member":selected["file_name"],
+            "manifest_and_member_match":true,
+            "reference_payload_matches":true,
+            "stock_erase_end_exclusive_2k":hex(stock_end.next_multiple_of(page)),
+            "stock_bytes_to_storage":FLASH_PAGES.end.checked_sub(stock_end),
+            "declared_limit_overlaps_modeled_storage":declared_limit>=FLASH_PAGES.end,
+            "declared_limit_reaches_user_programs":declared_limit>=USER_PROGRAM_STORAGE.start,
+            "bootloader_in_package":false,
+            "transport_target_matches_verified_member":true,
+            "bank_layout_in_captured_descriptors":false,
+            "application_handoff_observed":false,
+            "pre_application_bytes":APPLICATION_START-0x0800_0000,
+            "physical_write_protection_verified":false,
+            "erase_plan_verified":false,
+            "independent_loader_recovery_in_package":false,
+            "custom_image_acceptance_verified":false,
+            "transfer_completion_proves_boot":false,
+            "updater_acceptance_of_native":"unknown",
+            "bootloader_acceptance_of_native":"unknown",
+            "physical_installation_tested":false
+        },
+        "native_guest":{
+            "target":"Unicorn Cortex-M application",
+            "elf_load_check":{
+                "file_backed_segments":env!("NATIVE_FLASH_SEGMENTS").parse::<usize>()?,
+                "exact_flat_match":true,
+                "first_address":hex(APPLICATION_START),
+                "end_exclusive":hex(candidate_end),
+                "covers_pre_application_region":false,
+                "scope":"linked ELF only, independent of loader erase policy"
+            },
+            "usb_identity":if cfg!(feature="private-usb-test") {"1209:0001 shared private test only"} else {"0000:0000 detached"},
+            "independent_usb_id_assigned":false,
+            "sha256":digest(NATIVE),
+            "startup":startup::compare(NATIVE,reference.bytes())?,
+            "erase_end_exclusive_2k":hex(candidate_end.next_multiple_of(page)),
+            "page_span_below_storage":candidate_end.next_multiple_of(page)<=FLASH_PAGES.end,
+            "flash_ready":false,
+            "blockers":["Unknown loader handoff and image acceptance",
+                "Unconfirmed chip, flash bank mapping and updater erase policy",
+                "No exclusive USB identity or physical enumeration test",
+                "No physical boot or recovery trial with this application"]
+        },
+        "physical_usb":usb_modes::observations()?.report,
         "varying_header_offsets": varying,
         "members": members,
         "shared_stock_application": {

@@ -85,6 +85,9 @@ fn observe_register(cpu: &mut Unicorn<MachineState>, access: MemType, address: u
         }
         _ => return Ok(()),
     };
+    if let Some(lcd) = cpu.get_data_mut().lcd.as_mut() {
+        lcd.synthetic(address, updated);
+    }
     cpu.mem_write(address, &updated.to_le_bytes())?;
     Ok(())
 }

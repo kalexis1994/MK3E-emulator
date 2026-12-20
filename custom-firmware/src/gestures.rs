@@ -1,4 +1,4 @@
-use crate::board_layout::*;
+use crate::keys::*;
 
 /// Taps are emitted on release. A held key emits once at the threshold.
 #[derive(Default)]

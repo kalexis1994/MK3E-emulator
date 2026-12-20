@@ -10,6 +10,19 @@ use std::{
 const HEADER: usize = 6;
 const TIMEOUT: Duration = Duration::from_secs(2);
 
+pub trait CableEndpoint {
+    fn exchange(&mut self, packet: &[u8]) -> Result<Vec<u8>>;
+    fn detach(&mut self) -> Result<()>;
+}
+impl CableEndpoint for CustomFirmware {
+    fn exchange(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
+        self.exchange(packet)
+    }
+    fn detach(&mut self) -> Result<()> {
+        self.detach()
+    }
+}
+
 pub struct VirtualCable {
     listener: TcpListener,
     peer: Option<Peer>,
@@ -31,7 +44,7 @@ impl VirtualCable {
         Ok(self.listener.local_addr()?.port())
     }
 
-    pub fn poll(&mut self, guest: &mut CustomFirmware) -> Result<()> {
+    pub fn poll(&mut self, guest: &mut impl CableEndpoint) -> Result<()> {
         if self.peer.is_none() {
             match self.listener.accept() {
                 Ok((stream, _)) => {
@@ -75,7 +88,7 @@ impl Peer {
 
     /// At most one guest exchange per tick. Partial reads and writes resume
     /// on the next repaint without blocking the keyboard or accumulating frames.
-    fn pump(&mut self, guest: &mut CustomFirmware) -> Result<bool> {
+    fn pump(&mut self, guest: &mut impl CableEndpoint) -> Result<bool> {
         if self.reply.is_empty() {
             loop {
                 let end = if self.received < HEADER {

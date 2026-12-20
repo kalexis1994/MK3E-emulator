@@ -32,6 +32,9 @@ enum Command {
         /// Start on the custom ARM firmware tab.
         #[arg(long, conflicts_with_all = ["scene", "replay"])]
         custom: bool,
+        /// Use the native ARM, simulated MIDI and LED planes on the Custom tab.
+        #[arg(long,conflicts_with_all=["scene","replay","custom"])]
+        native: bool,
         #[arg(long)]
         scene: Option<PathBuf>,
         #[arg(long, conflicts_with = "scene")]
@@ -61,6 +64,12 @@ enum Command {
     PackageAudit,
     /// Compare stock board evidence with an isolated ARM startup experiment.
     BoardProfile,
+    /// Record ordered bus events during the original display startup.
+    LcdTrace,
+    /// Run the independent ARM display driver and simulated diagnostic request.
+    NativeLcd,
+    /// Rehearse native installation and restoration on a RAM-only flash model.
+    RehearseInstall,
     /// Print verified firmware addresses.
     Map,
     /// Inspect a named routine or hexadecimal address.
@@ -87,11 +96,13 @@ pub fn run() -> Result<()> {
     let output = args.output;
     match args.command.unwrap_or(Command::Gui {
         custom: false,
+        native: false,
         scene: None,
         replay: None,
     }) {
         Command::Gui {
             custom,
+            native,
             scene,
             replay,
         } => {
@@ -104,7 +115,7 @@ pub fn run() -> Result<()> {
                 image,
                 read_scene(scene.as_deref())?,
                 output,
-                if custom {
+                if custom || native {
                     interface::Workspace::Custom
                 } else if scene.is_some() {
                     interface::Workspace::Scene
@@ -112,6 +123,7 @@ pub fn run() -> Result<()> {
                     interface::Workspace::Arturia
                 },
                 gestures,
+                native,
             )?;
         }
         Command::Survey { scripts } => crate::firmware_survey::run(&image, &scripts, &output)?,
@@ -138,6 +150,25 @@ pub fn run() -> Result<()> {
             );
         }
         Command::Boundary => println!("{}", probe_unmodeled_hardware(&image)?),
+        Command::RehearseInstall => {
+            let report = keylab61_lab::emulation::rehearse_install(&image)?;
+            output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::NativeLcd => {
+            let (frame, report) = keylab61_lab::emulation::native_display(&image)?;
+            output_files::write_json(&output, "native-lcd.json", &report)?;
+            frame.save_preview(&output.join("native-lcd.png"))?;
+            let [normal, timeout] = keylab61_lab::emulation::local_bank_previews(&image)?;
+            normal.save_preview(&output.join("native-banks.png"))?;
+            timeout.save_preview(&output.join("native-banks-clock-timeout.png"))?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::LcdTrace => {
+            let report = keylab61_lab::emulation::trace_display(&image)?;
+            output_files::write_json(&output, "lcd-trace.json", &report)?;
+            println!("{}", report["summary"]);
+        }
         Command::BoardProfile => {
             let report = keylab61_lab::emulation::inspect_board_profile(&image)?;
             output_files::write_json(&output, "board-profile.json", &report)?;

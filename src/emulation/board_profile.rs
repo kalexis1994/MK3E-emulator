@@ -1,4 +1,7 @@
 //! Build 746 observations, with a candidate STM32G0 interpretation kept separate.
+mod flash;
+pub(super) use flash::storage_experiment;
+mod hardware;
 use super::{
     board::initialize_board,
     cortex_m::{Processor, invoke, read_word},
@@ -46,12 +49,15 @@ pub fn inspect_board_profile(image: &ApplicationImage) -> Result<Value> {
         u32::from_le_bytes(image.bytes()[start..start + 4].try_into().unwrap())
     };
     let tim2_configured = accesses[&format!("0x{MUSICAL_COUNTER:08X}")].writes > 0;
+    let hardware = hardware::inspect(image, &mut initialize_board(image)?)?;
     let irq_reads = trace_timer_handler(&mut cpu, irq(15))?;
     let tim2_active =
         tim2_configured && irq(15) != irq(0) && irq_reads.iter().all(|&reads| reads > 0);
     let matches_b1 = tim2_active && irq(8) != 0 && irq(9) != 0 && irq(30) != 0 && irq(31) == 0;
     Ok(json!({
         "build": 746,
+        "hardware":hardware,
+        "storage_trace":storage_experiment(image)?.0,
         "evidence": "stock application under emulated peripheral readiness",
         "observed_registers_with_g0_names": registers,
         "port_d_pull_up_pins": pull_up_pins,

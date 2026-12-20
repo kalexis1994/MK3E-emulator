@@ -3,6 +3,7 @@
 
 mod board;
 mod board_layout;
+use board_layout::geometry;
 mod font;
 mod gestures;
 mod lcd;
@@ -63,7 +64,11 @@ pub extern "C" fn reset() -> ! {
             }
             RECEIVE => {
                 let was_active = terminal.active();
-                if local || terminal.exchange(mailbox::receive(&mut packet)).is_none() {
+                if local
+                    || terminal
+                        .exchange(mailbox::receive(&mut packet), board::pages, mailbox::send)
+                        .is_none()
+                {
                     mailbox::send(255, &[]);
                     terminal = Terminal::new();
                     if !local {

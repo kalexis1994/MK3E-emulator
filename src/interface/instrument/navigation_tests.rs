@@ -27,6 +27,52 @@ fn key(key: Key, pressed: bool) -> Event {
 }
 
 #[test]
+fn native_tab_reports_mouse_notes_and_pad_feedback() -> Result<()> {
+    let context = egui::Context::default();
+    theme::install(&context);
+    let mut view = CustomView::new()?;
+    view.enable_native()?;
+    let mut frame = |events| -> Result<(String, bool, u64)> {
+        let raw = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1340., 810.))),
+            events,
+            focused: true,
+            ..Default::default()
+        };
+        let _ = context.run(raw, |ctx| {
+            let mut ws = crate::interface::Workspace::Custom;
+            theme::header(ctx, &mut ws);
+            view.show(ctx);
+        });
+        let native = view.native.as_ref().unwrap();
+        let visible = native.terminal.lights()?.pads().iter().any(|c| c.1 != 0);
+        Ok((native.last_midi.clone(), visible, native.revision))
+    };
+    let start = frame(vec![])?.2;
+    let dial = pos2(697., 505.);
+    assert_eq!(
+        frame(vec![Event::PointerMoved(dial), pointer(dial, true)])?.2,
+        start + 1
+    );
+    assert_eq!(frame(vec![])?.2, start + 1);
+    assert_eq!(frame(vec![pointer(dial, false)])?.2, start + 2);
+    assert_eq!(frame(vec![key(Key::Enter, true)])?.2, start + 3);
+    assert_eq!(frame(vec![key(Key::Enter, false)])?.2, start + 4);
+    let k = pos2(100., 702.);
+    let pad = pos2(294., 442.);
+    assert!(
+        frame(vec![Event::PointerMoved(k), pointer(k, true)])?
+            .0
+            .starts_with("90 ")
+    );
+    assert!(frame(vec![pointer(k, false)])?.0.starts_with("80 "));
+    assert!(frame(vec![Event::PointerMoved(pad), pointer(pad, true)])?.1);
+    frame(vec![pointer(pad, false)])?;
+    assert!(!frame(vec![])?.1);
+    Ok(())
+}
+
+#[test]
 fn mouse_and_keyboard_reach_the_original_arp_editor() -> Result<()> {
     let package = std::env::var_os("KEYLAB_FIRMWARE")
         .map(PathBuf::from)

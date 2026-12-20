@@ -120,6 +120,23 @@ impl PanelInputs {
         Ok(inputs)
     }
 
+    pub(super) fn lcd_wiring(&self) -> serde_json::Value {
+        let buttons = [
+            PanelButton::Soft1,
+            PanelButton::Soft2,
+            PanelButton::Soft3,
+            PanelButton::Soft4,
+            PanelButton::Encoder,
+        ];
+        let pins = buttons.map(|key| {
+            let c = self.contacts[key as usize - FIRST_BUTTON as usize];
+            serde_json::json!({"key":key,"row_pb":c.row_mask.trailing_zeros(),
+                "input_register":format!("{:08X}",c.input_port),
+                "pin":c.column_mask.trailing_zeros()})
+        });
+        serde_json::json!({"buttons":pins,"encoder":{"row_pc":11,"a_pc":9,"b_pc":10}})
+    }
+
     pub(super) fn set_button(&mut self, button: PanelButton, down: bool) {
         let mask = 1 << (button as u8 - FIRST_BUTTON);
         if down {

@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[features]
+# Shared pid.codes ID for isolated in-house testing only. Never distribute devices with this ID.
+private-usb-test = []
+
 [dependencies]
 anyhow = "1"
 capstone = { version = "0.14", default-features = false, features = ["std", "full", "arch_arm"] }

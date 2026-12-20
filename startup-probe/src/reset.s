@@ -40,6 +40,8 @@ clear_bss:
     adds r1, #4
     b clear_bss
 enter_rust:
-    b startup_complete
+    @ The linker can place reset more than 2 KiB from the Rust entry.
+    ldr r0, =startup_complete
+    bx r0
 .size reset, . - reset
 .ltorg

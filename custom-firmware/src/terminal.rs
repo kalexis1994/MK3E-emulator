@@ -1,4 +1,4 @@
-use crate::{board, board_layout::*, gestures::Gestures, lcd::Lcd, mailbox};
+use crate::{geometry::WIDTH, gestures::Gestures, lcd::Lcd};
 
 pub struct Terminal {
     display: Lcd,
@@ -21,7 +21,12 @@ impl Terminal {
         self.sequence != 0
     }
 
-    pub fn exchange(&mut self, packet: &[u8]) -> Option<()> {
+    pub fn exchange(
+        &mut self,
+        packet: &[u8],
+        present: impl FnOnce(&Lcd, u8, [[u8; 3]; 4]) -> Option<()>,
+        send: impl FnOnce(u8, &[u8]),
+    ) -> Option<()> {
         if packet.len() < 6
             || packet[..3] != *b"RF\x01"
             || u16::from_le_bytes([packet[4], packet[5]]) as usize != packet.len() - 6
@@ -33,27 +38,33 @@ impl Terminal {
             1 if body.is_empty() && !self.acquired => {
                 self.acquired = true;
                 // Width, height, vertical mono pages, RGB keys, encoder, refresh limit.
-                mailbox::send(2, &[128, 64, 1, 4, 1, 30]);
+                send(2, &[128, 64, 1, 4, 1, 30]);
                 return Some(());
             }
-            3 if self.acquired => self.frame(body)?,
+            3 if self.acquired => {
+                let (mask, colors) = self.frame(body)?;
+                present(&self.display, mask, colors)?;
+            }
             4 if self.active() && body.is_empty() => {}
             _ => return None,
         }
         let mut reply = [0; 36];
         reply[..4].copy_from_slice(&self.sequence.to_le_bytes());
         let count = self.gestures.drain(&mut reply[4..])?;
-        mailbox::send(5, &reply[..4 + count]);
+        send(5, &reply[..4 + count]);
         Some(())
     }
 
-    fn frame(&mut self, body: &[u8]) -> Option<()> {
+    fn frame(&mut self, body: &[u8]) -> Option<(u8, [[u8; 3]; 4])> {
         let seq = u32::from_le_bytes(body.get(..4)?.try_into().ok()?);
         let mask = *body.get(4)?;
         if seq != self.sequence.checked_add(1)?
             || (self.sequence == 0 && mask != 255)
             || body.len() != 17 + mask.count_ones() as usize * WIDTH
         {
+            return None;
+        }
+        if body[5..17].iter().any(|&channel| channel > 63) {
             return None;
         }
         let mut colors = [[0; 3]; 4];
@@ -67,7 +78,6 @@ impl Terminal {
             }
         }
         self.sequence = seq;
-        board::present(&self.display, colors);
-        Some(())
+        Some((mask, colors))
     }
 }

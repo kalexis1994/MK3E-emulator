@@ -9,6 +9,7 @@ use keylab61_lab::{
 pub(super) enum Session<'a> {
     Arturia(&'a Instrument),
     Custom(&'a CustomFirmware, &'a str),
+    Native(&'a super::native_view::NativeView, PanelLights),
 }
 
 impl<'a> Session<'a> {
@@ -16,6 +17,7 @@ impl<'a> Session<'a> {
         match self {
             Self::Arturia(guest) => (guest.display(), guest.frame_number(), *guest.lights()),
             Self::Custom(guest, _) => (guest.display(), guest.frame_number(), *guest.lights()),
+            Self::Native(view, lights) => (view.terminal.display(), view.revision, lights),
         }
     }
 }
@@ -59,10 +61,20 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, session: Session) -> Act
             }
             Session::Arturia(_) => "Firmware running",
             Session::Custom(..) => "Custom Rust   /   ARM",
+            Session::Native(..) => "Native ARM   /   Virtual USB",
         },
         MINT,
     );
     let rows = match session {
+        Session::Native(view, _) => [
+            (
+                "SMALL",
+                if view.linked { "Linked" } else { "Waiting" }.into(),
+            ),
+            ("USB MIDI", "Channel 1".into()),
+            ("Last event", view.last_midi.clone()),
+            ("Pad lights", "Channel 10".into()),
+        ],
         Session::Custom(guest, last) => [
             (
                 "Interface",
@@ -150,7 +162,9 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, session: Session) -> Act
             "Reboot",
             match session {
                 Session::Arturia(_) => "Restart with saved virtual settings",
-                Session::Custom(..) => "Restart the custom firmware with default values",
+                Session::Custom(..) | Session::Native(..) => {
+                    "Restart the custom firmware with default values"
+                }
             },
         ),
         restart: button(
@@ -168,6 +182,13 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, session: Session) -> Act
 
 pub(super) fn shortcuts(ui: &Ui, area: Rect, session: Session) {
     let shortcuts: &[(&str, &str)] = match session {
+        Session::Native(..) => &[
+            ("Keys", "MIDI"),
+            ("Pads", "LED test"),
+            ("Left / Right", "Turn"),
+            ("Enter", "Push"),
+            ("1–4", "Soft keys"),
+        ],
         Session::Custom(guest, _) if guest.linked() => &[
             ("Left / Right", "Turn"),
             ("Enter", "Push"),

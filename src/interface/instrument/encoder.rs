@@ -18,7 +18,13 @@ impl Encoder {
         let response = ui
             .interact(rect, ui.id().with("encoder"), Sense::click_and_drag())
             .on_hover_cursor(egui::CursorIcon::Grab);
-        if response.clicked() {
+        // Preserve click/drag semantics for the stock UI and linked SMALL.
+        let push = if inputs.preview_banks {
+            response.is_pointer_button_down_on() && !response.dragged()
+        } else {
+            response.clicked()
+        };
+        if push {
             inputs.down.insert(PanelButton::Encoder);
         }
         if response.drag_started() {

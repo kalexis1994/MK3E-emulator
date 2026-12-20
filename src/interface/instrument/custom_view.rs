@@ -1,3 +1,4 @@
+use super::native_view::NativeView;
 use super::{
     InputState,
     panel::Panel,
@@ -5,6 +6,7 @@ use super::{
 };
 use anyhow::Result;
 use eframe::egui;
+use keylab61_lab::emulation::CableEndpoint;
 use keylab61_lab::emulation::{CustomFirmware, PanelButton, VirtualCable};
 use std::{
     collections::HashSet,
@@ -13,6 +15,7 @@ use std::{
 
 pub(in crate::interface) struct CustomView {
     pub(super) guest: CustomFirmware,
+    pub(super) native: Option<NativeView>,
     cable: Option<VirtualCable>,
     retry_at: Instant,
     started: Instant,
@@ -26,6 +29,7 @@ impl CustomView {
     pub fn new() -> Result<Self> {
         Ok(Self {
             guest: CustomFirmware::power_on()?,
+            native: None,
             retry_at: Instant::now(),
             started: Instant::now(),
             cable: None,
@@ -36,9 +40,23 @@ impl CustomView {
         })
     }
 
+    pub fn enable_native(&mut self) -> Result<()> {
+        self.native = Some(NativeView::new()?);
+        Ok(())
+    }
+
     pub fn suspend(&mut self) {
         self.cable = None;
         self.held.clear();
+        if let Some(native) = &mut self.native {
+            if let Err(error) = native
+                .advance(&InputState::default())
+                .and_then(|_| native.detach())
+            {
+                self.error = Some(error.to_string());
+            }
+            return;
+        }
         if let Err(error) = self.guest.scan([], 0, 0) {
             self.error = Some(error.to_string());
         }
@@ -65,21 +83,32 @@ impl CustomView {
                 }
             }
             if let Some(cable) = &mut self.cable {
-                cable.poll(&mut self.guest)?;
+                if let Some(native) = &mut self.native {
+                    cable.poll(native)?;
+                } else {
+                    cable.poll(&mut self.guest)?;
+                }
             }
-            context.request_repaint_after(Duration::from_millis(if self.guest.linked() {
-                8
-            } else {
-                50
-            }));
+            context.request_repaint_after(Duration::from_millis(
+                if self.guest.linked() || self.native.is_some() {
+                    8
+                } else {
+                    50
+                },
+            ));
         }
         let mut inputs = InputState::read(context);
-        if self.guest.linked()
+        inputs.preview_banks = self.native.as_ref().is_some_and(|n| !n.linked);
+        if (self.guest.linked() || self.native.as_ref().is_some_and(|n| n.linked))
             && context.input(|i| i.key_down(egui::Key::Escape) || i.key_pressed(egui::Key::Escape))
         {
             inputs.down.remove(&PanelButton::Soft1);
             inputs.down.insert(PanelButton::Soft4);
         }
+        let session = match &self.native {
+            Some(native) => native.session()?,
+            None => Session::Custom(&self.guest, &self.last),
+        };
         let actions = egui::CentralPanel::default()
             .show(context, |ui| {
                 if let Some(error) = &self.error {
@@ -90,19 +119,25 @@ impl CustomView {
                         "KeyLab link unavailable on localhost:47861. Retrying...",
                     );
                 }
-                self.panel
-                    .show(ui, Session::Custom(&self.guest, &self.last), &mut inputs)
+                self.panel.show(ui, session, &mut inputs)
             })
             .inner;
         if actions.restart || actions.power_cycle {
+            let native = self.native.is_some();
             *self = Self::new()?;
+            if native {
+                self.enable_native()?;
+            }
             context.request_repaint();
             return Ok(());
         }
         if actions.export {
-            session::export_lcd(self.guest.display())?;
+            session::export_lcd(session.display().0)?;
         }
         if self.error.is_none() {
+            if let Some(native) = &mut self.native {
+                return native.advance(&inputs);
+            }
             let pressed = inputs.down.difference(&self.held).next().copied();
             if self.held != inputs.down || inputs.detents != 0 || !inputs.down.is_empty() {
                 self.guest.scan(
