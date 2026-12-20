@@ -8,6 +8,11 @@ use std::collections::{HashMap, HashSet};
 pub(super) struct InputState {
     pub down: HashSet<PanelButton>,
     pub detents: i8,
+    pub key: Option<(u8, u16)>,
+    pub pad_pressure: [u16; 8],
+    pub analog: Vec<(keylab61_lab::emulation::AnalogControl, u16)>,
+    pub knob_steps: [i8; 9],
+    pub lights: keylab61_lab::emulation::PanelLights,
 }
 
 impl InputState {

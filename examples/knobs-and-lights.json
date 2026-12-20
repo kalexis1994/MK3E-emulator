@@ -1,0 +1,71 @@
+[
+  {
+    "action": "wait",
+    "milliseconds": 3700
+  },
+  {
+    "action": "turn_knob",
+    "number": 1,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 2,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 3,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 4,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 5,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 6,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 7,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 8,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 9,
+    "steps": 3
+  },
+  {
+    "action": "turn_knob",
+    "number": 9,
+    "steps": -1
+  },
+  {
+    "action": "press",
+    "button": "arp",
+    "milliseconds": 850
+  },
+  {
+    "action": "press",
+    "button": "soft4",
+    "milliseconds": 80
+  },
+  {
+    "action": "press",
+    "button": "soft1",
+    "milliseconds": 80
+  }
+]

@@ -103,6 +103,19 @@ fn observe_entry(cpu: &mut Unicorn<MachineState>, routine: Routine) -> Result<()
         cpu.get_data_mut().trace.samples.push(sample);
     }
     match routine {
+        SAMPLE_MODEL_PINS => {
+            // The firmware chooses 61 keys for PC2 high and PC3/PC5 low.
+            let input = 0x5000_0810;
+            let levels = (read_word(cpu, input)? & !0x2c) | 4;
+            cpu.mem_write(input, &levels.to_le_bytes())?;
+            return Ok(());
+        }
+        SCAN_ENCODERS => {
+            if let Some(panel) = &mut cpu.get_data_mut().panel {
+                panel.encoders.advance();
+            }
+            return Ok(());
+        }
         HANDLE_BUTTON_PRESS | HANDLE_BUTTON_RELEASE | HANDLE_ENCODER_TURN => {
             return super::panel_events::record(cpu, routine);
         }

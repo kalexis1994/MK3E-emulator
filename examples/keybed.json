@@ -1,0 +1,57 @@
+[
+  {
+    "action": "wait",
+    "milliseconds": 3700
+  },
+  {
+    "action": "key_down",
+    "index": 0,
+    "travel_ticks": 40
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  },
+  {
+    "action": "key_up",
+    "index": 0
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  },
+  {
+    "action": "key_down",
+    "index": 60,
+    "travel_ticks": 140
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  },
+  {
+    "action": "key_up",
+    "index": 60
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  },
+  {
+    "action": "key_down",
+    "index": 24,
+    "travel_ticks": 300
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  },
+  {
+    "action": "key_up",
+    "index": 24
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  }
+]

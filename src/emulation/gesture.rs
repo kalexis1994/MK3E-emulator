@@ -2,9 +2,8 @@ use super::{Instrument, PanelButton, SCAN_INTERVAL_MS};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// Deterministic actions for replay and regression tests. The emulator sends
-/// pin transitions only. A hold never calls a firmware menu directly.
-#[derive(Debug, Copy, Clone, Serialize, Deserialize)]
+/// Peripheral actions for replay. Menu logic always runs inside the guest.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Gesture {
     Wait {
@@ -13,6 +12,27 @@ pub enum Gesture {
     Press {
         button: PanelButton,
         milliseconds: u32,
+    },
+    ConnectUsb,
+    Usb {
+        #[serde(default)]
+        cable: super::MidiCable,
+        message: super::HostMessage,
+    },
+    Analog {
+        control: super::AnalogControl,
+        value: u16,
+    },
+    KeyDown {
+        index: u8,
+        travel_ticks: u16,
+    },
+    KeyUp {
+        index: u8,
+    },
+    TurnKnob {
+        number: u8,
+        steps: i8,
     },
     Turn {
         detents: i8,
@@ -28,6 +48,17 @@ pub enum Gesture {
 impl Instrument {
     pub fn perform(&mut self, gesture: Gesture) -> Result<()> {
         match gesture {
+            Gesture::ConnectUsb => self.connect_usb(),
+            Gesture::Usb { cable, message } => {
+                self.send_usb(cable, &message)?;
+                self.advance_scans(12)
+            }
+            Gesture::Analog { control, value } => self.set_analog(control, value),
+            Gesture::KeyDown {
+                index,
+                travel_ticks,
+            } => self.set_key(index, true, travel_ticks),
+            Gesture::KeyUp { index } => self.set_key(index, false, 0),
             Gesture::Wait { milliseconds } => self.wait_for_display(milliseconds),
             Gesture::Down { button } => self.set_button(button, true),
             Gesture::Up { button } => self.set_button(button, false),
@@ -40,6 +71,11 @@ impl Instrument {
                 self.wait_for_display(milliseconds)?;
                 self.set_button(button, false)?;
                 self.wait_for_display(160)
+            }
+            Gesture::TurnKnob { number, steps } => {
+                ensure!(steps.unsigned_abs() <= 64, "At most 64 steps per action");
+                self.turn_knob(number, steps)?;
+                self.advance_scans(2 * u32::from(steps.unsigned_abs()) + 12)
             }
             Gesture::Turn { detents } => {
                 ensure!(

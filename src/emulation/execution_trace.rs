@@ -31,9 +31,11 @@ pub struct RegisterAccess {
 #[derive(Default)]
 pub(super) struct MachineState {
     pub trace: ExecutionTrace,
+    pub visited_blocks: Vec<bool>,
     pub stop_reason: Option<String>,
     pub running_scheduler: bool,
     pub panel_events: std::collections::VecDeque<super::PanelEvent>,
+    pub serial: super::midi_output::SerialOutput,
     pub pause_at: u32,
     pub panel: Option<super::panel_inputs::PanelInputs>,
     pub unmapped_read: Option<u64>,

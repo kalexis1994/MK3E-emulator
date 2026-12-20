@@ -1,4 +1,5 @@
 mod command_line;
+mod firmware_survey;
 mod interface;
 mod output_files;
 mod panel_replay;

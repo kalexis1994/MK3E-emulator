@@ -50,7 +50,11 @@ pub(super) fn read_word(cpu: &Unicorn<MachineState>, address: u64) -> Result<u32
 
 pub(super) fn run_until(cpu: &mut Processor, start: u64, stop: u64) -> Result<()> {
     let running_scheduler = cpu.get_data().running_scheduler;
-    let (endpoint, timeout_us, instructions) = if running_scheduler {
+    let (endpoint, timeout_us, instructions) = if running_scheduler && stop == CALL_RETURN_SENTINEL
+    {
+        // Short, bounded peripheral callbacks run many times per contact.
+        (stop, 0, 100_000)
+    } else if running_scheduler {
         // The scheduler hook stops after the requested number of loop passes.
         (CALL_RETURN_SENTINEL, 10_000_000, 4_000_000)
     } else {

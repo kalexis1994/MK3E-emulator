@@ -36,6 +36,11 @@ enum Command {
     },
     /// Capture the original LCD after each gesture.
     Replay { script: PathBuf },
+    /// Compare firmware block entries reached by independent replays.
+    Survey {
+        #[arg(required = true)]
+        scripts: Vec<PathBuf>,
+    },
     /// Render an ordered JSON scene and compare captured SPI data to RAM.
     #[command(alias = "run")]
     Render {
@@ -91,6 +96,7 @@ pub fn run() -> Result<()> {
                 gestures,
             )?;
         }
+        Command::Survey { scripts } => crate::firmware_survey::run(&image, &scripts, &output)?,
         Command::Replay { script } => crate::panel_replay::capture(&image, &script, &output)?,
         Command::Render { scene } => {
             let scene = Scene::parse(&read_scene(scene.as_deref())?)?;

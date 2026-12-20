@@ -23,6 +23,8 @@ pub(super) struct InstrumentView {
     instrument: Instrument,
     panel: panel::Panel,
     switches: SwitchLatch,
+    held_key: Option<u8>,
+    pad_release_after: [u64; 8],
     last_scan: Instant,
     error: Option<String>,
 }
@@ -30,13 +32,15 @@ pub(super) struct InstrumentView {
 impl InstrumentView {
     pub fn new(image: &ApplicationImage, gestures: &[Gesture]) -> Result<Self> {
         let mut instrument = Instrument::power_on(image)?;
-        for &gesture in gestures {
-            instrument.perform(gesture)?;
+        for gesture in gestures {
+            instrument.perform(gesture.clone())?;
         }
         Ok(Self {
             instrument,
             panel: Default::default(),
             switches: Default::default(),
+            held_key: None,
+            pad_release_after: [0; 8],
             last_scan: Instant::now(),
             error: None,
         })
@@ -88,8 +92,38 @@ impl InstrumentView {
     }
 
     fn advance(&mut self, inputs: InputState) -> Result<()> {
+        let next_key = inputs.key.map(|(key, _)| key);
+        if self.held_key != next_key {
+            if let Some(key) = self.held_key {
+                self.instrument.set_key(key, false, 0)?;
+            }
+            if let Some((key, ticks)) = inputs.key {
+                self.instrument.set_key(key, true, ticks)?;
+            }
+            self.held_key = next_key;
+        }
+        for (control, value) in inputs.analog {
+            self.instrument.set_analog(control, value)?;
+        }
+        let now = self.instrument.elapsed_ms();
+        for (index, pressure) in inputs.pad_pressure.into_iter().enumerate() {
+            if pressure > 0 {
+                self.pad_release_after[index] = now + 40;
+            }
+            if pressure > 0 || now >= self.pad_release_after[index] {
+                self.instrument.set_analog(
+                    keylab61_lab::emulation::AnalogControl::Pad(index as u8 + 1),
+                    pressure,
+                )?;
+            }
+        }
         self.switches.sync(&mut self.instrument, &inputs.down)?;
         self.instrument.turn_encoder(inputs.detents);
+        for (index, steps) in inputs.knob_steps.into_iter().enumerate() {
+            if steps != 0 {
+                self.instrument.turn_knob(index as u8 + 1, steps)?;
+            }
+        }
         let interval = Duration::from_millis(SCAN_INTERVAL_MS.into());
         let elapsed = self.last_scan.elapsed();
         let scans = (elapsed.as_millis() / interval.as_millis()).min(10) as u32;

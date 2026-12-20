@@ -28,7 +28,7 @@ fn keys(surface: Surface) -> Vec<(u8, Rect, bool)> {
     keys
 }
 
-pub fn show(ui: &mut Ui, surface: Surface) {
+pub fn show(ui: &mut Ui, surface: Surface, inputs: &mut super::input_state::InputState) {
     let area = surface.rect(WIDTH * 0.5, 266., WIDTH - 64., 216.);
     let response = ui.interact(area, ui.id().with("keybed"), egui::Sense::click_and_drag());
     let positions = keys(surface);
@@ -36,14 +36,23 @@ pub fn show(ui: &mut Ui, surface: Surface) {
         .hover_pos()
         .or_else(|| response.interact_pointer_pos())
         .and_then(|point| note_at(&positions, point));
-    let pressed = response.is_pointer_button_down_on();
+    let pressed = response.is_pointer_button_down_on()
+        || (response.clicked() && ui.input(|i| i.pointer.primary_pressed()));
+    if pressed
+        && let Some(note) = hovered
+        && let Some(pointer) = response.interact_pointer_pos()
+    {
+        let rect = positions.iter().find(|entry| entry.0 == note).unwrap().1;
+        let fraction = ((rect.bottom() - pointer.y) / rect.height()).clamp(0., 1.);
+        inputs.key = Some((note, (25. + fraction * 290.) as u16));
+    }
     if let Some(note) = hovered {
         response
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text(format!(
-                "{}{}  ·  Preview only",
+                "{}{}  ·  Strike near the front for more velocity",
                 NAMES[note as usize % 12],
-                note / 12 + 1
+                note / 12 + 2
             ));
     }
     let paint = ui.painter();

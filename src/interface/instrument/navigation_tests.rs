@@ -143,18 +143,43 @@ fn mouse_and_keyboard_reach_the_original_arp_editor() -> Result<()> {
                 .all(|event| event.control_id == expected as u8)
         );
     }
-    for preview in [
-        pos2(100., 702.),
-        pos2(294., 442.),
-        pos2(922., 460.),
-        pos2(62., 425.),
+    frame(
+        &mut view,
+        vec![
+            Event::PointerMoved(pos2(922., 419.)),
+            Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: vec2(0., 1.),
+                modifiers: Modifiers::NONE,
+            },
+        ],
+    );
+    let knob_events = view.instrument.take_panel_events();
+    assert_eq!(knob_events.len(), 2);
+    assert!(
+        knob_events
+            .iter()
+            .all(|event| event.control_id == 0x42 && event.value == 1)
+    );
+    for (position, status) in [
+        (pos2(100., 702.), 0x90),
+        (pos2(294., 442.), 0x99),
+        (pos2(922., 460.), 0xb0),
+        (pos2(62., 425.), 0xe0),
     ] {
+        view.instrument.take_serial_output();
         frame(
             &mut view,
-            vec![Event::PointerMoved(preview), pointer(preview, true)],
+            vec![Event::PointerMoved(position), pointer(position, true)],
         );
-        frame(&mut view, vec![pointer(preview, false)]);
-        assert!(view.instrument.take_panel_events().is_empty());
+        frame(&mut view, vec![pointer(position, false)]);
+        let emitted = view.instrument.take_serial_output();
+        assert!(
+            emitted
+                .iter()
+                .any(|transfer| transfer.bytes.contains(&status)),
+            "{position:?} {emitted:?}"
+        );
     }
     Ok(())
 }

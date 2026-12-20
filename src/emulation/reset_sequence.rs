@@ -3,7 +3,22 @@ use crate::firmware::{ApplicationImage, memory_layout::*, routines::*};
 use anyhow::{Result, ensure};
 
 pub(super) fn boot_to_main(image: &ApplicationImage) -> Result<Processor> {
+    boot_with_survey(image, false)
+}
+
+pub(super) fn boot_with_survey(image: &ApplicationImage, survey: bool) -> Result<Processor> {
     let mut cpu = create_processor(image)?;
+    if survey {
+        cpu.get_data_mut().visited_blocks = vec![false; image.bytes().len().div_ceil(2)];
+        cpu.add_block_hook(
+            APPLICATION_START,
+            APPLICATION_START + image.bytes().len() as u64 - 1,
+            |cpu, address, _| {
+                cpu.get_data_mut().visited_blocks[((address - APPLICATION_START) / 2) as usize] =
+                    true;
+            },
+        )?;
+    }
     // A nonzero initial pattern makes a skipped BSS clear observable.
     let bss_size = (ZEROED_DATA.end - ZEROED_DATA.start) as usize;
     cpu.mem_write(ZEROED_DATA.start, &vec![0xA5; bss_size])?;

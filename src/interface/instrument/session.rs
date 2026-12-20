@@ -11,7 +11,7 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
     let paint = ui.painter();
     let x = area.left();
     let top = area.top() + 6.;
-    let spacing = (area.height() - 60.) / 4.;
+    let spacing = (area.height() - 60.) / 5.;
     let text = |position: Pos2, align: Align2, value: &str, color: Color32| {
         paint.text(position, align, value, FontId::proportional(13.), color);
     };
@@ -19,7 +19,11 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
     text(
         pos2(x + 16., top),
         Align2::LEFT_CENTER,
-        "Firmware running",
+        if instrument.usb_descriptor().is_some() {
+            "Firmware   /   Virtual USB"
+        } else {
+            "Firmware running"
+        },
         MINT,
     );
     let last_event = instrument
@@ -38,6 +42,21 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
         ),
         ("LCD frame", format!("{:03}", instrument.frame_number())),
         ("Last input", last_event),
+        (
+            "Serial MIDI",
+            instrument
+                .last_serial_output()
+                .map(|packet| {
+                    packet
+                        .bytes
+                        .iter()
+                        .take(6)
+                        .map(|byte| format!("{byte:02X}"))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_else(|| "Idle".into()),
+        ),
     ]
     .into_iter()
     .enumerate()

@@ -32,17 +32,7 @@ impl Encoder {
                 .saturating_add(consume_steps(&mut self.drag_remainder, 14.));
         }
         if response.hovered() {
-            ui.input(|input| {
-                for event in &input.events {
-                    if let egui::Event::MouseWheel { unit, delta, .. } = event {
-                        self.wheel_remainder += delta.y
-                            * match unit {
-                                egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => 1.,
-                                egui::MouseWheelUnit::Point => 1. / 36.,
-                            };
-                    }
-                }
-            });
+            self.wheel_remainder += wheel_steps(ui);
             inputs.detents = inputs
                 .detents
                 .saturating_add(consume_steps(&mut self.wheel_remainder, 1.));
@@ -109,4 +99,20 @@ fn consume_steps(remainder: &mut f32, threshold: f32) -> i8 {
     let steps = (*remainder / threshold).trunc().clamp(-16., 16.) as i8;
     *remainder -= f32::from(steps) * threshold;
     steps
+}
+
+pub(super) fn wheel_steps(ui: &Ui) -> f32 {
+    ui.input(|input| {
+        input
+            .events
+            .iter()
+            .map(|event| match event {
+                egui::Event::MouseWheel { unit, delta, .. } => match unit {
+                    egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => delta.y,
+                    egui::MouseWheelUnit::Point => delta.y / 36.,
+                },
+                _ => 0.,
+            })
+            .sum()
+    })
 }

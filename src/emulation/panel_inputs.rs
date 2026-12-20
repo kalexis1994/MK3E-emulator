@@ -1,5 +1,6 @@
 //! Inputs are electrical samples. The guest handles switch debounce, press
 //! duration, quadrature decoding, focus and parameter changes.
+use super::encoder_matrix::{self, EncoderMatrix};
 use super::{
     cortex_m::{Processor, read_word},
     execution_trace::MachineState,
@@ -7,7 +8,6 @@ use super::{
 use crate::firmware::memory_layout::{SWITCH_DESCRIPTORS, SWITCH_STRIDE};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
 use unicorn_engine::Unicorn;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -47,14 +47,10 @@ pub enum PanelButton {
 
 const PORT_A_INPUT: u64 = 0x5000_0010;
 const PORT_B_INPUT: u64 = 0x5000_0410;
-const PORT_C_INPUT: u64 = 0x5000_0810;
+
 const PORT_D_INPUT: u64 = 0x5000_0C10;
 const COLUMN_PORTS: [u64; 3] = [PORT_A_INPUT, PORT_B_INPUT, PORT_D_INPUT];
 const SCAN_ROWS: u32 = 0xF800;
-const MAIN_ENCODER_ROW: u32 = 1 << 11;
-const MAIN_ENCODER_PINS: u32 = (1 << 9) | (1 << 10);
-const ENCODER_PHASES: [u32; 4] = [0, 1 << 10, MAIN_ENCODER_PINS, 1 << 9];
-const RESTING_PHASE: u8 = 2;
 const FIRST_BUTTON: u8 = PanelButton::MidiChannel as u8;
 const BUTTON_COUNT: usize = (PanelButton::Encoder as u8 - FIRST_BUTTON + 1) as usize;
 
@@ -69,11 +65,10 @@ struct SwitchContact {
 pub(super) struct PanelInputs {
     contacts: [SwitchContact; BUTTON_COUNT],
     held: u32,
-    phase: u8,
-    edges: VecDeque<i8>,
+    pub(super) encoders: EncoderMatrix,
 }
 
-fn read_pin_descriptor(cpu: &Processor, address: u64) -> Result<(u64, u32)> {
+pub(super) fn read_pin_descriptor(cpu: &Processor, address: u64) -> Result<(u64, u32)> {
     let descriptor = u64::from(read_word(cpu, address)?);
     Ok((
         u64::from(read_word(cpu, descriptor)?) + 0x10,
@@ -84,7 +79,7 @@ fn read_pin_descriptor(cpu: &Processor, address: u64) -> Result<(u64, u32)> {
 impl PanelInputs {
     pub(super) fn connect(cpu: &mut Processor) -> Result<Self> {
         let mut inputs = Self {
-            phase: RESTING_PHASE,
+            encoders: EncoderMatrix::connect(cpu)?,
             ..Self::default()
         };
         // The board initializes 29 descriptors in scan order. Recover the
@@ -116,7 +111,12 @@ impl PanelInputs {
             update_input(cpu, input_port, column_mask, true)?;
         }
         // Two quadrature pairs share the five encoder scan rows.
-        update_input(cpu, PORT_C_INPUT, 0x780, true)?;
+        update_input(
+            cpu,
+            encoder_matrix::INPUT_PORT,
+            encoder_matrix::PAIR_MASK,
+            true,
+        )?;
         Ok(inputs)
     }
 
@@ -127,14 +127,6 @@ impl PanelInputs {
         } else {
             self.held &= !mask;
         }
-    }
-
-    pub(super) fn turn(&mut self, detents: i8) {
-        // Two transitions move the firmware cursor by one item.
-        let available_detents = (128 - self.edges.len()) / 2;
-        let count = usize::from(detents.unsigned_abs()).min(available_detents);
-        self.edges
-            .extend(std::iter::repeat_n(detents.signum(), count * 2));
     }
 }
 
@@ -185,21 +177,18 @@ pub(super) fn scan_selected_row(
             }
         }
     }
-    if port == PORT_C_INPUT && row & SCAN_ROWS != 0 {
-        let panel = cpu.get_data_mut().panel.as_mut().expect("connected panel");
-        let phase = if row == MAIN_ENCODER_ROW {
-            if let Some(edge) = panel.edges.pop_front() {
-                panel.phase = (panel.phase as i8 - edge).rem_euclid(4) as u8;
-            }
-            panel.phase
-        } else {
-            RESTING_PHASE
-        };
-        let levels = ENCODER_PHASES[phase as usize];
-        let pins = read_word(cpu, PORT_C_INPUT)?;
-        let updated = (pins & !MAIN_ENCODER_PINS) | levels;
+    if port == encoder_matrix::INPUT_PORT && row & SCAN_ROWS != 0 {
+        let levels = cpu
+            .get_data()
+            .panel
+            .as_ref()
+            .expect("connected panel")
+            .encoders
+            .levels(row & SCAN_ROWS);
+        let pins = read_word(cpu, port)?;
+        let updated = (pins & !encoder_matrix::PAIR_MASK) | levels;
         if updated != pins {
-            cpu.mem_write(PORT_C_INPUT, &updated.to_le_bytes())?;
+            cpu.mem_write(port, &updated.to_le_bytes())?;
         }
     }
     Ok(())

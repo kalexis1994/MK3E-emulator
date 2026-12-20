@@ -1,37 +1,19 @@
 //! One lamp color drives the bezel, the translucent insert and any printed legend.
-use super::surface::MINT;
 use crate::interface::theme::panel_font;
 use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, vec2};
 use keylab61_lab::emulation::PanelButton::{self, *};
+use keylab61_lab::emulation::Rgb;
 
-fn lamp(button: PanelButton, held: bool, hovered: bool) -> Color32 {
-    match button {
-        Play => {
-            if held {
-                Color32::from_rgb(118, 255, 193)
-            } else {
-                Color32::from_rgb(34, 232, 156)
-            }
-        }
-        Record => {
-            if held {
-                Color32::from_rgb(255, 147, 173)
-            } else {
-                Color32::from_rgb(255, 80, 129)
-            }
-        }
-        Loop => {
-            if held {
-                Color32::from_rgb(255, 224, 140)
-            } else {
-                Color32::from_rgb(255, 190, 72)
-            }
-        }
-        _ if held => Color32::from_rgb(161, 255, 232),
-        _ if hovered => MINT,
-        Soft1 | Soft2 | Soft3 | Soft4 => Color32::from_rgb(142, 164, 173),
-        _ => Color32::from_rgb(230, 238, 248),
+/// The display preview compresses intensity while preserving the guest hue.
+/// The unmodified values are available in the replay trace.
+pub(super) fn lamp(Rgb(red, green, blue): Rgb) -> Color32 {
+    let peak = red.max(green).max(blue);
+    if peak == 0 {
+        return Color32::from_rgb(65, 70, 79);
     }
+    let brightness = (84. + 171. * (peak as f32 / 63.).min(1.).sqrt()) as u8;
+    let channel = |value: u8| (u16::from(value) * u16::from(brightness) / u16::from(peak)) as u8;
+    Color32::from_rgb(channel(red), channel(green), channel(blue))
 }
 
 pub fn draw(
@@ -41,10 +23,12 @@ pub fn draw(
     name: &str,
     held: bool,
     hovered: bool,
+    rgb: Rgb,
 ) {
-    let light = lamp(button, held, hovered);
+    let light = lamp(rgb);
+    let bright = rgb.0.max(rgb.1).max(rgb.2) > 30;
     if !matches!(button, Soft1 | Soft2 | Soft3 | Soft4) {
-        let halo = if held {
+        let halo = if held || bright {
             0.48
         } else if hovered {
             0.29
@@ -52,7 +36,11 @@ pub fn draw(
             0.12
         };
         paint.rect_filled(rect.expand(2.2), 3.5, light.gamma_multiply(halo));
-        paint.rect_filled(rect.expand(if held { 1.9 } else { 1.3 }), 3., light);
+        paint.rect_filled(
+            rect.expand(if held || bright { 1.9 } else { 1.3 }),
+            3.,
+            light,
+        );
     }
     paint.rect_filled(rect, 3., Color32::from_gray(10));
     let face = rect
@@ -87,7 +75,7 @@ pub fn draw(
         Play | Rewind | Forward => triangles(paint, button, center, unit, light),
         Loop => loop_symbol(paint, center, unit, light),
         Metronome => metronome(paint, center, unit, light),
-        Soft1 | Soft2 | Soft3 | Soft4 => insert(paint, face, light, held || hovered),
+        Soft1 | Soft2 | Soft3 | Soft4 => insert(paint, face, light, bright),
         _ => legend(paint, face, name, light),
     }
 }

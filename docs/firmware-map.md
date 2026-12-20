@@ -1,6 +1,6 @@
 # Firmware map for Essential 61 mk3 build 746
 
-Windows reported KL Essential 61 mk3 with USB VID 1C75 and PID 028C. This identifies the model. The installed firmware version on the keyboard has not been queried. The package contains three products. The selected member is `Kle3_fw_2__fw1_2_1_746__2025_08_27.bin`.
+Windows reported KL Essential 61 mk3 with USB VID 1C75 and PID 028C. This identifies the model. A universal MIDI identity inquiry returned the same 17 bytes on the physical keyboard and in the emulator. See [peripheral evidence](peripheral-evidence.md) for the reply and its limits. The package contains three products. The selected member is `Kle3_fw_2__fw1_2_1_746__2025_08_27.bin`.
 
 After a 64-byte header, 193,348 application bytes occupy 0x08007800 through 0x08036B43. The declared slot limit is 0x0803FFF7. Bytes beyond the application and the bootloader are absent. The archive remains on disk at its installed location. The loader checks the payload digest before applying build-specific addresses.
 
@@ -39,7 +39,7 @@ The keyboard tab runs the original reset, main and scheduler paths on one CPU. T
 | 20001C98 | 29 initialized switch descriptors, 40 bytes each |
 | 08009340 → 08009034 | Scan switches and report state changes |
 | 080099B0 → 08009828 | Scan encoder rows and sample quadrature |
-| 0802C486 | Dispatch an event. R1 points at a kind byte, control ID byte and signed 16-bit value |
+| 0802C484 | Dispatch an event. R1 points at a kind byte, control ID byte and signed 16-bit value |
 | 080271AC / 080256C0 | Kinds 1 and 2 reach press and release handlers respectively. R1 holds the ID |
 | 08024754 | Kind 5 reaches the turn handler. R1 holds the ID and R2 carries the signed delta |
 | 08028014 | Control name lookup used to identify labels |
@@ -59,13 +59,17 @@ PC11–PC15 select encoder rows. The main encoder uses PC11 and the PC9/PC10 inp
 
 All 29 switch IDs produced press and release handler calls in the emulator. Display changes depend on the current program and connected software. The replay event log records the actual handler arguments even when a command has no visible effect.
 
+## Instrument and host
+
+The [peripheral map](peripheral-evidence.md) records the model pins, 61-key contact matrix, all ten encoder descriptors, 36 lamp routes, ADC banks, serial output and virtual USB callbacks. These paths run in the interactive instrument and in scripted replays. The shorter board simulation focuses on startup.
+
 ## Model limits
 
 The CPU uses Unicorn's Cortex-M0 Thumb model. The observed stack and peripheral layout are consistent with a Cortex-M0+ family such as [STM32G0B1](https://www.st.com/en/microcontrollers-microprocessors/stm32g0b1kb.html). Identifying the exact silicon still requires independent evidence. An earlier N32G455 label remains unverified.
 
-The board approximates clock, UART, timer and ADC status. Writes to GPIO pins are mirrored to their input register. Other mapped registers retain values. Delay and SPI calls return simulated success. The scheduler uses synthetic ticks. Interrupt timing, DMA, analog conversions, USB exchanges and key scanning remain incomplete.
+The board approximates clock, UART, timer and ADC status. Writes to GPIO pins are mirrored to their input register. Other mapped registers retain values. Delay and SPI calls return simulated success. The scheduler uses synthetic ticks. The instrument schedules selected interrupt and DMA completions at scan boundaries. Key travel, analog sampling and virtual USB callbacks use synthetic timing.
 
-The interactive session advances the tick counter by 10 ms per scheduler pass. The short board trace advances by one tick. The keyboard model fills the missing flash tail through 0803FFFF with FF, including settings near 0803E000. The factory information page at 1FFF7000 reads as zero. The register page at 40015000 retains ordinary memory values. These are lab defaults. No physical settings or identity were imported. Writes to flash and persistent saves are unsupported. USB MIDI, the piano keybed, wheels, the remaining nine encoders, faders, pads and LEDs have no guest peripheral model yet. They have local visual feedback in the desktop panel.
+The interactive session advances the tick counter by 10 ms per scheduler pass. The short board trace advances by one tick. The keyboard model fills the missing flash tail through 0803FFFF with FF, including settings near 0803E000. The factory information page at 1FFF7000 reads as zero. The register page at 40015000 retains ordinary memory values. These are lab defaults. No physical settings or identity were imported. Writes to flash and persistent saves are unsupported. Only a subset of USB host requests and MIDI traffic has been exercised.
 
 The isolated harness stops before main and calls display routines with its own arguments. It uses 20010000 as temporary string storage only in that harness. The board path runs main instead. The bare processor command stops at 0800FE0A when it reads 40022000 without a peripheral model.
 

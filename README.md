@@ -21,9 +21,9 @@ Double-click **OpenLab.cmd**. The **Keyboard** tab boots a fresh processor and d
 | Hold, Bank, MIDI Ch, Tap | Click or hold | H, B, M, T |
 | Other switches | Click or hold their labels | Use the mouse |
 
-**Save LCD** exports the latest frame. **Restart** discards the session. The black 61-key chassis is drawn with native egui controls. Its layout follows the [KeyLab Essential control panel](https://dl.arturia.net/products/keylab-essential-61-mk3/manual/keylab-essential-61-mk3_Manual_1_0_0-cheatsheet_EN.pdf). Both views share the same LCD buffer, four screen switches and encoder. The blue backlight and lamp colors are presentation choices. LCD exports keep the original binary pixel values and preview palette.
+**Save LCD** exports the latest frame. **Restart** discards the session. The black 61-key chassis is drawn with native egui controls. Its layout follows the [KeyLab Essential control panel](https://dl.arturia.net/products/keylab-essential-61-mk3/manual/keylab-essential-61-mk3_Manual_1_0_0-cheatsheet_EN.pdf). Both views share the same LCD buffer, four screen switches and encoder. The LCD uses a preview palette. The 36 lamp colors come from firmware objects with brightness adjusted for legibility.
 
-The controls operate entirely inside the emulator. The 61 piano keys and eight pads respond visually. The pitch and modulation wheels, nine faders and nine auxiliary knobs respond to pointer gestures. These controls show “Preview only” on hover. Their values and the simulated lighting are local to the window. The MIDI/USB connection, physical piano keys, DAW and persistent settings are outside this model. Some transport buttons produce events without changing the LCD.
+Click toward the front of a key for higher velocity. Hold a pad and move the pointer vertically to vary pressure. Drag or scroll the nine knobs, faders and wheels. Pitch returns to center on release. The firmware processes the simulated contacts, encoder phases and ADC samples. Watch **Serial MIDI** for outgoing bytes. Some buttons produce MIDI without a visible LCD change. The emulator generates no audio and never forwards MIDI to physical devices.
 
 ![Editing Mode in the original Arp menu](out/arp-edit.png)
 
@@ -43,6 +43,18 @@ A script is a JSON array of up to 512 actions. Button names match the snake case
   {"action":"turn","detents":1}
 ]
 ```
+
+## Inspect the firmware response
+
+Try [key contacts](examples/keybed.json), [encoders and lamps](examples/knobs-and-lights.json) and [analog inputs](examples/analog-inputs.json). Insert waits after contact changes to let the firmware process them. Each replay snapshot includes the current `lights_rgb` and optional `usb_descriptor`, plus `serial_midi` and `usb_midi` transfers since the previous snapshot.
+
+The [virtual USB session](examples/virtual-usb.json) connects an emulated host, requests identity, selects the DAW program, writes two lines and sets two lights. Continue playing in the GUI or inspect the MIDI packets in `out/virtual-usb/replay.json`. Restart returns to standalone operation with erased virtual settings.
+
+The [port comparison](examples/usb-ports.json) sends identical requests through the four MIDI cables. A `connect_usb` snapshot includes the firmware port names in `midi_ports`. For a USB action choose `midi` (default), `din_thru`, `mcu_hui` or `alv` in the `cable` field. Note and control messages use channels 1 through 16. The response can arrive on a different cable.
+
+![Guest LCD and lights after host messages](out/virtual-usb-session.png)
+
+Run `survey` to log the first appearance of translated block addresses per gesture in `out/survey.json`. See [peripheral evidence](docs/peripheral-evidence.md) for the observations, separate physical identity check and open questions. The optional probe in `tools/identity-check` is a separate Rust package. The lab and test suite never launch it.
 
 ## Edit a custom scene
 
@@ -68,6 +80,10 @@ $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab replay examples\arp-navigation.json --output out\arp
 & $lab replay examples\scale-navigation.json --output out\scale
 & $lab gui --replay examples\scale-navigation.json
+& $lab replay examples\virtual-usb.json --output out\virtual-usb
+& $lab gui --replay examples\virtual-usb.json
+& $lab replay examples\usb-ports.json --output out\usb-ports
+& $lab survey examples\arp-navigation.json examples\scale-navigation.json examples\knobs-and-lights.json examples\keybed.json examples\analog-inputs.json examples\virtual-usb.json examples\usb-ports.json
 & $lab gui --scene examples\velvet-keys.json
 & $lab render --scene examples\velvet-keys.json
 & $lab board --ticks 128
@@ -95,6 +111,6 @@ Use `--firmware PATH` to select another copy of the same package and `--output D
 }
 ```
 
-Layers execute in order. Coordinates start at the top left and cover x 0â€“127 and y 0â€“63. Fonts are `small` (11 px) and `large` (15 px). The editor accepts up to 256 layers, 1â€“64 printable ASCII characters per string and rectangles of at least 2 Ã— 2 pixels. Firmware clipping applies to text.
+Layers execute in order. Coordinates start at the top left and cover x 0–127 and y 0–63. Fonts are `small` (11 px) and `large` (15 px). The editor accepts up to 256 layers, 1–64 printable ASCII characters per string and rectangles of at least 2 × 2 pixels. Firmware clipping applies to text.
 
 The scene format replaces the prototype's positional arrays. The [architecture guide](docs/architecture.md) describes the module boundaries. The [firmware map](docs/firmware-map.md) records observed behavior and assumptions.

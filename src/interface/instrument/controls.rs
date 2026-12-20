@@ -77,5 +77,13 @@ fn switch(ui: &mut Ui, rect: Rect, button: PanelButton, name: &str, inputs: &mut
         inputs.down.insert(button);
     }
     let held = inputs.down.contains(&button);
-    super::backlight::draw(ui.painter(), rect, button, name, held, response.hovered());
+    super::backlight::draw(
+        ui.painter(),
+        rect,
+        button,
+        name,
+        held,
+        response.hovered(),
+        inputs.lights.button(button).expect("illuminated switch"),
+    );
 }

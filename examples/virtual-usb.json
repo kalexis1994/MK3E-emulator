@@ -1,0 +1,98 @@
+[
+  {
+    "action": "wait",
+    "milliseconds": 3700
+  },
+  {
+    "action": "connect_usb"
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "identity"
+    }
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "daw_session",
+      "enabled": true
+    }
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "daw_program"
+    }
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "header",
+      "text": "KeyLab 61"
+    }
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "body",
+      "first": "Firmware 1.2.1",
+      "second": "Virtual USB MIDI"
+    }
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "light",
+      "id": 24,
+      "rgb": [
+        0,
+        127,
+        110
+      ]
+    }
+  },
+  {
+    "action": "usb",
+    "message": {
+      "request": "light",
+      "id": 25,
+      "rgb": [
+        127,
+        66,
+        0
+      ]
+    }
+  },
+  {
+    "action": "press",
+    "button": "soft2",
+    "milliseconds": 80
+  },
+  {
+    "action": "turn",
+    "detents": 1
+  },
+  {
+    "action": "press",
+    "button": "stop",
+    "milliseconds": 80
+  },
+  {
+    "action": "key_down",
+    "index": 24,
+    "travel_ticks": 100
+  },
+  {
+    "action": "wait",
+    "milliseconds": 100
+  },
+  {
+    "action": "key_up",
+    "index": 24
+  },
+  {
+    "action": "wait",
+    "milliseconds": 120
+  }
+]

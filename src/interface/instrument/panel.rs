@@ -72,6 +72,7 @@ impl Panel {
         inputs: &mut InputState,
     ) -> Actions {
         let area = ui.available_rect_before_wrap();
+        inputs.lights = *instrument.lights();
         let layout = Layout::fit(area);
         self.refresh_lcd(ui, instrument);
         let actions = session_controls(ui, layout.status, instrument);
@@ -81,10 +82,10 @@ impl Panel {
         let deck = layout.surface;
         deck.shell(ui.painter());
         controls::switches(ui, deck, inputs);
-        self.performance.show(ui, deck);
+        self.performance.show(ui, deck, inputs);
         self.center_console(ui, deck, inputs);
         self.encoder.rotate(inputs.detents);
-        keybed::show(ui, deck);
+        keybed::show(ui, deck, inputs);
         shortcuts(ui, area);
         actions
     }

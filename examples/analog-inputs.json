@@ -1,0 +1,84 @@
+[
+  {
+    "action": "wait",
+    "milliseconds": 3700
+  },
+  {
+    "action": "analog",
+    "control": {
+      "fader": 1
+    },
+    "value": 3600
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": {
+      "pad": 1
+    },
+    "value": 3800
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": {
+      "pad": 1
+    },
+    "value": 0
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": "pitch",
+    "value": 3500
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": "pitch",
+    "value": 2048
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": "modulation",
+    "value": 3000
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": "sustain",
+    "value": 4095
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  },
+  {
+    "action": "analog",
+    "control": "sustain",
+    "value": 0
+  },
+  {
+    "action": "wait",
+    "milliseconds": 360
+  }
+]

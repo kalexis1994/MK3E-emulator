@@ -1,0 +1,21 @@
+[
+  {"action":"wait","milliseconds":3700},
+  {"action":"connect_usb"},
+  {"action":"usb","cable":"midi","message":{"request":"identity"}},
+  {"action":"usb","cable":"midi","message":{"request":"note_on","channel":1,"note":60,"velocity":100}},
+  {"action":"usb","cable":"midi","message":{"request":"note_off","channel":1,"note":60,"velocity":0}},
+  {"action":"usb","cable":"midi","message":{"request":"control_change","channel":2,"control":1,"value":90}},
+  {"action":"usb","cable":"din_thru","message":{"request":"identity"}},
+  {"action":"usb","cable":"din_thru","message":{"request":"note_on","channel":1,"note":60,"velocity":100}},
+  {"action":"usb","cable":"din_thru","message":{"request":"note_off","channel":1,"note":60,"velocity":0}},
+  {"action":"usb","cable":"din_thru","message":{"request":"control_change","channel":2,"control":1,"value":90}},
+  {"action":"usb","cable":"mcu_hui","message":{"request":"identity"}},
+  {"action":"usb","cable":"mcu_hui","message":{"request":"note_on","channel":1,"note":60,"velocity":100}},
+  {"action":"usb","cable":"mcu_hui","message":{"request":"note_off","channel":1,"note":60,"velocity":0}},
+  {"action":"usb","cable":"mcu_hui","message":{"request":"control_change","channel":2,"control":1,"value":90}},
+  {"action":"usb","cable":"alv","message":{"request":"identity"}},
+  {"action":"usb","cable":"alv","message":{"request":"note_on","channel":1,"note":60,"velocity":100}},
+  {"action":"usb","cable":"alv","message":{"request":"note_off","channel":1,"note":60,"velocity":0}},
+  {"action":"usb","cable":"alv","message":{"request":"control_change","channel":2,"control":1,"value":90}},
+  {"action":"usb","cable":"alv","message":{"request":"daw_program"}}
+]

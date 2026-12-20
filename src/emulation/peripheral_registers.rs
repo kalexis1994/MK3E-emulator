@@ -73,7 +73,16 @@ fn observe_register(cpu: &mut Unicorn<MachineState>, access: MemType, address: u
             (requested & !0x38) | ((requested & 7) << 3)
         }
         ADC_STATUS => read_word(cpu, address)? | 1,
-        ADC_CONTROL => read_word(cpu, address)? & !(1 << 31),
+        ADC_CONTROL => {
+            let mut control = read_word(cpu, address)? & !(1 << 31);
+            if control & 16 != 0 {
+                control &= !20;
+            }
+            if control & 2 != 0 {
+                control &= !3;
+            }
+            control
+        }
         _ => return Ok(()),
     };
     cpu.mem_write(address, &updated.to_le_bytes())?;

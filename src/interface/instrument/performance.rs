@@ -1,9 +1,13 @@
-//! Local gestures for the parts of the instrument without a firmware input model.
+//! Auxiliary encoders use the guest scan matrix. Pressure, fader and wheel
+//! gestures feed ADC channels. Pad illumination comes from the guest.
 use super::surface::{INK, Surface, gradient, label};
+use super::{backlight::lamp, input_state::InputState};
 use eframe::egui::{self, Color32, Rect, Stroke, Ui, Vec2, vec2};
+use keylab61_lab::emulation::{AnalogControl, INITIAL_FADERS};
 
 pub struct PerformanceControls {
     knobs: [f32; 9],
+    rotation: [f32; 9],
     faders: [f32; 9],
     wheels: [f32; 2],
 }
@@ -12,36 +16,63 @@ impl Default for PerformanceControls {
     fn default() -> Self {
         Self {
             knobs: [0.5; 9],
-            faders: [0.07, 0.87, 0.07, 0.74, 0.51, 0.14, 0.77, 0.07, 0.77],
+            rotation: [0.; 9],
+            faders: INITIAL_FADERS.map(|value| value as f32 / 4095.),
             wheels: [0.5, 0.],
         }
     }
 }
 
 impl PerformanceControls {
-    pub fn show(&mut self, ui: &mut Ui, surface: Surface) {
-        pads(ui, surface);
+    pub fn show(&mut self, ui: &mut Ui, surface: Surface, inputs: &mut InputState) {
+        pads(ui, surface, inputs);
+        let previous = self.wheels;
         wheels(ui, surface, &mut self.wheels);
+        for (index, control) in [AnalogControl::Pitch, AnalogControl::Modulation]
+            .into_iter()
+            .enumerate()
+        {
+            if previous[index] != self.wheels[index] {
+                inputs
+                    .analog
+                    .push((control, (self.wheels[index] * 4095.).round() as u16));
+            }
+        }
         for index in 0..9 {
             let x = 917. + 40. * index as f32;
             let channel = index + 1;
             let knob = surface.rect(x, 34., 32., 32.);
-            adjust(
-                ui,
-                knob,
-                &format!("Knob {channel}"),
-                &mut self.knobs[index],
-                false,
-            );
+            let response = ui
+                .interact(knob, ui.id().with(("knob", channel)), egui::Sense::drag())
+                .on_hover_cursor(egui::CursorIcon::ResizeVertical)
+                .on_hover_text(format!("Encoder {channel}  ·  Scroll or drag"));
+            let remainder = &mut self.rotation[index];
+            if response.dragged() {
+                let delta = response.drag_delta();
+                *remainder += (delta.x - delta.y) / 5.;
+            }
+            if response.hovered() {
+                *remainder += super::encoder::wheel_steps(ui);
+            }
+            let steps = remainder.trunc().clamp(-16., 16.) as i8;
+            *remainder -= steps as f32;
+            inputs.knob_steps[index] = steps;
+            self.knobs[index] = (self.knobs[index] + steps as f32 / 32.).rem_euclid(1.);
             draw_knob(ui, knob, self.knobs[index]);
+            let previous = self.faders[index];
             let rail = surface.rect(x, 95., 27., 62.);
             adjust(
                 ui,
                 rail,
                 &format!("Fader {channel}"),
                 &mut self.faders[index],
-                true,
             );
+            if previous != self.faders[index] {
+                inputs.analog.push((
+                    AnalogControl::Fader(channel as u8),
+                    (self.faders[index] * 4095.).round() as u16,
+                ));
+            }
             draw_fader(ui, rail, self.faders[index]);
             label(
                 ui.painter(),
@@ -54,15 +85,13 @@ impl PerformanceControls {
     }
 }
 
-fn adjust(ui: &mut Ui, rect: Rect, name: &str, value: &mut f32, absolute: bool) -> bool {
+fn adjust(ui: &mut Ui, rect: Rect, name: &str, value: &mut f32) -> bool {
     let response = ui.interact(rect, ui.id().with(name), egui::Sense::click_and_drag());
     let held = response.is_pointer_button_down_on();
-    if absolute && (held || response.clicked()) {
-        if let Some(pointer) = response.interact_pointer_pos() {
-            *value = (rect.bottom() - pointer.y) / rect.height();
-        }
-    } else if response.dragged() {
-        *value -= response.drag_delta().y / 120.;
+    if (held || response.clicked())
+        && let Some(pointer) = response.interact_pointer_pos()
+    {
+        *value = (rect.bottom() - pointer.y) / rect.height();
     }
     if response.hovered() {
         *value += ui.input(|input| input.raw_scroll_delta.y) / 720.;
@@ -74,13 +103,13 @@ fn adjust(ui: &mut Ui, rect: Rect, name: &str, value: &mut f32, absolute: bool) 
     response
         .on_hover_cursor(egui::CursorIcon::ResizeVertical)
         .on_hover_text(format!(
-            "{name}   {}  ·  Preview only",
-            (*value * 127.).round() as u8
+            "{name}   ·   ADC {}",
+            (*value * 4095.).round() as u16
         ));
     held
 }
 
-fn pads(ui: &mut Ui, surface: Surface) {
+fn pads(ui: &mut Ui, surface: Surface, inputs: &mut InputState) {
     for index in 0..8 {
         let number = index + 1;
         let rect = surface.rect(
@@ -92,15 +121,15 @@ fn pads(ui: &mut Ui, surface: Surface) {
         let response = ui
             .interact(rect, ui.id().with(("pad", number)), egui::Sense::click())
             .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text(format!("Pad {number}  ·  Preview only"));
+            .on_hover_text(format!("Pad {number}  ·  Analog input"));
         let active = response.is_pointer_button_down_on() || response.clicked();
-        let edge = if active {
-            Color32::from_rgb(97, 254, 221)
-        } else if response.hovered() {
-            Color32::from_rgb(103, 189, 251)
-        } else {
-            Color32::from_rgb(99, 139, 239)
-        };
+        if active {
+            let pressure = response.interact_pointer_pos().map_or(0.85, |point| {
+                ((rect.bottom() - point.y) / rect.height()).clamp(0., 1.)
+            });
+            inputs.pad_pressure[index] = (1700. + pressure * 2395.) as u16;
+        }
+        let edge = lamp(inputs.lights.pads()[index]);
         let paint = ui.painter();
         paint.rect_filled(rect.expand(2.), 4., edge.gamma_multiply(0.21));
         paint.rect_filled(rect, 3., edge);
@@ -132,7 +161,7 @@ fn wheels(ui: &mut Ui, surface: Surface, levels: &mut [f32; 2]) {
     for (index, name) in ["Pitch", "Mod"].into_iter().enumerate() {
         let x = 38. + 42. * index as f32;
         let rect = surface.rect(x, 58., 21., 82.);
-        let held = adjust(ui, rect, name, &mut levels[index], true);
+        let held = adjust(ui, rect, name, &mut levels[index]);
         if index == 0 && !held {
             levels[index] = 0.5;
         }
@@ -213,7 +242,7 @@ fn draw_knob(ui: &Ui, rect: Rect, value: f32) {
         radius - 0.7,
         Stroke::new(1.0_f32, Color32::from_gray(91)),
     );
-    let direction = Vec2::angled(std::f32::consts::PI * (0.75 + value * 1.5));
+    let direction = Vec2::angled(std::f32::consts::TAU * (value - 0.75));
     paint.line_segment(
         [
             center + direction * radius * 0.35,
