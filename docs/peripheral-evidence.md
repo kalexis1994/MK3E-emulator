@@ -35,7 +35,7 @@ The emulator follows the object pointers and logical IDs in the firmware table. 
 
 ## Analog sampling and serial output
 
-DMA writes eleven 16-bit samples per bank at 20007D24. Two banks alternate. The lab delivers the ADC completion interrupt at 080083C0 and calls the firmware timer callbacks at 0800EB84 and 0800EB18. The firmware drives bank selection at 20001A94 + 19. The pad filter starts at 0800D718 and the remaining analog sample dispatch starts at 0800DA88. The simulation supplies four banks per 10 ms scheduler pass for 64 passes after power-on or a change. Unchanged samples are then suspended. This optimization can affect sustained pressure and timing.
+DMA writes eleven 16-bit samples per bank at 20007D24. Two banks alternate. The lab delivers the ADC completion interrupt at 080083C0 and calls the firmware timer callbacks at 0800EB84 and 0800EB18. The firmware drives bank selection at 20001A94 + 19. The pad filter starts at 0800D718 and the remaining analog sample dispatch starts at 0800DA88. The simulation supplies twenty banks per 10 ms scheduler pass for sixteen passes after power-on or a change. Held pads continue to sample. The modeled 500 µs period rounds the nominal 500.5 µs period at 64 MHz. Routine 0800D63C groups thirteen pad samples. This gives about 13 ms between pressure updates. The 16-bit microsecond counter at 40014824 runs even while sampling is idle. On overflow the callback at 0800EB84 with handle 20001960 extends the count. The guest reads it through 0800EB04.
 
 | Bank | ADC slot | Control and observed response |
 |---|---|---|
@@ -81,8 +81,8 @@ This checks the reported identity. It cannot establish firmware byte identity, t
 
 ## Execution survey
 
-The seven example replays reached 6,906 distinct translated block entry addresses, including all 69 named locations registered for this build. This is a regression baseline for this Unicorn setup. Block boundaries can change with hooks and emulator versions. A named entry can be an observation point or an intercepted peripheral operation. Data and code share the image. A block count cannot establish how much of the application is understood.
+The ten replays in the README survey command reached 7,509 distinct translated block entry addresses, including 83 of 85 registered locations. Compare callbacks two and three remain unobserved. This is a regression baseline for this Unicorn setup. Block boundaries can change with hooks and emulator versions. A named entry can be an observation point or an intercepted peripheral operation. Data and code share the image. A block count cannot establish how much of the application is understood.
 
 Each session starts at reset with erased virtual settings. The first appearance of each block is attributed to an action or to boot. Background tasks and timers also execute during an action. To associate behavior with an address, compare short matched replays and confirm with instruction and register observations.
 
-Priority gaps include settings persistence after restart, clock and interrupt fidelity, mode-specific cable routing, real-time MIDI sync, additional display commands, and hardware comparisons across programs. No flash erase or write is performed on the attached keyboard.
+See [hardware comparisons](hardware-validation.md) for the physical reference and the virtual power cycle. Priority gaps include user program data, interrupt fidelity, mode-specific cable routing, external sync on hardware, additional display commands, and hardware comparisons across programs. No flash erase or write is performed on the attached keyboard.

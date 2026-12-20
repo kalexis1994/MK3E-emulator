@@ -13,11 +13,11 @@ use crate::{
     firmware::{ApplicationImage, memory_layout::*, routines::*},
 };
 use anyhow::{Result, ensure};
-use unicorn_engine::Prot;
 
 pub const SCAN_INTERVAL_MS: u32 = 10;
 
 pub struct Instrument {
+    image: ApplicationImage,
     cpu: Processor,
     frame: Framebuffer,
     revision: u64,
@@ -30,11 +30,11 @@ pub struct Instrument {
 
 impl Instrument {
     pub fn power_on(image: &ApplicationImage) -> Result<Self> {
-        Self::boot(image, false)
+        Self::boot(image, false, None)
     }
 
     pub fn power_on_with_survey(image: &ApplicationImage) -> Result<Self> {
-        Self::boot(image, true)
+        Self::boot(image, true, None)
     }
 
     pub fn take_block_entries(&mut self) -> Vec<u64> {
@@ -49,15 +49,26 @@ impl Instrument {
             .collect()
     }
 
-    fn boot(image: &ApplicationImage, survey: bool) -> Result<Self> {
+    /// Restore only the data flash. GPIO, RAM, timers and USB start fresh.
+    pub fn power_cycle(&mut self) -> Result<()> {
+        let data = super::settings_flash::snapshot(&self.cpu)?;
+        let survey = !self.cpu.get_data().visited_blocks.is_empty();
+        *self = Self::boot(&self.image, survey, Some(&data))?;
+        Ok(())
+    }
+
+    pub fn take_erased_pages(&mut self) -> Vec<u32> {
+        self.cpu.get_data_mut().erased_pages.drain(..).collect()
+    }
+
+    fn boot(image: &ApplicationImage, survey: bool, previous: Option<&[u8]>) -> Result<Self> {
         let mut cpu = boot_with_survey(image, survey)?;
         peripheral_registers::install(&mut cpu)?;
-        // The update excludes the settings pages. Model an erased unit and
-        // an anonymous factory information page, local to this CPU.
-        cpu.mem_map(FLASH_PAGES.end, FLASH_END - FLASH_PAGES.end, Prot::READ)?;
-        let end = APPLICATION_START + image.bytes().len() as u64;
-        cpu.mem_write(end, &vec![0xFF; (FLASH_END - end) as usize])?;
-        cpu.mem_map(FACTORY_INFORMATION_PAGE, 4096, Prot::READ)?;
+        super::settings_flash::install(
+            &mut cpu,
+            APPLICATION_START + image.bytes().len() as u64,
+            previous,
+        )?;
         map_writable(&mut cpu, AUXILIARY_REGISTERS)?;
         run_until(&mut cpu, MAIN.address, START_SCHEDULER.address)?;
         cpu.get_data_mut().trace.finish_initialization();
@@ -65,11 +76,13 @@ impl Instrument {
         let inputs = PanelInputs::connect(&mut cpu)?;
         cpu.get_data_mut().panel = Some(inputs);
         super::midi_output::connect(&mut cpu)?;
+        super::musical_clock::connect(&mut cpu)?;
         scheduler::attach_clock(&mut cpu, SCAN_INTERVAL_MS)?;
         let light_wiring = LightWiring::read(&cpu)?;
         let lights = light_wiring.sample(&cpu)?;
         let keys = super::key_matrix::KeyMatrix::connect(&cpu)?;
         Ok(Self {
+            image: image.clone(),
             keys,
             analog: Default::default(),
             usb: Default::default(),
@@ -119,6 +132,10 @@ impl Instrument {
     pub fn usb_descriptor(&self) -> Option<[u8; 18]> {
         self.usb.descriptor
     }
+    pub fn usb_configuration(&self) -> &[u8] {
+        &self.usb.configuration
+    }
+
     pub fn midi_ports(&self) -> &[super::MidiPort] {
         &self.usb.ports
     }
@@ -169,17 +186,11 @@ impl Instrument {
             .expect("powered instrument")
     }
 
-    pub fn advance_scans(&mut self, mut scans: u32) -> Result<()> {
-        while scans > 0 {
-            let batch = if self.analog.active() {
-                self.analog.sample(&mut self.cpu)?;
-                1
-            } else if self.usb.descriptor.is_some() {
-                1
-            } else {
-                scans.min(100)
-            };
-            scheduler::advance(&mut self.cpu, batch)?;
+    pub fn advance_scans(&mut self, scans: u32) -> Result<()> {
+        for _ in 0..scans {
+            self.analog.advance_scan(&mut self.cpu)?;
+            super::musical_clock::advance_scan(&mut self.cpu)?;
+            scheduler::advance(&mut self.cpu, 1)?;
             if self.usb.descriptor.is_some() {
                 self.usb.poll(&mut self.cpu)?;
             }
@@ -194,7 +205,6 @@ impl Instrument {
             }
             transfers.clear();
             self.lights = self.light_wiring.sample(&self.cpu)?;
-            scans -= batch;
         }
         Ok(())
     }

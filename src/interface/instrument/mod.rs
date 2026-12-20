@@ -35,7 +35,11 @@ impl InstrumentView {
         for gesture in gestures {
             instrument.perform(gesture.clone())?;
         }
-        Ok(Self {
+        Ok(Self::from_instrument(instrument))
+    }
+
+    fn from_instrument(instrument: Instrument) -> Self {
+        Self {
             instrument,
             panel: Default::default(),
             switches: Default::default(),
@@ -43,7 +47,7 @@ impl InstrumentView {
             pad_release_after: [0; 8],
             last_scan: Instant::now(),
             error: None,
-        })
+        }
     }
 
     pub fn resume(&mut self) {
@@ -66,6 +70,17 @@ impl InstrumentView {
                 self.panel.show(ui, &self.instrument, &mut inputs)
             })
             .inner;
+        if actions.power_cycle {
+            self.instrument.power_cycle()?;
+            self.panel = Default::default();
+            self.switches = Default::default();
+            self.held_key = None;
+            self.pad_release_after.fill(0);
+            self.error = None;
+            self.resume();
+            context.request_repaint();
+            return Ok(());
+        }
         if actions.restart {
             *self = Self::new(image, &[])?;
             context.request_repaint();

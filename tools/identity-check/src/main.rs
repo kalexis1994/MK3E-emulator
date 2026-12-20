@@ -3,9 +3,14 @@
 use midir::{Ignore, MidiInput, MidiOutput};
 use std::{error::Error, sync::mpsc, time::Duration};
 
+mod listen;
+const MAIN_PORT: &str = "KL Essential 61 mk3 MIDI";
 const INQUIRY: &[u8] = &[0xf0, 0x7e, 0x7f, 6, 1, 0xf7];
 
 fn main() -> Result<(), Box<dyn Error>> {
+    if std::env::args().nth(1).as_deref() == Some("--listen") {
+        return listen::capture(std::env::args().nth(2).ok_or("Expected seconds")?.parse()?);
+    }
     let mut input = MidiInput::new("KeyLab identity input")?;
     let output = MidiOutput::new("KeyLab identity output")?;
     let Some(port_name) = std::env::args().nth(1) else {
@@ -17,7 +22,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         return Ok(());
     };
-    if port_name != "KL Essential 61 mk3 MIDI" {
+    if port_name != MAIN_PORT {
         return Err("Expected the main KeyLab Essential 61 mk3 MIDI port".into());
     }
     let sources: Vec<_> = input

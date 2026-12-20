@@ -1,0 +1,15 @@
+[
+  {"action":"wait","milliseconds":3700},
+  {"action":"connect_usb"},
+  {"action":"press","button":"arp","milliseconds":90},
+  {"action":"key_down","index":24,"travel_ticks":100},
+  {"action":"key_down","index":28,"travel_ticks":100},
+  {"action":"wait","milliseconds":1050},
+  {"action":"usb","message":{"request":"start"}},
+  {"action":"clock_pulses","bpm":90,"count":72},
+  {"action":"usb","message":{"request":"stop"}},
+  {"action":"wait","milliseconds":500},
+  {"action":"key_up","index":24},
+  {"action":"key_up","index":28},
+  {"action":"wait","milliseconds":500}
+]

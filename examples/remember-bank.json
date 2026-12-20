@@ -1,0 +1,15 @@
+[
+  {"action":"wait","milliseconds":3700},
+  {"action":"press","button":"bank","milliseconds":100},
+  {"action":"wait","milliseconds":1100},
+  {"action":"press","button":"program","milliseconds":100},
+  {"action":"wait","milliseconds":1100},
+  {"action":"power_cycle"},
+  {"action":"wait","milliseconds":3900},
+  {"action":"connect_usb"},
+  {"action":"usb","message":{"request":"current_program"}},
+  {"action":"analog","control":{"pad":1},"value":3800},
+  {"action":"wait","milliseconds":200},
+  {"action":"analog","control":{"pad":1},"value":0},
+  {"action":"wait","milliseconds":300}
+]

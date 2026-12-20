@@ -54,6 +54,8 @@ flowchart TD
 | Lay out the 61-key deck and the enlarged LCD | `interface/instrument/surface.rs`, `interface/instrument/panel.rs` |
 | Draw live switches, legends and the shared encoder | `interface/instrument/controls.rs`, `interface/instrument/backlight.rs`, `interface/instrument/encoder.rs` |
 | Sample dual contacts and quadrature | `emulation/key_matrix.rs`, `emulation/encoder_matrix.rs` |
+| Drive the tempo source and compare callbacks | `emulation/musical_clock.rs` |
+| Model data pages and power cycles | `emulation/settings_flash.rs`, `emulation/instrument.rs` |
 | Feed analog banks and observe light objects | `emulation/analog_inputs.rs`, `emulation/panel_lights.rs` |
 | Capture serial DMA and emulate USB host exchanges | `emulation/midi_output.rs`, `emulation/virtual_usb.rs`, `emulation/usb_descriptors.rs`, `emulation/usb_midi.rs` |
 | Compare block entry observations across sessions | `firmware_survey.rs`, `emulation/execution_trace.rs` |
@@ -69,7 +71,7 @@ Paths are relative to `src/`. Each drawing operation has a typed variant with na
 
 ## Session boundaries
 
-The instrument keeps one CPU and its RAM through every input and refresh. Host gestures change GPIO inputs, contact timing or analog samples. An optional virtual USB host delivers messages through guest callbacks. Menu paths and edit states belong to the guest. Each new SPI frame must contain eight complete pages. The renderer keeps the most recent LCD and only replaces its texture on a new revision. The desktop view latches taps for at least 60 simulated milliseconds and caps catch-up at ten scans per repaint. Replay advances the same model without a wall clock.
+The instrument keeps one CPU and its RAM through each powered session. A power cycle copies the non-executable data region to a fresh CPU. Reset starts a new session from the verified package. Host gestures change GPIO inputs, contact timing or analog samples. An optional virtual USB host delivers messages through guest callbacks. Menu paths and edit states belong to the guest. Each new SPI frame must contain eight complete pages. The renderer keeps the most recent LCD and only replaces its texture on a new revision. The desktop view latches taps for at least 60 simulated milliseconds and caps catch-up at ten scans per repaint. Replay advances the same model without a wall clock.
 
 The live event log keeps the latest 256 handler calls. Replay drains it after each action. The scene editor executes its own isolated display harness and cannot change the paused instrument.
 
@@ -77,6 +79,6 @@ The live event log keeps the latest 256 handler calls. Replay drains it after ea
 
 `tests/instrument_navigation.rs` checks LCD bytes through an Arp edit, both handler events for each switch and simultaneous contacts. The native app test in `interface/instrument/navigation_tests.rs` sends synthetic egui mouse, wheel and keyboard events through the actual panel and checks firmware handler order and return to the home screen.
 
-[Peripheral evidence](peripheral-evidence.md) describes the model boundaries. `tests/performance_inputs.rs` checks key contacts, pressure, wheels, faders, encoder routing and lighting. `tests/usb_round_trip.rs` checks the virtual host against guest responses. Physical MIDI access is isolated in a separate package under `tools/identity-check`.
+[Peripheral evidence](peripheral-evidence.md) describes the model boundaries. `tests/performance_inputs.rs` checks key contacts, pressure, wheels, faders, encoder routing and lighting. `tests/usb_round_trip.rs` checks the virtual host against guest responses. The [hardware checks](hardware-validation.md) compare USB and gesture outputs against independent captures. Physical MIDI access is isolated in a separate package under `tools/identity-check`.
 
 The tests under `tests/` separate the scene contract from firmware-dependent runs. The reference hashes cover the boot image, concatenated initialization bytes and the example frame from the previous emulator. Both the board and isolated harness must also produce identical typed startup transfers. Those checks establish agreement between software paths. A physical panel capture is still needed for an independent comparison.

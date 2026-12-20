@@ -21,7 +21,7 @@ Double-click **OpenLab.cmd**. The **Keyboard** tab boots a fresh processor and d
 | Hold, Bank, MIDI Ch, Tap | Click or hold | H, B, M, T |
 | Other switches | Click or hold their labels | Use the mouse |
 
-**Save LCD** exports the latest frame. **Restart** discards the session. The black 61-key chassis is drawn with native egui controls. Its layout follows the [KeyLab Essential control panel](https://dl.arturia.net/products/keylab-essential-61-mk3/manual/keylab-essential-61-mk3_Manual_1_0_0-cheatsheet_EN.pdf). Both views share the same LCD buffer, four screen switches and encoder. The LCD uses a preview palette. The 36 lamp colors come from firmware objects with brightness adjusted for legibility.
+**Save LCD** exports the latest frame. **Reboot** restarts the processor and retains saved virtual settings. **Reset** starts an erased session. Closing the lab discards its in-memory settings. The black 61-key chassis is drawn with native egui controls. Its layout follows the [KeyLab Essential control panel](https://dl.arturia.net/products/keylab-essential-61-mk3/manual/keylab-essential-61-mk3_Manual_1_0_0-cheatsheet_EN.pdf). Both views share the same LCD buffer, four screen switches and encoder. The LCD uses a preview palette. The 36 lamp colors come from firmware objects with brightness adjusted for legibility.
 
 Click toward the front of a key for higher velocity. Hold a pad and move the pointer vertically to vary pressure. Drag or scroll the nine knobs, faders and wheels. Pitch returns to center on release. The firmware processes the simulated contacts, encoder phases and ADC samples. Watch **Serial MIDI** for outgoing bytes. Some buttons produce MIDI without a visible LCD change. The emulator generates no audio and never forwards MIDI to physical devices.
 
@@ -48,11 +48,15 @@ A script is a JSON array of up to 512 actions. Button names match the snake case
 
 Try [key contacts](examples/keybed.json), [encoders and lamps](examples/knobs-and-lights.json) and [analog inputs](examples/analog-inputs.json). Insert waits after contact changes to let the firmware process them. Each replay snapshot includes the current `lights_rgb` and optional `usb_descriptor`, plus `serial_midi` and `usb_midi` transfers since the previous snapshot.
 
-The [virtual USB session](examples/virtual-usb.json) connects an emulated host, requests identity, selects the DAW program, writes two lines and sets two lights. Continue playing in the GUI or inspect the MIDI packets in `out/virtual-usb/replay.json`. Restart returns to standalone operation with erased virtual settings.
+The [virtual USB session](examples/virtual-usb.json) connects an emulated host, requests identity, selects the DAW program, writes two lines and sets two lights. Continue playing in the GUI or inspect the MIDI packets in `out/virtual-usb/replay.json`. Reset returns to standalone operation with erased virtual settings.
 
 The [port comparison](examples/usb-ports.json) sends identical requests through the four MIDI cables. A `connect_usb` snapshot includes the firmware port names in `midi_ports`. For a USB action choose `midi` (default), `din_thru`, `mcu_hui` or `alv` in the `cable` field. Note and control messages use channels 1 through 16. The response can arrive on a different cable.
 
 ![Guest LCD and lights after host messages](out/virtual-usb-session.png)
+
+The [physical comparison](docs/hardware-validation.md) covers the USB descriptors, identity reply, a [panel performance](examples/physical-panel.json) and a [timed arpeggio](examples/physical-arp.json). The [power cycle](examples/remember-bank.json) restores the program and pad bank. Look for `erased_flash_pages` in each snapshot to locate deferred saves. A `power_cycle` resets elapsed time and USB connectivity.
+
+The [clock example](examples/arp-clock.json) switches from internal timing to the virtual host. Use `clock_pulses` for 1–360 pulses at 30–300 BPM on the main cable. Individual `start`, `continue`, `timing_clock` and `stop` requests advance no simulated time on their own.
 
 Run `survey` to log the first appearance of translated block addresses per gesture in `out/survey.json`. See [peripheral evidence](docs/peripheral-evidence.md) for the observations, separate physical identity check and open questions. The optional probe in `tools/identity-check` is a separate Rust package. The lab and test suite never launch it.
 
@@ -83,7 +87,12 @@ $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab replay examples\virtual-usb.json --output out\virtual-usb
 & $lab gui --replay examples\virtual-usb.json
 & $lab replay examples\usb-ports.json --output out\usb-ports
-& $lab survey examples\arp-navigation.json examples\scale-navigation.json examples\knobs-and-lights.json examples\keybed.json examples\analog-inputs.json examples\virtual-usb.json examples\usb-ports.json
+& $lab replay examples\physical-panel.json --output out\physical-panel
+& $lab replay examples\physical-arp.json --output out\physical-arp
+& $lab replay examples\remember-bank.json --output out\remember-bank
+& $lab replay examples\arp-clock.json --output out\arp-clock
+& $lab replay examples\daw-control-sweep.json --output out\daw
+& $lab survey examples\arp-navigation.json examples\scale-navigation.json examples\knobs-and-lights.json examples\keybed.json examples\analog-inputs.json examples\virtual-usb.json examples\usb-ports.json examples\physical-panel.json examples\remember-bank.json examples\arp-clock.json
 & $lab gui --scene examples\velvet-keys.json
 & $lab render --scene examples\velvet-keys.json
 & $lab board --ticks 128

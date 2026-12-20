@@ -56,7 +56,7 @@ pub(super) fn run_until(cpu: &mut Processor, start: u64, stop: u64) -> Result<()
         (stop, 0, 100_000)
     } else if running_scheduler {
         // The scheduler hook stops after the requested number of loop passes.
-        (CALL_RETURN_SENTINEL, 10_000_000, 4_000_000)
+        (CALL_RETURN_SENTINEL, 0, 4_000_000)
     } else {
         (stop, 2_000_000, 1_000_000)
     };

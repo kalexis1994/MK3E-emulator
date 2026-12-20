@@ -4,6 +4,7 @@ use keylab61_lab::emulation::Instrument;
 #[derive(Default)]
 pub struct Actions {
     pub restart: bool,
+    pub power_cycle: bool,
     pub export: bool,
 }
 
@@ -76,10 +77,10 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
             egui::Stroke::new(1.0_f32, Color32::from_rgb(44, 55, 68)),
         );
     }
-    let mut button = |offset: f32, name: &str| {
+    let mut button = |offset: f32, name: &str, hint: &str| {
         let rect = Rect::from_min_size(
             pos2(x + offset, area.bottom() - 29.),
-            vec2(area.width() * 0.48, 30.),
+            vec2(area.width() * 0.32, 30.),
         );
         ui.put(
             rect,
@@ -87,11 +88,21 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
                 .corner_radius(5.)
                 .fill(Color32::from_rgb(41, 55, 69)),
         )
+        .on_hover_text(hint)
         .clicked()
     };
     Actions {
-        restart: button(0., "Restart"),
-        export: button(area.width() * 0.52, "Save LCD…"),
+        power_cycle: button(0., "Reboot", "Restart with saved virtual settings"),
+        restart: button(
+            area.width() * 0.34,
+            "Reset",
+            "Start a fresh session with erased virtual settings",
+        ),
+        export: button(
+            area.width() * 0.68,
+            "Save LCD…",
+            "Export the current LCD as PNG",
+        ),
     }
 }
 

@@ -25,6 +25,7 @@ struct ImageEntry {
     file_name: String,
 }
 
+#[derive(Clone)]
 pub struct ApplicationImage {
     pub member_name: String,
     pub(super) payload: Vec<u8>,

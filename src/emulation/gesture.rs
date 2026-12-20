@@ -13,7 +13,12 @@ pub enum Gesture {
         button: PanelButton,
         milliseconds: u32,
     },
+    PowerCycle,
     ConnectUsb,
+    ClockPulses {
+        count: u16,
+        bpm: u16,
+    },
     Usb {
         #[serde(default)]
         cable: super::MidiCable,
@@ -48,10 +53,22 @@ pub enum Gesture {
 impl Instrument {
     pub fn perform(&mut self, gesture: Gesture) -> Result<()> {
         match gesture {
+            Gesture::PowerCycle => self.power_cycle(),
             Gesture::ConnectUsb => self.connect_usb(),
+            Gesture::ClockPulses { count, bpm } => self.clock_pulses(count, bpm),
             Gesture::Usb { cable, message } => {
                 self.send_usb(cable, &message)?;
-                self.advance_scans(12)
+                if matches!(
+                    message,
+                    super::HostMessage::TimingClock
+                        | super::HostMessage::Start
+                        | super::HostMessage::Continue
+                        | super::HostMessage::Stop
+                ) {
+                    Ok(())
+                } else {
+                    self.advance_scans(12)
+                }
             }
             Gesture::Analog { control, value } => self.set_analog(control, value),
             Gesture::KeyDown {
@@ -86,6 +103,23 @@ impl Instrument {
                 self.advance_scans(2 * u32::from(detents.unsigned_abs()) + 12)
             }
         }
+    }
+
+    fn clock_pulses(&mut self, count: u16, bpm: u16) -> Result<()> {
+        ensure!(
+            (30..=300).contains(&bpm) && (1..=360).contains(&count),
+            "Expected 30..300 BPM and 1..360 clock pulses"
+        );
+        // Quantize cumulative time, keeping fractional scan error below 10 ms.
+        let per_minute = 24 * u32::from(bpm) * SCAN_INTERVAL_MS;
+        let mut elapsed = 0;
+        for pulse in 1..=u32::from(count) {
+            self.send_usb(super::MidiCable::Midi, &super::HostMessage::TimingClock)?;
+            let deadline = (pulse * 60_000).div_ceil(per_minute);
+            self.advance_scans(deadline - elapsed)?;
+            elapsed = deadline;
+        }
+        Ok(())
     }
 
     fn wait_for_display(&mut self, milliseconds: u32) -> Result<()> {

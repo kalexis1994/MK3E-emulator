@@ -13,6 +13,8 @@ impl ApplicationImage {
             "member": self.member_name,
             "payload_sha256": super::application_image::APPLICATION_SHA256,
             "payload_size": self.payload.len(),
+            "tempo_timer":TEMPO_TIMER, "musical_counter":MUSICAL_COUNTER,
+            "settings_storage": (FLASH_PAGES.end..FLASH_END),
             "application_start": APPLICATION_START, "sram": SRAM, "framebuffer": FRAMEBUFFER,
             "initialized_data": INITIALIZED_DATA, "zeroed_data": ZEROED_DATA,
             "display_adapter": DISPLAY_ADAPTER, "bitmap": BITMAP, "drawing_context": DRAWING_CONTEXT,

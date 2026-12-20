@@ -6,9 +6,12 @@ use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
 const DMA_STATUS: u64 = 0x4002_0000;
-const PAD_TIMER: u64 = 0x4001_4824;
+// The guest configures a 64 MHz timer with PSC=1000 and ARR=31.
+// Round 500.5 us to half a millisecond, alternating the two banks.
+const SAMPLE_MICROSECONDS: u16 = 500;
+const BANKS_PER_SCAN: u32 = super::SCAN_INTERVAL_MS * 1000 / SAMPLE_MICROSECONDS as u32;
 const PAD_CHANNELS: [usize; 8] = [0, 1, 2, 3, 7, 6, 5, 4];
-const SETTLING_SCANS: u32 = 64;
+const SETTLING_SCANS: u32 = 16;
 pub const INITIAL_FADERS: [u16; 9] = [287, 3563, 287, 3030, 2088, 573, 3153, 287, 3153];
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -60,11 +63,18 @@ impl AnalogInputs {
         Ok(())
     }
 
-    pub fn active(&self) -> bool {
-        self.remaining > 0
+    fn active(&self) -> bool {
+        self.remaining > 0 || self.banks[0][..8].iter().any(|pressure| *pressure != 0)
     }
 
-    pub fn sample(&mut self, cpu: &mut Processor) -> Result<()> {
+    pub fn advance_scan(&mut self, cpu: &mut Processor) -> Result<()> {
+        if !self.active() {
+            // The USB clock estimator observes this same time source.
+            let saved = cpu.context_init()?;
+            let result = self.advance_time(cpu, (super::SCAN_INTERVAL_MS * 1000) as u16);
+            cpu.context_restore(&saved)?;
+            return result;
+        }
         let saved = cpu.context_init()?;
         let result = self.sample_banks(cpu);
         cpu.context_restore(&saved)?;
@@ -72,8 +82,18 @@ impl AnalogInputs {
         result
     }
 
+    fn advance_time(&mut self, cpu: &mut Processor, microseconds: u16) -> Result<()> {
+        let (counter, overflow) = self.counter.overflowing_add(microseconds);
+        self.counter = counter;
+        cpu.mem_write(PAD_TIMER_COUNT, &u32::from(counter).to_le_bytes())?;
+        if overflow {
+            invoke(cpu, HANDLE_TIMER_PERIOD, &[PAD_TIMER_HANDLE])?;
+        }
+        Ok(())
+    }
+
     fn sample_banks(&mut self, cpu: &mut Processor) -> Result<()> {
-        for _ in 0..4 {
+        for _ in 0..BANKS_PER_SCAN {
             ensure!(
                 read_word(cpu, DMA_STATUS + 0x14)? == ADC_SAMPLES as u32
                     && read_word(cpu, DMA_STATUS + 0x0c)? == 11,
@@ -85,13 +105,12 @@ impl AnalogInputs {
                 bytes.copy_from_slice(&value.to_le_bytes());
             }
             cpu.mem_write(ADC_SAMPLES, &samples)?;
-            self.counter = self.counter.wrapping_add(2500);
-            cpu.mem_write(PAD_TIMER, &u32::from(self.counter).to_le_bytes())?;
+            self.advance_time(cpu, SAMPLE_MICROSECONDS)?;
             let flags = read_word(cpu, DMA_STATUS)?;
             cpu.mem_write(DMA_STATUS, &(flags | 2).to_le_bytes())?;
             invoke(cpu, ADC_DMA_INTERRUPT, &[])?;
             cpu.mem_write(DMA_STATUS, &flags.to_le_bytes())?;
-            invoke(cpu, CONSUME_ADC_BANK, &[ADC_TIMER_HANDLE])?;
+            invoke(cpu, HANDLE_TIMER_PERIOD, &[ADC_TIMER_HANDLE])?;
             invoke(cpu, SELECT_ADC_BANK, &[ADC_TIMER_HANDLE])?;
             ensure!(
                 ((read_word(cpu, ANALOG_MATRIX + 24)? >> 8) & 1) as usize != bank,

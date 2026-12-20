@@ -27,6 +27,7 @@ pub struct UsbTransfer {
 #[derive(Default)]
 pub(super) struct VirtualUsb {
     pub descriptor: Option<[u8; 18]>,
+    pub configuration: Vec<u8>,
     pub ports: Vec<MidiPort>,
     pub transfers: VecDeque<UsbTransfer>,
 }
@@ -45,7 +46,8 @@ impl VirtualUsb {
         let descriptor = usb_descriptors::device(cpu)?;
         setup(cpu, [0, 5, 1, 0, 0, 0, 0, 0])?;
         complete(cpu, 0)?;
-        let ports = usb_descriptors::midi_ports(cpu)?;
+        let configuration = usb_descriptors::configuration(cpu)?;
+        let ports = usb_descriptors::midi_ports(cpu, &configuration)?;
         setup(cpu, [0, 9, 1, 0, 0, 0, 0, 0])?;
         complete(cpu, 0)?;
         ensure!(
@@ -53,6 +55,7 @@ impl VirtualUsb {
             "Missing MIDI endpoints"
         );
         self.descriptor = Some(descriptor);
+        self.configuration = configuration;
         self.ports = ports;
         Ok(())
     }

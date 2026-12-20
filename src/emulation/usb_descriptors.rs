@@ -27,15 +27,18 @@ pub(super) fn device(cpu: &mut Processor) -> Result<[u8; 18]> {
         .map_err(|_| anyhow::anyhow!("Expected an 18-byte USB device descriptor"))
 }
 
-pub(super) fn midi_ports(cpu: &mut Processor) -> Result<Vec<MidiPort>> {
+pub(super) fn configuration(cpu: &mut Processor) -> Result<Vec<u8>> {
     let header = descriptor(cpu, 2, 0, 9)?;
     let length = u16::from_le_bytes([header[2], header[3]]);
     ensure!(
         (9..=1024).contains(&length),
         "Unexpected configuration length"
     );
-    let configuration = descriptor(cpu, 2, 0, length)?;
-    let (outgoing, incoming) = jack_names(&configuration)?;
+    descriptor(cpu, 2, 0, length)
+}
+
+pub(super) fn midi_ports(cpu: &mut Processor, configuration: &[u8]) -> Result<Vec<MidiPort>> {
+    let (outgoing, incoming) = jack_names(configuration)?;
     let mut ports = Vec::new();
     for (cable, (out_id, in_id)) in outgoing.into_iter().zip(incoming).enumerate() {
         ports.push(MidiPort {

@@ -17,11 +17,16 @@ pub enum MidiCable {
 #[serde(tag = "request", rename_all = "snake_case", deny_unknown_fields)]
 pub enum HostMessage {
     Identity,
+    Start,
+    Stop,
+    Continue,
+    TimingClock,
     NoteOn { channel: u8, note: u8, velocity: u8 },
     NoteOff { channel: u8, note: u8, velocity: u8 },
     ControlChange { channel: u8, control: u8, value: u8 },
     DawSession { enabled: bool },
     DawProgram,
+    CurrentProgram,
     Light { id: u8, rgb: [u8; 3] },
     Header { text: String },
     Body { first: String, second: String },
@@ -60,8 +65,13 @@ impl HostMessage {
                 control,
                 value,
             } => return voice(11, *channel, *control, *value),
+            Self::Start => return Ok(vec![port | 15, 0xfa, 0, 0]),
+            Self::Continue => return Ok(vec![port | 15, 0xfb, 0, 0]),
+            Self::Stop => return Ok(vec![port | 15, 0xfc, 0, 0]),
+            Self::TimingClock => return Ok(vec![port | 15, 0xf8, 0, 0]),
             Self::Identity => bytes = vec![0xf0, 0x7e, 0x7f, 6, 1],
             Self::DawSession { enabled } => bytes.extend([2, 15, 64, 90, u8::from(*enabled)]),
+            Self::CurrentProgram => bytes.extend([1, 0x11, 0x40, 2]),
             Self::DawProgram => bytes.extend([0x21, 0x11, 0x40, 2, 0, 1]),
             Self::Light { id, rgb } => {
                 ensure!(
