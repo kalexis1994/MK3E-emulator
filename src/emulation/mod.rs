@@ -27,7 +27,7 @@ mod virtual_usb;
 
 pub use analog_inputs::{AnalogControl, INITIAL_FADERS};
 pub use board::{BoardReport, probe_unmodeled_hardware, simulate_board};
-pub use custom::CustomFirmware;
+pub use custom::{CustomFirmware, VirtualCable};
 pub use display_harness::{RenderedScene, render_scene};
 pub use encoder_history::{EncoderRejection, EncoderSlot};
 pub use execution_trace::ExecutionTrace;

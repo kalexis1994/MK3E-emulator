@@ -112,6 +112,9 @@ impl eframe::App for FirmwareLab {
     fn update(&mut self, context: &egui::Context, _: &mut eframe::Frame) {
         let previous = self.workspace;
         theme::header(context, &mut self.workspace);
+        if previous == Workspace::Custom && previous != self.workspace {
+            self.custom.suspend();
+        }
         match self.workspace {
             Workspace::Arturia => {
                 if previous != self.workspace {

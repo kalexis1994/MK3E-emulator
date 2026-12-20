@@ -4,9 +4,10 @@ use keylab61_lab::emulation::{CustomFirmware, PanelButton::*};
 #[test]
 fn arm_guest_wraps_the_menu_and_can_cancel_or_save_an_edit() -> Result<()> {
     let mut guest = CustomFirmware::power_on()?;
+    guest.input([Bank], 0)?;
     let home = guest.display().clone();
     assert!(home.bytes().iter().any(|&byte| byte != 0));
-    assert_eq!(guest.frame_number(), 1);
+    assert_eq!(guest.frame_number(), 2);
     guest.input([], -1)?;
     let tempo = guest.display().clone();
     assert_ne!(home, tempo);
@@ -39,6 +40,7 @@ fn arm_guest_wraps_the_menu_and_can_cancel_or_save_an_edit() -> Result<()> {
 #[test]
 fn channel_limits_and_button_increments_are_applied_by_the_guest() -> Result<()> {
     let mut guest = CustomFirmware::power_on()?;
+    guest.input([Bank], 0)?;
     guest.input([Encoder], 0)?;
     let minimum = guest.display().clone();
     guest.input([Soft2], 0)?;

@@ -64,7 +64,17 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, session: Session) -> Act
     );
     let rows = match session {
         Session::Custom(guest, last) => [
-            ("Interface", "RackForge".to_owned()),
+            (
+                "Interface",
+                if guest.linked() {
+                    "SMALL linked"
+                } else if guest.standalone() {
+                    "Standalone"
+                } else {
+                    "Waiting for host"
+                }
+                .to_owned(),
+            ),
             ("LCD frame", format!("{:03}", guest.frame_number())),
             ("Last input", last.to_owned()),
             ("MIDI", "Off".to_owned()),
@@ -158,6 +168,16 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, session: Session) -> Act
 
 pub(super) fn shortcuts(ui: &Ui, area: Rect, session: Session) {
     let shortcuts: &[(&str, &str)] = match session {
+        Session::Custom(guest, _) if guest.linked() => &[
+            ("Left / Right", "Turn"),
+            ("Enter", "Push"),
+            ("1-4", "Soft keys"),
+            ("Hold 1-4", "Long press"),
+            ("Esc", "Back"),
+        ],
+        Session::Custom(guest, _) if !guest.standalone() => {
+            &[("RackForge", "SMALL > Link KeyLab"), ("B", "Standalone")]
+        }
         Session::Custom(..) => &[
             ("Left / Right", "Turn"),
             ("Enter", "Edit / Save"),
@@ -165,6 +185,7 @@ pub(super) fn shortcuts(ui: &Ui, area: Rect, session: Session) {
             ("2 / 3", "Prev / Next"),
             ("4", "Edit / Save"),
             ("P", "Home"),
+            ("B", "Link mode"),
         ],
         Session::Arturia(_) => &[
             ("Left / Right", "Turn"),

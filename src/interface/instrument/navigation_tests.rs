@@ -194,6 +194,7 @@ fn switching_tabs_preserves_both_guests_and_routes_only_to_the_visible_panel() -
     let image = ApplicationImage::open(&package)?;
     let mut stock = InstrumentView::new(&image, &[Gesture::Wait { milliseconds: 3700 }])?;
     let mut custom = CustomView::new()?;
+    custom.guest.input([PanelButton::Bank], 0)?;
     let stock_home = stock.instrument.display().clone();
     let custom_home = custom.guest.display().clone();
     assert_ne!(stock_home, custom_home);

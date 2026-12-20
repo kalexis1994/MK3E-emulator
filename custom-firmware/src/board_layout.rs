@@ -14,3 +14,22 @@ pub const BACK: u32 = 2;
 pub const PREVIOUS: u32 = 4;
 pub const NEXT: u32 = 8;
 pub const ACCEPT: u32 = 16;
+pub const PUSH: u32 = 32;
+pub const LOCAL: u32 = 64;
+
+pub const WAKE: u32 = PORT + 20;
+pub const TIME_MS: u32 = PORT + 24;
+pub const RX_SIZE: u32 = PORT + 28;
+pub const TX_SIZE: u32 = PORT + 32;
+pub const MODE: u32 = PORT + 36;
+pub const TX: u32 = PORT + 64;
+pub const RX: u32 = PORT + 0x800;
+pub const MAX_PACKET: usize = 6 + 17 + DISPLAY_BYTES;
+pub const MAX_REPLY: usize = 6 + 4 + 32;
+
+pub const PANEL: u32 = 1;
+pub const RECEIVE: u32 = 2;
+pub const DETACH: u32 = 3;
+pub const WAITING: u32 = 0;
+pub const STANDALONE: u32 = 1;
+pub const LINKED: u32 = 2;

@@ -73,7 +73,7 @@ pub(super) fn header(context: &egui::Context, workspace: &mut Workspace) {
             let right = bounds.right();
             if bounds.width() >= 1020. {
                 let version = match workspace {
-                    Workspace::Custom => "Rust   /   UI prototype",
+                    Workspace::Custom => "Rust   /   SMALL",
                     _ => "Firmware 1.2.1   /   Build 746",
                 };
                 paint.text(

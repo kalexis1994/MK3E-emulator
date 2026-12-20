@@ -75,7 +75,7 @@ Paths are relative to `src/`. Each drawing operation has a typed variant with na
 
 `build.rs` invokes rustc for `thumbv6m-none-eabi` on [the no_std entry point](../custom-firmware/src/main.rs). The linker writes a flat binary with the initial stack and Thumb reset vectors. All mutable guest state is on the stack. The desktop build embeds this image separately from the verified Arturia application. A dedicated Unicorn instance starts at the reset vector and yields on SVC after each frame. The emulator limits execution to 500,000 instructions per frame.
 
-The [virtual board contract](../custom-firmware/src/board_layout.rs) exposes button press edges, signed encoder steps, four RGB outputs and 1,024 LCD bytes in vertical pages. The desktop sends only the inputs and reads the outputs. Menu state, number formatting, glyphs and layout live in the ARM guest. The addresses and SVC convention are specific to this emulator. This binary has no physical board drivers and is unsuitable for installation on the keyboard.
+The [virtual board contract](../custom-firmware/src/board_layout.rs) exposes button levels, a wrapping millisecond clock, signed encoder steps, four RGB outputs, 1,024 LCD bytes in vertical pages and two bounded packet windows. The CPU renders the native waiting screen and optional standalone menu. For [SMALL link v1](small-link.md) it interprets gestures, validates complete frames and commits LCD pages. RackForge Desktop owns the connected menus and rendering. The addresses and SVC convention are specific to this emulator. This binary has no physical board drivers and is unsuitable for installation on the keyboard.
 
 ## Session boundaries
 

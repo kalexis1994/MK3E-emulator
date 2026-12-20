@@ -1,16 +1,22 @@
 # KeyLab 61 Firmware Lab
 
-An offline Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
+A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
 
 ## Open the lab
 
 Double-click **OpenLab.cmd**. The **Arturia 1.2.1** tab boots a fresh processor and displays the LCD transfers from the original application. Wait for the Arturia Program screen. The clock shows simulated time. The last input in the session panel comes from the firmware's input handlers.
 
-Choose **Custom Rust** to run the independent ARM guest. Switching tabs pauses the original session and preserves both displays, including unconfirmed edits. The desktop lab still opens the installed Arturia package for the stock tab and scene editor. Use `gui --custom` to start on the new tab.
+Choose **Custom Rust** to run the independent ARM guest. Switching away from Custom Rust releases the virtual cable. The original firmware and the standalone menu retain their own state. The desktop lab still opens the installed Arturia package for the stock tab and scene editor. Use `gui --custom` to start on the new tab.
 
 ## Custom Rust
 
-The firmware draws the 128 × 64 RackForge screen and drives the four light strips. Turn the encoder to select MIDI channel, octave or tempo. Push to edit, turn to adjust, then push again to save in RAM. The four keys below either display follow the labels on the last line.
+The ARM image draws its own RackForge monogram and **AWAITING CONNECTION** on boot. To connect the emulator, open **SMALL** in RackForge Desktop and choose **Link KeyLab**. The link reconnects automatically while this page and the **Custom Rust** tab remain open. **Unlink KeyLab** restores the native screen. See [SMALL link v1](docs/small-link.md) for packet details.
+
+Start with **Components** for an isolated test. Press 4 in Studio, rotate the encoder to Parametric EQ, press it and try the four illuminated soft keys. The LCD follows the selected SMALL source. **Session**, **Live mixer**, **Live clips**, **Patterns** and **Master FX** can change the live host. Left/Right turn the dial, Enter presses it, 1 through 4 press the corresponding keys and Esc maps to 4 while linked. Hold a key for 650 ms to send its long gesture.
+
+### Standalone menu
+
+While waiting, press **Bank** or **B** for the local prototype. Press it again to return to link mode. Turn the encoder to select MIDI channel, octave or tempo. Push to edit, turn to adjust, then push again to save in RAM. The four keys below either display follow the labels on the last line.
 
 | Input | Overview | Editor |
 |---|---|---|

@@ -73,6 +73,11 @@ impl Processor {
         Ok(())
     }
 
+    pub fn write(&mut self, address: u32, bytes: &[u8]) -> Result<()> {
+        self.cpu.mem_write(u64::from(address), bytes)?;
+        Ok(())
+    }
+
     pub fn write_word(&mut self, address: u32, value: u32) -> Result<()> {
         Ok(self
             .cpu
