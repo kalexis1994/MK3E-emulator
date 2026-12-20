@@ -1,0 +1,46 @@
+use crate::display::PanelTransfer;
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+#[derive(Default, Serialize)]
+pub struct ExecutionTrace {
+    pub calls: BTreeMap<&'static str, usize>,
+    pub samples: Vec<RoutineEntry>,
+    pub delay_arguments: Vec<u32>,
+    pub initialization: Vec<PanelTransfer>,
+    pub transfers: Vec<PanelTransfer>,
+    pub register_accesses: BTreeMap<String, RegisterAccess>,
+    pub synthetic_ticks: u32,
+}
+
+#[derive(Serialize)]
+pub struct RoutineEntry {
+    pub routine: &'static str,
+    pub program_counter: u64,
+    pub link_register: u64,
+    pub arguments: [u32; 4],
+}
+
+#[derive(Default, Serialize)]
+pub struct RegisterAccess {
+    pub first_program_counter: u64,
+    pub reads: usize,
+    pub writes: usize,
+}
+
+#[derive(Default)]
+pub(super) struct MachineState {
+    pub trace: ExecutionTrace,
+    pub stop_reason: Option<String>,
+    pub running_scheduler: bool,
+    pub panel_events: std::collections::VecDeque<super::PanelEvent>,
+    pub pause_at: u32,
+    pub panel: Option<super::panel_inputs::PanelInputs>,
+    pub unmapped_read: Option<u64>,
+}
+
+impl ExecutionTrace {
+    pub(super) fn finish_initialization(&mut self) {
+        self.initialization = std::mem::take(&mut self.transfers);
+    }
+}

@@ -1,0 +1,11 @@
+[
+  {"action":"wait", "milliseconds":1900},
+  {"action":"wait", "milliseconds":1800},
+  {"action":"press", "button":"arp", "milliseconds":850},
+  {"action":"turn", "detents":1},
+  {"action":"press", "button":"encoder", "milliseconds":80},
+  {"action":"turn", "detents":1},
+  {"action":"press", "button":"encoder", "milliseconds":80},
+  {"action":"press", "button":"soft4", "milliseconds":80},
+  {"action":"press", "button":"soft1", "milliseconds":80}
+]

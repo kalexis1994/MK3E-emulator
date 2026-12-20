@@ -1,0 +1,129 @@
+use crate::{interface, output_files};
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+use keylab61_lab::{
+    display::Scene,
+    emulation::{probe_unmodeled_hardware, render_scene, simulate_board},
+    firmware::{ApplicationImage, DEFAULT_PACKAGE, routines::ROUTINES},
+};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+#[derive(Parser)]
+#[command(
+    about = "Inspect and emulate KeyLab Essential 61 mk3 firmware offline",
+    version
+)]
+struct Arguments {
+    #[arg(long,global=true,default_value=DEFAULT_PACKAGE)]
+    firmware: PathBuf,
+    #[arg(long, global = true, default_value = "out")]
+    output: PathBuf,
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Boot the keyboard, open the scene editor or resume from a gesture sequence.
+    Gui {
+        #[arg(long)]
+        scene: Option<PathBuf>,
+        #[arg(long, conflicts_with = "scene")]
+        replay: Option<PathBuf>,
+    },
+    /// Capture the original LCD after each gesture.
+    Replay { script: PathBuf },
+    /// Render an ordered JSON scene and compare captured SPI data to RAM.
+    #[command(alias = "run")]
+    Render {
+        #[arg(long)]
+        scene: Option<PathBuf>,
+    },
+    /// Simulate board initialization and timed tasks.
+    Board {
+        #[arg(long, default_value_t = 32)]
+        ticks: u32,
+    },
+    /// Show the first peripheral access without the board model.
+    Boundary,
+    /// Print verified firmware addresses.
+    Map,
+    /// Inspect a named routine or hexadecimal address.
+    #[command(alias = "disasm")]
+    Disassemble {
+        routine: String,
+        #[arg(long, default_value_t = 24)]
+        count: usize,
+    },
+}
+
+fn read_scene(path: Option<&Path>) -> Result<String> {
+    match path {
+        Some(path) => {
+            fs::read_to_string(path).with_context(|| format!("Cannot read {}", path.display()))
+        }
+        None => Ok(include_str!("../examples/velvet-keys.json").to_owned()),
+    }
+}
+
+pub fn run() -> Result<()> {
+    let args = Arguments::parse();
+    let image = ApplicationImage::open(&args.firmware)?;
+    let output = args.output;
+    match args.command.unwrap_or(Command::Gui {
+        scene: None,
+        replay: None,
+    }) {
+        Command::Gui { scene, replay } => {
+            let gestures = replay
+                .as_deref()
+                .map(crate::panel_replay::load)
+                .transpose()?
+                .unwrap_or_default();
+            interface::open(
+                image,
+                read_scene(scene.as_deref())?,
+                output,
+                scene.is_some(),
+                gestures,
+            )?;
+        }
+        Command::Replay { script } => crate::panel_replay::capture(&image, &script, &output)?,
+        Command::Render { scene } => {
+            let scene = Scene::parse(&read_scene(scene.as_deref())?)?;
+            let result = render_scene(&image, &scene)?;
+            output_files::write_scene_outputs(&output, &image, &scene, &result)?;
+            println!(
+                "Verified {} display bytes from {} SPI transfers. Saved to {}",
+                result.frame.bytes().len(),
+                result.trace.transfers.len(),
+                output.display()
+            );
+        }
+        Command::Board { ticks } => {
+            let report = simulate_board(&image, ticks)?;
+            output_files::write_json(&output, "board.json", &report)?;
+            println!(
+                "{} synthetic ticks, {} register addresses, {} matching startup transfers",
+                report.execution.synthetic_ticks,
+                report.execution.register_accesses.len(),
+                report.execution.initialization.len()
+            );
+        }
+        Command::Boundary => println!("{}", probe_unmodeled_hardware(&image)?),
+        Command::Map => println!("{}", serde_json::to_string_pretty(&image.address_map())?),
+        Command::Disassemble { routine, count } => {
+            let address = ROUTINES
+                .iter()
+                .find(|entry| entry.name.eq_ignore_ascii_case(&routine))
+                .map(|entry| entry.address)
+                .or_else(|| u64::from_str_radix(routine.trim_start_matches("0x"), 16).ok())
+                .context("Expected a routine from the address map or a hexadecimal address")?;
+            println!("{}", image.disassemble(address, count)?);
+        }
+    }
+    Ok(())
+}

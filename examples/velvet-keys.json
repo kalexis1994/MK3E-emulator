@@ -1,0 +1,19 @@
+{
+  "layers":[
+    {"draw":"clear", "lit":false},
+    {"draw":"text", "x":1, "y":0, "font":"small", "text":"KEYLAB  /  61"},
+    {"draw":"text", "x":98, "y":0, "font":"small", "text":"01/08"},
+    {"draw":"line", "x":1, "y":12, "to_x":126, "to_y":12},
+    {"draw":"text", "x":1, "y":15, "font":"large", "text":"Velvet Keys"},
+    {"draw":"text", "x":1, "y":31, "font":"small", "text":"Cutoff"},
+    {"draw":"text", "x":99, "y":31, "font":"small", "text":"72 %"},
+    {"draw":"rectangle", "x":1, "y":43, "width":126, "height":6},
+    {"draw":"line", "x":3, "y":45, "to_x":91, "to_y":45},
+    {"draw":"line", "x":3, "y":46, "to_x":91, "to_y":46},
+    {"draw":"text", "x":1, "y":53, "font":"small", "text":"OSC"},
+    {"draw":"text", "x":31, "y":53, "font":"small", "text":"FILTER"},
+    {"draw":"text", "x":78, "y":53, "font":"small", "text":"ENV"},
+    {"draw":"text", "x":114, "y":53, "font":"small", "text":"FX"},
+    {"draw":"line", "x":30, "y":63, "to_x":64, "to_y":63}
+  ]
+}

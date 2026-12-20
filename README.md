@@ -1,0 +1,100 @@
+# KeyLab 61 Firmware Lab
+
+An offline Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
+
+## Open the lab
+
+Double-click **OpenLab.cmd**. The **Keyboard** tab boots a fresh processor and displays the LCD transfers from the original application. Wait for the Arturia Program screen. The clock shows simulated time. The last input in the session panel comes from the firmware's input handlers.
+
+![Stock program screen](out/instrument.png)
+
+1. Hold **Arp** for about one second to open the parameter editor.
+2. Turn the main encoder one step right to focus Mode. Click the silver encoder to edit. Turn right again to select Down. Click the silver encoder to confirm.
+3. Use the buttons below the LCD to select a page or return. Hold **Scale** or **Chord** to explore the other editors.
+
+| Virtual control | Mouse | Computer keyboard |
+|---|---|---|
+| Main encoder | Scroll over the knob, drag up or right to increase, down or left to decrease, or click the step buttons | Left and Right arrows |
+| Encoder switch | Click the knob | Enter, including held presses |
+| Context buttons | Click the four light strips below either LCD, from left to right | 1–4. Esc also sends button 1 |
+| Prog, Arp, Chord, Scale | Click or hold | P, A, C, S |
+| Hold, Bank, MIDI Ch, Tap | Click or hold | H, B, M, T |
+| Other switches | Click or hold their labels | Use the mouse |
+
+**Save LCD** exports the latest frame. **Restart** discards the session. The black 61-key chassis is drawn with native egui controls. Its layout follows the [KeyLab Essential control panel](https://dl.arturia.net/products/keylab-essential-61-mk3/manual/keylab-essential-61-mk3_Manual_1_0_0-cheatsheet_EN.pdf). Both views share the same LCD buffer, four screen switches and encoder. The blue backlight and lamp colors are presentation choices. LCD exports keep the original binary pixel values and preview palette.
+
+The controls operate entirely inside the emulator. The 61 piano keys and eight pads respond visually. The pitch and modulation wheels, nine faders and nine auxiliary knobs respond to pointer gestures. These controls show “Preview only” on hover. Their values and the simulated lighting are local to the window. The MIDI/USB connection, physical piano keys, DAW and persistent settings are outside this model. Some transport buttons produce events without changing the LCD.
+
+![Editing Mode in the original Arp menu](out/arp-edit.png)
+
+## Replay a panel session
+
+Run the commands in the build section to capture [Arp navigation](examples/arp-navigation.json) and [Scale navigation](examples/scale-navigation.json). The replay command writes one PNG at power-on and after each gesture. The adjacent `replay.json` includes elapsed time, display revision and the events actually handled by the firmware. Each event records the scan number, action, decimal control ID and signed value. Use `gui --replay` to continue an example interactively.
+
+A script is a JSON array of up to 512 actions. Button names match the snake case spelling of [PanelButton](src/emulation/panel_inputs.rs). Times round up to the next 10 ms scan. A wait or press can last up to 30 seconds. Press includes a 160 ms pause after release. A signed turn takes up to 64 steps and includes 12 settling scans. Use down and up with explicit waits for overlapping contacts.
+
+```json
+[
+  {"action":"wait","milliseconds":3700},
+  {"action":"down","button":"chord"},
+  {"action":"wait","milliseconds":900},
+  {"action":"up","button":"chord"},
+  {"action":"wait","milliseconds":160},
+  {"action":"turn","detents":1}
+]
+```
+
+## Edit a custom scene
+
+Select **Scene editor** to pause the keyboard and open [the example scene](examples/velvet-keys.json). Drop a scene onto the launcher or choose **Open** in the editor. Press **Ctrl+Enter** to render and **Save as** to keep your own JSON file. The editor writes verified snapshots under `out/`. Keep source scenes elsewhere.
+
+- Switch between **Scene** and **Startup** to compare the custom render with the boot logo.
+- Hover over a pixel to inspect its byte and bit. Choose a routine to inspect the first sampled register values, call count and a window of Thumb instructions. Listings can extend into neighboring code or data.
+- Each render starts a fresh processor. Scene logic lives outside the firmware. Editing a scene never changes the package or the keyboard.
+
+![Native editor](out/lab-preview.png)
+
+## Build and verify on Windows
+
+Use PowerShell 7, Rust stable MSVC x64, Visual Studio C++ Build Tools, CMake and Python 3 with pip. The build script installs Ninja and libclang under the per-user lab directory on first use. Rust links Unicorn and Capstone into the application. Python is only used for build tools.
+
+```powershell
+.\build.ps1 build --locked
+.\build.ps1 test --locked
+.\build.ps1 clippy --all-targets --locked
+cargo fmt --check
+$lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
+& $lab gui
+& $lab replay examples\arp-navigation.json --output out\arp
+& $lab replay examples\scale-navigation.json --output out\scale
+& $lab gui --replay examples\scale-navigation.json
+& $lab gui --scene examples\velvet-keys.json
+& $lab render --scene examples\velvet-keys.json
+& $lab board --ticks 128
+& $lab boundary
+& $lab map
+& $lab disassemble send_pages --count 30
+& $lab disassemble 0x0802C594 --count 28
+```
+
+The launcher reuses the debug binary. Rebuild after changing Rust code. Build products are outside OneDrive. The CMake toolchain copies Unicorn's static archive alias on Windows because creating a symlink can require additional privileges.
+
+Use `--firmware PATH` to select another copy of the same package and `--output DIRECTORY` to change the output folder. Firmware integration tests look at the default installation or the `KEYLAB_FIRMWARE` environment variable. Run `.\build.ps1 test --lib` and `.\build.ps1 test --test scene_contract` without firmware.
+
+## Declare a display
+
+```json
+{
+  "layers": [
+    {"draw":"clear", "lit":false},
+    {"draw":"text", "x":2, "y":1, "font":"large", "text":"KeyLab"},
+    {"draw":"line", "x":0, "y":18, "to_x":127, "to_y":18},
+    {"draw":"rectangle", "x":1, "y":26, "width":126, "height":12},
+    {"draw":"pixel", "x":127, "y":63, "lit":true}
+  ]
+}
+```
+
+Layers execute in order. Coordinates start at the top left and cover x 0â€“127 and y 0â€“63. Fonts are `small` (11 px) and `large` (15 px). The editor accepts up to 256 layers, 1â€“64 printable ASCII characters per string and rectangles of at least 2 Ã— 2 pixels. Firmware clipping applies to text.
+
+The scene format replaces the prototype's positional arrays. The [architecture guide](docs/architecture.md) describes the module boundaries. The [firmware map](docs/firmware-map.md) records observed behavior and assumptions.

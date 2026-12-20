@@ -1,0 +1,8 @@
+/target/
+/out/
+*.kle3
+*.bin
+*.raw
+*.pyc
+__pycache__/
+.venv/

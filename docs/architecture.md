@@ -1,0 +1,72 @@
+# Architecture
+
+One Cargo package contains a library for repeatable experiments and a binary for human interaction. The library has no window or command-line dependencies in its public API.
+
+```mermaid
+flowchart TD
+    CLI[Command line] --> Runner[Display harness]
+    UI[Native scene editor] --> Runner
+    UI --> Inspect[Disassembly and address map]
+    CLI --> Replay[Gesture replay]
+    Replay --> Input[Panel contacts and encoder phases]
+    Keyboard[Interactive keyboard] --> Input
+    Input --> Live[Persistent instrument]
+    Live --> Reset
+    Live --> Peripherals
+    Live --> Clock[Timed task scheduler]
+    CLI --> Board[Board simulation]
+    Board --> Clock
+    Board --> Reset[Reset sequence]
+    Runner --> Reset
+    Reset --> CPU[Cortex-M processor]
+    Firmware[Verified application image] --> CPU
+    Firmware --> Inspect
+    Board --> Peripherals[Peripheral registers]
+    CPU --> Hooks[Hardware hooks]
+    Hooks --> Bus[Panel transfers]
+    Bus --> Frame[Framebuffer]
+    Frame --> Keyboard
+    Frame --> Preview[PNG and pixel inspector]
+    Hooks --> Trace[Execution trace]
+```
+
+## Where a change belongs
+
+| Intention | Source |
+|---|---|
+| Select and validate a firmware payload | `firmware/application_image.rs` |
+| Name a new code address once for inspection and tracing | `firmware/routines.rs` |
+| Document a data pointer, memory region or register | `firmware/memory_layout.rs` |
+| Inspect Thumb code or export the map | `firmware/disassembly.rs`, `firmware/address_map.rs` |
+| Map memory, start execution or call a guest routine | `emulation/cortex_m.rs` |
+| Check the reset sequence and display object graph | `emulation/reset_sequence.rs` |
+| Model a peripheral response | `emulation/peripheral_registers.rs` |
+| Capture GPIO and SPI activity | `emulation/hardware_hooks.rs` |
+| Run a short initialization trace | `emulation/board.rs` |
+| Keep a processor alive and advance the scheduler | `emulation/instrument.rs`, `emulation/scheduler.rs` |
+| Recover switch wiring and supply active-low GPIO inputs | `emulation/panel_inputs.rs` |
+| Observe the input events dispatched by the firmware | `emulation/panel_events.rs` |
+| Define gestures and export a sequence of LCD snapshots | `emulation/gesture.rs`, `panel_replay.rs` |
+| Lay out the 61-key deck and the enlarged LCD | `interface/instrument/surface.rs`, `interface/instrument/panel.rs` |
+| Draw live switches, legends and the shared encoder | `interface/instrument/controls.rs`, `interface/instrument/backlight.rs`, `interface/instrument/encoder.rs` |
+| Preview piano keys, pads, wheels, knobs and faders | `interface/instrument/keybed.rs`, `interface/instrument/performance.rs` |
+| Display session status and shortcut hints | `interface/instrument/session.rs` |
+| Combine mouse and keyboard holds | `interface/instrument/input_state.rs` |
+| Declare and validate a new drawing operation | `display/scene.rs` |
+| Translate an operation into firmware calls | `emulation/display_harness.rs` |
+| Validate page order or decode pixels | `display/panel_transfer.rs`, `display/framebuffer.rs` |
+| Edit scenes, inspect pixels or browse routines | `interface/scene_editor.rs`, `interface/display_inspector.rs`, `interface/routine_browser.rs` |
+
+Paths are relative to `src/`. Each drawing operation has a typed variant with named fields. Match arms in validation and execution make missing behavior visible to the compiler. When extending the lab, keep register conventions inside the emulation layer. Use names that explain the physical action or the observation.
+
+## Session boundaries
+
+The instrument keeps one CPU and its RAM through every input and refresh. Host controls only change GPIO samples. Menu paths and edit states belong to the guest. Each new SPI frame must contain eight complete pages. The renderer keeps the most recent LCD and only replaces its texture on a new revision. The desktop view latches taps for at least 60 simulated milliseconds and caps catch-up at ten scans per repaint. Replay advances the same model without a wall clock.
+
+The live event log keeps the latest 256 handler calls. Replay drains it after each action. The scene editor executes its own isolated display harness and cannot change the paused instrument.
+
+## Verification
+
+`tests/instrument_navigation.rs` checks LCD bytes through an Arp edit, both handler events for each switch and simultaneous contacts. The native app test in `interface/instrument/navigation_tests.rs` sends synthetic egui mouse, wheel and keyboard events through the actual panel and checks firmware handler order and return to the home screen.
+
+The tests under `tests/` separate the scene contract from firmware-dependent runs. The reference hashes cover the boot image, concatenated initialization bytes and the example frame from the previous emulator. Both the board and isolated harness must also produce identical typed startup transfers. Those checks establish agreement between software paths. A physical panel capture is still needed for an independent comparison.

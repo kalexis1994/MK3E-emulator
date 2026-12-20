@@ -1,0 +1,25 @@
+use super::{ApplicationImage, memory_layout::*, routines::ROUTINES};
+use serde_json::{Value, json};
+
+impl ApplicationImage {
+    pub fn address_map(&self) -> Value {
+        let words = |range: std::ops::Range<u64>| {
+            range
+                .step_by(4)
+                .map(|address| format!("0x{:08X}", self.word_at(address)))
+                .collect::<Vec<_>>()
+        };
+        json!({
+            "member": self.member_name,
+            "payload_sha256": super::application_image::APPLICATION_SHA256,
+            "payload_size": self.payload.len(),
+            "application_start": APPLICATION_START, "sram": SRAM, "framebuffer": FRAMEBUFFER,
+            "initialized_data": INITIALIZED_DATA, "zeroed_data": ZEROED_DATA,
+            "display_adapter": DISPLAY_ADAPTER, "bitmap": BITMAP, "drawing_context": DRAWING_CONTEXT,
+            "initial_data_source": INITIAL_DATA_SOURCE, "startup_buffer": STARTUP_BUFFER,
+            "switch_descriptors": SWITCH_DESCRIPTORS, "switch_stride": SWITCH_STRIDE,
+            "routines": ROUTINES, "vectors": words(APPLICATION_START..APPLICATION_START + 48 * 4),
+            "constructors": words(CONSTRUCTOR_TABLE)
+        })
+    }
+}

@@ -1,0 +1,160 @@
+use super::*;
+use crate::interface::theme;
+use egui::{Event, Key, Modifiers, Pos2, pos2, vec2};
+use keylab61_lab::{
+    emulation::{PanelAction::*, PanelButton},
+    firmware::DEFAULT_PACKAGE,
+};
+use std::path::PathBuf;
+
+fn pointer(pos: Pos2, pressed: bool) -> Event {
+    Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    }
+}
+
+fn key(key: Key, pressed: bool) -> Event {
+    Event::Key {
+        key,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    }
+}
+
+#[test]
+fn mouse_and_keyboard_reach_the_original_arp_editor() -> Result<()> {
+    let package = std::env::var_os("KEYLAB_FIRMWARE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| DEFAULT_PACKAGE.into());
+    let image = ApplicationImage::open(&package)?;
+    let context = egui::Context::default();
+    theme::install(&context);
+    let mut view = InstrumentView::new(&image, &[Gesture::Wait { milliseconds: 3700 }])?;
+    let home = view.instrument.display().clone();
+    let frame = |view: &mut InstrumentView, events| {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1340., 810.))),
+            events,
+            focused: true,
+            ..Default::default()
+        };
+        let _ = context.run(input, |context| {
+            theme::header(context, &mut false);
+            view.last_scan = Instant::now() - Duration::from_millis(100);
+            view.show(context, &image);
+        });
+        assert_eq!(view.error, None);
+    };
+    let arp = pos2(844., 502.);
+    let knob = pos2(1089., 219.);
+    frame(&mut view, vec![]);
+    frame(
+        &mut view,
+        vec![Event::PointerMoved(arp), pointer(arp, true)],
+    );
+    for _ in 0..8 {
+        frame(&mut view, vec![]);
+    }
+    frame(&mut view, vec![pointer(arp, false)]);
+    let first_page = view.instrument.display().clone();
+    assert_ne!(home, first_page);
+    frame(
+        &mut view,
+        vec![
+            Event::PointerMoved(knob),
+            Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: vec2(0., 1.),
+                modifiers: Modifiers::NONE,
+            },
+        ],
+    );
+    assert_ne!(&first_page, view.instrument.display());
+    frame(
+        &mut view,
+        vec![key(Key::ArrowLeft, true), key(Key::ArrowLeft, false)],
+    );
+    assert_eq!(&first_page, view.instrument.display());
+    frame(&mut view, vec![pointer(knob, true), pointer(knob, false)]);
+    frame(&mut view, vec![]);
+    assert_ne!(&first_page, view.instrument.display());
+    frame(
+        &mut view,
+        vec![key(Key::Escape, true), key(Key::Escape, false)],
+    );
+    frame(&mut view, vec![]);
+    assert_eq!(&home, view.instrument.display());
+
+    let events = view
+        .instrument
+        .take_panel_events()
+        .into_iter()
+        .map(|event| (event.action, event.control_id, event.value))
+        .collect::<Vec<_>>();
+    let arp = PanelButton::Arp as u8;
+    let encoder = PanelButton::Encoder as u8;
+    let back = PanelButton::Soft1 as u8;
+    assert_eq!(
+        events,
+        [
+            (Press, arp, 0),
+            (Release, arp, 0),
+            (Turn, 0x41, 1),
+            (Turn, 0x41, 1),
+            (Turn, 0x41, -1),
+            (Turn, 0x41, -1),
+            (Press, encoder, 0),
+            (Release, encoder, 0),
+            (Press, back, 0),
+            (Release, back, 0),
+        ]
+    );
+    // At the default window size, the miniature and enlarged controls
+    // both feed the same electrical contacts.
+    for (position, expected) in [
+        (pos2(697., 505.), PanelButton::Encoder),
+        (pos2(664., 467.), PanelButton::Soft1),
+        (pos2(686., 467.), PanelButton::Soft2),
+        (pos2(709., 467.), PanelButton::Soft3),
+        (pos2(731., 467.), PanelButton::Soft4),
+        (pos2(526., 324.), PanelButton::Soft1),
+        (pos2(622., 324.), PanelButton::Soft2),
+        (pos2(718., 324.), PanelButton::Soft3),
+        (pos2(814., 324.), PanelButton::Soft4),
+    ] {
+        frame(
+            &mut view,
+            vec![Event::PointerMoved(position), pointer(position, true)],
+        );
+        frame(&mut view, vec![pointer(position, false)]);
+        frame(&mut view, vec![]);
+        let events = view.instrument.take_panel_events();
+        assert_eq!(events.len(), 2, "{position:?} {expected:?} {events:?}");
+        assert_eq!(events[0].action, Press);
+        assert_eq!(events[1].action, Release);
+        assert!(
+            events
+                .iter()
+                .all(|event| event.control_id == expected as u8)
+        );
+    }
+    for preview in [
+        pos2(100., 702.),
+        pos2(294., 442.),
+        pos2(922., 460.),
+        pos2(62., 425.),
+    ] {
+        frame(
+            &mut view,
+            vec![Event::PointerMoved(preview), pointer(preview, true)],
+        );
+        frame(&mut view, vec![pointer(preview, false)]);
+        assert!(view.instrument.take_panel_events().is_empty());
+    }
+    Ok(())
+}
