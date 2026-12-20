@@ -56,6 +56,10 @@ The [port comparison](examples/usb-ports.json) sends identical requests through 
 
 The [physical comparison](docs/hardware-validation.md) covers the USB descriptors, identity reply, a [panel performance](examples/physical-panel.json) and a [timed arpeggio](examples/physical-arp.json). The [power cycle](examples/remember-bank.json) restores the program and pad bank. Look for `erased_flash_pages` in each snapshot to locate deferred saves. A `power_cycle` resets elapsed time and USB connectivity.
 
+The [user program example](examples/user-program.json) creates Studio in virtual user slot 1, selects it through USB and checks it after reboot. Use `store_user_program` with a slot from 1 to 6 and a name of 1–17 printable ASCII characters. Optional `encoder_cc`, `knob_cc` (nine), `fader_cc` (nine), `pad_channel` (1–16) and `pad_notes` (16, bank A then B) override the Arturia defaults. Use seven-bit CC and note numbers. Select a stored program with `{"action":"usb","message":{"request":"user_program","slot":1}}` after connecting USB. The other requests are `arturia_program` and `daw_program`. Closing the lab or resetting it discards all virtual programs.
+
+The [DAW sweep](examples/daw-control-sweep.json) exercises the nine history slots shared by ten rotary controls. If a phase is rejected, the snapshot includes `encoder_rejections` with the ID and age of every occupied slot. See [hardware comparisons](docs/hardware-validation.md) for the passive DAW recording and the [custom panel replay](examples/custom-panel.json).
+
 The [clock example](examples/arp-clock.json) switches from internal timing to the virtual host. Use `clock_pulses` for 1–360 pulses at 30–300 BPM on the main cable. Individual `start`, `continue`, `timing_clock` and `stop` requests advance no simulated time on their own.
 
 Run `survey` to log the first appearance of translated block addresses per gesture in `out/survey.json`. See [peripheral evidence](docs/peripheral-evidence.md) for the observations, separate physical identity check and open questions. The optional probe in `tools/identity-check` is a separate Rust package. The lab and test suite never launch it.
@@ -91,8 +95,10 @@ $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab replay examples\physical-arp.json --output out\physical-arp
 & $lab replay examples\remember-bank.json --output out\remember-bank
 & $lab replay examples\arp-clock.json --output out\arp-clock
+& $lab replay examples\custom-panel.json --output out\custom-panel
+& $lab gui --replay examples\user-program.json
 & $lab replay examples\daw-control-sweep.json --output out\daw
-& $lab survey examples\arp-navigation.json examples\scale-navigation.json examples\knobs-and-lights.json examples\keybed.json examples\analog-inputs.json examples\virtual-usb.json examples\usb-ports.json examples\physical-panel.json examples\remember-bank.json examples\arp-clock.json
+& $lab survey examples\arp-navigation.json examples\scale-navigation.json examples\knobs-and-lights.json examples\keybed.json examples\analog-inputs.json examples\virtual-usb.json examples\usb-ports.json examples\physical-panel.json examples\remember-bank.json examples\arp-clock.json examples\physical-arp.json examples\daw-control-sweep.json examples\user-program.json
 & $lab gui --scene examples\velvet-keys.json
 & $lab render --scene examples\velvet-keys.json
 & $lab board --ticks 128

@@ -34,6 +34,7 @@ pub(super) struct MachineState {
     pub visited_blocks: Vec<bool>,
     pub stop_reason: Option<String>,
     pub running_scheduler: bool,
+    pub encoder_rejections: std::collections::VecDeque<super::EncoderRejection>,
     pub panel_events: std::collections::VecDeque<super::PanelEvent>,
     pub erased_pages: std::collections::VecDeque<u32>,
     pub serial: super::midi_output::SerialOutput,

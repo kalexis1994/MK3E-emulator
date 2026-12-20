@@ -110,6 +110,7 @@ fn observe_entry(cpu: &mut Unicorn<MachineState>, routine: Routine) -> Result<()
             cpu.mem_write(input, &levels.to_le_bytes())?;
             return Ok(());
         }
+        ENCODER_HISTORY_FULL => return super::encoder_history::record_full_table(cpu),
         SCAN_ENCODERS => {
             if let Some(panel) = &mut cpu.get_data_mut().panel {
                 panel.encoders.advance();

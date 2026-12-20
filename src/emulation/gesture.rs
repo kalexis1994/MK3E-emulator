@@ -13,6 +13,9 @@ pub enum Gesture {
         button: PanelButton,
         milliseconds: u32,
     },
+    StoreUserProgram {
+        program: super::UserProgram,
+    },
     PowerCycle,
     ConnectUsb,
     ClockPulses {
@@ -53,6 +56,7 @@ pub enum Gesture {
 impl Instrument {
     pub fn perform(&mut self, gesture: Gesture) -> Result<()> {
         match gesture {
+            Gesture::StoreUserProgram { program } => self.store_user_program(&program),
             Gesture::PowerCycle => self.power_cycle(),
             Gesture::ConnectUsb => self.connect_usb(),
             Gesture::ClockPulses { count, bpm } => self.clock_pulses(count, bpm),

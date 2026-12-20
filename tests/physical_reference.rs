@@ -70,13 +70,17 @@ fn descriptors_and_identity_match_the_physical_unit() -> Result<()> {
     Ok(())
 }
 
-fn actual_panel_messages() -> Result<Vec<[u8; 3]>> {
+fn actual_panel_messages(script: &str) -> Result<Vec<[u8; 3]>> {
     let mut keyboard = boot()?;
-    let gestures: Vec<Gesture> =
-        serde_json::from_str(include_str!("../examples/physical-panel.json"))?;
+    let gestures: Vec<Gesture> = serde_json::from_str(script)?;
     let mut messages = Vec::new();
     for action in gestures {
+        let selecting_program = matches!(action, Gesture::Usb { .. });
         keyboard.perform(action)?;
+        if selecting_program {
+            keyboard.take_usb_transfers();
+            continue;
+        }
         for transfer in keyboard.take_usb_transfers() {
             assert_eq!(transfer.endpoint, 0x81);
             for packet in transfer.bytes.chunks_exact(4) {
@@ -124,7 +128,7 @@ fn arturia_program_reproduces_the_captured_control_sequence() -> Result<()> {
         serde_json::from_str(include_str!("fixtures/arturia-program.json"))?;
     assert!(capture.is_sorted_by_key(|m| m.microseconds));
     let reference: Vec<_> = capture.into_iter().map(|m| m.bytes).collect();
-    let actual = actual_panel_messages()?;
+    let actual = actual_panel_messages(include_str!("../examples/physical-panel.json"))?;
     assert_eq!(note_edges(&actual), note_edges(&reference));
     for cc in [74, 114] {
         assert_eq!(
@@ -177,5 +181,32 @@ fn held_chord_matches_physical_attack_intervals_and_gate() -> Result<()> {
             assert!(actual.bytes[2] > 0);
         }
     }
+    Ok(())
+}
+
+fn fader_extremes(events: &[[u8; 3]]) -> Vec<u8> {
+    let mut extremes = values(events, 0xb0, 73);
+    extremes.retain(|&value| value == 0 || value == 127);
+    extremes.dedup();
+    extremes
+}
+
+#[test]
+fn custom_slot_reproduces_the_observed_pad_channel_and_encoder_format() -> Result<()> {
+    let capture: Vec<ObservedMessage> =
+        serde_json::from_str(include_str!("fixtures/custom-program.json"))?;
+    let reference: Vec<_> = capture.into_iter().map(|m| m.bytes).collect();
+    let actual = actual_panel_messages(include_str!("../examples/custom-panel.json"))?;
+    assert_eq!(note_edges(&actual), note_edges(&reference));
+    for cc in [74, 114] {
+        assert_eq!(
+            values(&actual, 0xb0, cc),
+            values(&reference, 0xb0, cc),
+            "CC {cc}"
+        );
+    }
+    let pressure = values(&reference, 0xaf, 40);
+    assert_eq!(&values(&actual, 0xaf, 40)[..6], &pressure[..6]);
+    assert_eq!(fader_extremes(&actual), fader_extremes(&reference));
     Ok(())
 }

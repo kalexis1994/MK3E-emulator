@@ -15,11 +15,13 @@ The update member is shared across hardware variants. Loading the correct archiv
 | 08009C22 | Decodes the two sets of eight rows for this variant |
 | 0800A220 | Processes contact transitions and timing |
 
-For zero-based physical key k, index the row list [4, 2, 0, 12, 10, 8, 6, 14] by floor(k / 8). The second contact occupies the next row. Index the port D pin list [8, 6, 5, 4, 3, 2, 1, 0] by k mod 8. Both contacts are active low. The emulated timer at 40001424 advances by the requested travel interval before the second contact closes. Release opens them in reverse order. Each change invokes sixteen guest row samples with CPU context preservation. Idle scanning and mechanical bounce are omitted.
+For zero-based physical key k, index the row list [4, 2, 0, 12, 10, 8, 6, 14] by floor(k / 8). The second contact occupies the next row. Index the port D pin list [8, 6, 5, 4, 3, 2, 1, 0] by k mod 8. Both contacts are active low. The 16-bit counter at 40001424 advances by 100 ticks per scan even when USB is disconnected. Travel adds the requested interval before the second contact closes. The prescaler 6399 and a modeled 64 MHz source give a 100 microsecond tick. Contact sampling still runs synchronously. Release opens them in reverse order. Each change invokes sixteen guest row samples with CPU context preservation. Idle scanning and mechanical bounce are omitted.
 
 The initial Arturia program produced notes 36 through 96 in order. At 100 timer counts the observed white-key velocity was 88 and black-key velocity was 74. A C4 at 40 counts produced 115 while a C4 at 300 counts produced 36. Only the firmware computes velocity. The pointer height provides a synthetic travel interval. The tests exercise overlapping contacts, transposition-independent default note numbering and all 61 releases.
 
 ## Encoders and light routing
+
+The handler at 08018DF4 tracks nine active control IDs at 2000A9D4. The first entry starts at +4, with 20 decimal bytes per entry. Each stores a 16-bit ID and a last detent timestamp at +8. A full table can reuse a slot after more than 2,000 milliseconds of inactivity. The lab observes the zero return at 08018E78 and records the requested ID and nine ages. Each rejected phase has its own entry. The firmware combines phases at 08018EC8 and evaluates acceleration at 08018F30. Consecutive turns in the same direction within 100 milliseconds can increase the CC step.
 
 Ten descriptors at 20002244 use a stride of 28 bytes with the listener at +8 and the three pin pointers at +16, +20 and +24. The first descriptor uses PC11 and PC9/10. The second shares PC11 and uses PC7/8. The pattern repeats through PC15. The main encoder is 41 and the nine auxiliary encoders are 42 through 4A. Each virtual step advances two phases, one per guest scan. The factory Arturia program generated CC 74, 71, 76, 77, 93, 18, 19, 16, 17 in order. Other programs can assign different messages.
 
@@ -81,8 +83,8 @@ This checks the reported identity. It cannot establish firmware byte identity, t
 
 ## Execution survey
 
-The ten replays in the README survey command reached 7,509 distinct translated block entry addresses, including 83 of 85 registered locations. Compare callbacks two and three remain unobserved. This is a regression baseline for this Unicorn setup. Block boundaries can change with hooks and emulator versions. A named entry can be an observation point or an intercepted peripheral operation. Data and code share the image. A block count cannot establish how much of the application is understood.
+The thirteen replays in the README survey command reached 7,691 distinct translated block entry addresses, including 89 of 91 registered locations. Compare callbacks two and three remain unobserved. This is a regression baseline for this Unicorn setup. Block boundaries can change with hooks and emulator versions. A named entry can be an observation point or an intercepted peripheral operation. Data and code share the image. A block count cannot establish how much of the application is understood.
 
 Each session starts at reset with erased virtual settings. The first appearance of each block is attributed to an action or to boot. Background tasks and timers also execute during an action. To associate behavior with an address, compare short matched replays and confirm with instruction and register observations.
 
-See [hardware comparisons](hardware-validation.md) for the physical reference and the virtual power cycle. Priority gaps include user program data, interrupt fidelity, mode-specific cable routing, external sync on hardware, additional display commands, and hardware comparisons across programs. No flash erase or write is performed on the attached keyboard.
+See [hardware comparisons](hardware-validation.md) for the physical reference and the virtual power cycle. Priority gaps include remaining program parameters, the template transfer protocol, interrupt fidelity, mode-specific cable routing, external sync on hardware, additional display commands, and hardware comparisons across programs. No flash erase or write is performed on the attached keyboard.

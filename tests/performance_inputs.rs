@@ -143,3 +143,14 @@ fn faders_wheels_and_sustain_drive_the_original_analog_filters() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn key_velocity_survives_a_timer_wrap_without_usb() -> Result<()> {
+    let mut keyboard = boot()?;
+    // 655 scans leave 36 timer ticks before the 16-bit counter rolls over.
+    keyboard.advance_scans(655 - 370)?;
+    keyboard.set_key(0, true, 100)?;
+    keyboard.advance_scans(2)?;
+    assert_eq!(serial(&mut keyboard), [0x90, 36, 88]);
+    Ok(())
+}

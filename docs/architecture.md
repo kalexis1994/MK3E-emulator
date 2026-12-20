@@ -44,6 +44,8 @@ flowchart TD
 | Inspect Thumb code or export the map | `firmware/disassembly.rs`, `firmware/address_map.rs` |
 | Map memory, start execution or call a guest routine | `emulation/cortex_m.rs` |
 | Check the reset sequence and display object graph | `emulation/reset_sequence.rs` |
+| Prepare and save an offline slot using guest routines | `emulation/user_program.rs`, `emulation/settings_flash.rs` |
+| Trace full encoder history and advance the performance counter | `emulation/encoder_history.rs`, `emulation/performance_timer.rs` |
 | Model a peripheral response | `emulation/peripheral_registers.rs` |
 | Capture GPIO and SPI activity | `emulation/hardware_hooks.rs` |
 | Run a short initialization trace | `emulation/board.rs` |

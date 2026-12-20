@@ -20,7 +20,11 @@ The player selected Arturia Program and performed a short sequence. The [referen
 | Fader 1 | Channel 1 CC 73 rises monotonically to 127 and falls to zero | The replay uses two ADC targets. The physical sweep had 125 messages |
 | Central encoder | One right and two left steps produced CC 114 values 64, 65, 64, 63, 64, 63 in both sessions | The driver delivered each pair with one timestamp. The emulator checks byte order only |
 
-The earlier custom-program capture used channel 16 for the pads and sent CC 114 values 65 and 63 for the two encoder directions. Those settings were never imported into the emulator. Keep these observations separate from the factory program. The DAW mapping used by RackForge is a third context with its own assignments.
+## Custom program comparison
+
+The [earlier Cantabile recording](../tests/fixtures/custom-program.json) contains 272 events. The [custom replay](../examples/custom-panel.json) builds a new virtual program based on Arturia defaults, sets the pads to channel 16 and selects user slot 1. No exported Cantabile preset was available. Only the controls exercised in the recording are compared.
+
+The guest matches the three keys and two pads by channel, note number and edge, the first six pressure values on note 40, all 28 knob CC 74 values and the central encoder's CC 114 values 65 and 63. The fader starts at zero and makes two trips to 127 and back. The comparison checks those five endpoints. Travel, pressure duration and ADC trajectories are synthetic. The same encoder in the factory Arturia program sends an extra 64 before each direction value.
 
 ### Optional standalone capture
 
@@ -37,7 +41,11 @@ The [DAW replay](../examples/daw-control-sweep.json) uses the virtual host and t
 
 The transport buttons produced CC 20–27. Save through Redo and the four display keys produced CC 40–47. Main encoder rotation, push, Bank and Part used CC 116–119. Nine faders covered CC 105–113. Pad banks used notes 36–43 and 44–51 on channel 11.
 
-All nine knobs produced CC 96–104 in a standalone sweep. After the transport and navigation sequence the first two turns of knob 9 reached the input handler without an outgoing CC. After 1,200 ms of idle time the next turn emitted CC 104 values 1 and 3. An equivalent delay from boot alone did not reproduce the missing output. This remains an open comparison against hardware. The replay keeps the failed turns and a retry.
+The player selected DAW Program on the instrument. Two passive recordings on the main MIDI cable contain [100 knob messages](../tests/fixtures/daw-knobs.json) and [66 more](../tests/fixtures/daw-burst.json). The second also contains three CC 110 messages excluded from the rotary comparison. The [test](../tests/encoder_history.rs) infers one positive step per knob message and rounds the gap up to the nearest scan with a minimum of two scans. The emulator keeps its prior values between sweeps. All 166 MIDI triples match, including the change from 26 to 27 after a 3,157 ms pause on knob 9. This checks value accumulation and acceleration for those inputs. The capture does not independently measure mechanical movement or timing.
+
+The second sweep spanned 2,636 ms from the first CC 96 to the first CC 104. The main port recorded no CC 116. It cannot establish how ten distinct rotary controls behave within two seconds.
+
+In the virtual DAW sweep, two knob 9 actions reach the handler but emit no CC. The nine history slots already contain the central encoder and knobs 1–8. The firmware rejects both phases of each step. After a 1,200 ms wait the oldest slot expires and the next action emits CC 104 values 1 and 3. Changing the order makes knob 1 the rejected control. At exactly 2,000 ms the guest still rejects a phase and one scan later it accepts the next one. A physical comparison of this boundary remains open.
 
 ## Virtual settings
 
@@ -54,6 +62,20 @@ The lab provides an anonymous information page and a synthetic capacity of 256 K
 | 08022E80 | Resolves the output channel. Observed pad parameter values 4FFF and 57FF lead to channels 10 and 11 |
 
 The [bank replay](../examples/remember-bank.json) starts from erased data. It selects bank B and the DAW program, waits for each save, then constructs a new CPU with the previous data pages. The guest replies to the program inquiry with program 1 and sends note 48 on channel 11 from pad 1. A separate test reboots before the delayed save and sees the original home screen. Erase and write completion are immediate. Flash wear, electrical faults and power loss during a write are outside the model.
+
+## User program records
+
+| Address | Observed operation |
+|---|---|
+| 080163AC | Resolves storage by record type. Program numbers 2–7 select user slots 1–6 |
+| 08032C80 | Six 32-bit addresses from 0803DC00 down to 0803C800 in 1 KiB steps |
+| 20009CD4 | Active 1,016-byte program. The name starts at byte 8 and parameters start at byte 28 |
+| 0801754A | Prepares a program record before storage |
+| 200092E4 | Storage context passed to the save routine |
+
+The [Studio replay](../examples/user-program.json) starts with the built-in Arturia preset in temporary RAM. The lab overlays selected parameter values and invokes guest preparation and storage routines directly, then checks all 1,016 saved bytes. This is a local fixture mechanism. The USB template upload protocol still needs mapping. Program selection and inquiry go through the guest USB parser. The original LCD displays Studio after the virtual power cycle.
+
+The template uses 493 indexed parameters. The observed 16-bit fields for encoder CC (13), knob CCs (59–67), fader CCs (249–257) and pad notes (429–444) use the integer part of value × 32,767 / 127. Pad channel fields (301–316) use a divisor of 16. Other fields keep the built-in values. The [storage tests](../tests/user_programs.rs) exercise all six slots, both halves of each page and invalid inputs. The lab never sends user programs to the attached keyboard.
 
 ## Captured arpeggio
 

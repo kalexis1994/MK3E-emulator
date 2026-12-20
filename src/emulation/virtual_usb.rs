@@ -97,8 +97,6 @@ impl VirtualUsb {
     }
 
     fn read_in_endpoint(&mut self, cpu: &mut Processor) -> Result<()> {
-        let time = read_word(cpu, PERFORMANCE_TIMER)?.wrapping_add(100);
-        cpu.mem_write(PERFORMANCE_TIMER, &time.to_le_bytes())?;
         invoke(cpu, POLL_USB_MIDI, &[])?;
         let count = read_word(cpu, IN_1 + LENGTH)? as usize;
         if count != 0 {

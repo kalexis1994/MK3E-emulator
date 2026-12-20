@@ -1,6 +1,9 @@
 use anyhow::{Result, ensure};
 use keylab61_lab::{
-    emulation::{Gesture, Instrument, MidiPort, PanelEvent, Rgb, SerialTransfer, UsbTransfer},
+    emulation::{
+        EncoderRejection, Gesture, Instrument, MidiPort, PanelEvent, Rgb, SerialTransfer,
+        UsbTransfer,
+    },
     firmware::ApplicationImage,
 };
 use serde::Serialize;
@@ -21,6 +24,8 @@ struct Snapshot {
     frame_number: u64,
     gesture: Option<Gesture>,
     firmware_events: Vec<PanelEvent>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    encoder_rejections: Vec<EncoderRejection>,
     erased_flash_pages: Vec<u32>,
     lights_rgb: Vec<Rgb>,
     usb_descriptor: Option<[u8; 18]>,
@@ -53,6 +58,7 @@ pub fn capture(image: &ApplicationImage, path: &Path, output: &Path) -> Result<(
             usb_descriptor: instrument.usb_descriptor(),
             usb_midi: instrument.take_usb_transfers(),
             serial_midi: instrument.take_serial_output(),
+            encoder_rejections: instrument.take_encoder_rejections(),
             erased_flash_pages: instrument.take_erased_pages(),
             lights_rgb: instrument.lights().colors().to_vec(),
         });

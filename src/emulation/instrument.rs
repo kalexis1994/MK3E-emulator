@@ -57,6 +57,18 @@ impl Instrument {
         Ok(())
     }
 
+    pub fn store_user_program(&mut self, program: &super::UserProgram) -> Result<()> {
+        super::user_program::store(&mut self.cpu, program)
+    }
+
+    pub fn take_encoder_rejections(&mut self) -> Vec<super::EncoderRejection> {
+        self.cpu
+            .get_data_mut()
+            .encoder_rejections
+            .drain(..)
+            .collect()
+    }
+
     pub fn take_erased_pages(&mut self) -> Vec<u32> {
         self.cpu.get_data_mut().erased_pages.drain(..).collect()
     }
@@ -191,6 +203,7 @@ impl Instrument {
             self.analog.advance_scan(&mut self.cpu)?;
             super::musical_clock::advance_scan(&mut self.cpu)?;
             scheduler::advance(&mut self.cpu, 1)?;
+            super::performance_timer::advance_scan(&mut self.cpu)?;
             if self.usb.descriptor.is_some() {
                 self.usb.poll(&mut self.cpu)?;
             }

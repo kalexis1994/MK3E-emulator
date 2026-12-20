@@ -1,0 +1,24 @@
+[
+  {"action":"wait","milliseconds":3700},
+  {"action":"store_user_program","program":{
+    "slot":1,"name":"Studio","pad_channel":16,
+    "encoder_cc":20,"knob_cc":[21,22,23,24,25,26,27,28,29],
+    "fader_cc":[30,31,32,33,34,35,36,37,38],
+    "pad_notes":[60,61,62,63,56,57,58,59,68,69,70,71,64,65,66,67]
+  }},
+  {"action":"connect_usb"},
+  {"action":"usb","message":{"request":"user_program","slot":1}},
+  {"action":"wait","milliseconds":1200},
+  {"action":"power_cycle"},
+  {"action":"wait","milliseconds":3700},
+  {"action":"connect_usb"},
+  {"action":"usb","message":{"request":"current_program"}},
+  {"action":"turn","detents":1},
+  {"action":"turn_knob","number":1,"steps":1},
+  {"action":"analog","control":{"fader":1},"value":3800},
+  {"action":"wait","milliseconds":200},
+  {"action":"analog","control":{"pad":1},"value":3800},
+  {"action":"wait","milliseconds":200},
+  {"action":"analog","control":{"pad":1},"value":0},
+  {"action":"wait","milliseconds":300}
+]

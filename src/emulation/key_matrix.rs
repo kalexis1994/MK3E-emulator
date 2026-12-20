@@ -45,8 +45,7 @@ impl KeyMatrix {
             if down {
                 self.rows[row] &= !mask;
                 self.scan(cpu, inputs)?;
-                let time = read_word(cpu, PERFORMANCE_TIMER)?.wrapping_add(u32::from(travel_ticks));
-                cpu.mem_write(PERFORMANCE_TIMER, &time.to_le_bytes())?;
+                super::performance_timer::advance(cpu, travel_ticks)?;
                 self.rows[row + 1] &= !mask;
             } else {
                 self.rows[row + 1] |= mask;
