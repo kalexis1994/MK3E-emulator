@@ -6,6 +6,10 @@ A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The a
 
 Run `./build.ps1 run --locked -- package-audit` to compare the installed 1.2.1 package with the virtual guest and verify an in-memory reconstruction of the original archive. The command writes a JSON report only. See the [update package study](docs/update-package.md) for the observed layout and remaining hardware gaps.
 
+## Check the board profile and ARM reset
+
+Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interrupt and compare the [isolated startup experiment](docs/board-profile.md) with the original vector layout. The build uses `llvm-tools-preview` from the pinned Rust toolchain. The report is saved in `out/board-profile.json`. The command has no device access.
+
 ## Open the lab
 
 Double-click **OpenLab.cmd**. The **Arturia 1.2.1** tab boots a fresh processor and displays the LCD transfers from the original application. Wait for the Arturia Program screen. The clock shows simulated time. The last input in the session panel comes from the firmware's input handlers.

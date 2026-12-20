@@ -1,5 +1,6 @@
 mod analog_inputs;
 mod board;
+mod board_profile;
 mod cortex_m;
 mod custom;
 mod display_harness;
@@ -20,6 +21,7 @@ mod peripheral_registers;
 mod reset_sequence;
 mod scheduler;
 mod settings_flash;
+mod startup_probe;
 mod usb_descriptors;
 mod usb_midi;
 mod user_program;
@@ -27,6 +29,7 @@ mod virtual_usb;
 
 pub use analog_inputs::{AnalogControl, INITIAL_FADERS};
 pub use board::{BoardReport, probe_unmodeled_hardware, simulate_board};
+pub use board_profile::inspect_board_profile;
 pub use custom::{CustomFirmware, VirtualCable};
 pub use display_harness::{RenderedScene, render_scene};
 pub use encoder_history::{EncoderRejection, EncoderSlot};

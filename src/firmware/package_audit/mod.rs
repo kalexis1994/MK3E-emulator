@@ -1,7 +1,7 @@
 //! Read-only, build-specific packaging study. No device access or firmware output.
 mod archive;
 mod header;
-mod startup;
+pub(crate) mod startup;
 #[cfg(test)]
 mod tests;
 

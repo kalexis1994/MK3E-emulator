@@ -68,6 +68,8 @@ The reference application ends at 0x08036B44 exclusive. The emulator models pers
 
 ## Next evidence needed
 
+The [board profile and reset experiment](board-profile.md) now cover the first offline checks in steps 1 and 2. The separate startup probe has no drivers and stays outside the package.
+
 1. Identify the actual MCU and board revision independently of the emulator's CPU model. Confirm memory, vector relocation and boot handoff.
 2. Keep a separate hardware target and linker script. Validate the complete vector table, reset initialization and storage exclusions offline before adding board drivers. Keep the virtual target for regression tests.
 3. Establish the updater's documented acceptance rules and preserve the user's settings and programs. The lab has no evidence of a custom-image installation path.

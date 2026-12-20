@@ -59,6 +59,8 @@ enum Command {
     Boundary,
     /// Inspect the stock update container and compare the virtual ARM image offline.
     PackageAudit,
+    /// Compare stock board evidence with an isolated ARM startup experiment.
+    BoardProfile,
     /// Print verified firmware addresses.
     Map,
     /// Inspect a named routine or hexadecimal address.
@@ -136,6 +138,11 @@ pub fn run() -> Result<()> {
             );
         }
         Command::Boundary => println!("{}", probe_unmodeled_hardware(&image)?),
+        Command::BoardProfile => {
+            let report = keylab61_lab::emulation::inspect_board_profile(&image)?;
+            output_files::write_json(&output, "board-profile.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
         Command::PackageAudit => {
             let report = keylab61_lab::firmware::package_audit::inspect(&args.firmware, &image)?;
             output_files::write_json(&output, "package-audit.json", &report)?;

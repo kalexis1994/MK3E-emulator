@@ -5,11 +5,11 @@ use crate::firmware::memory_layout::{FLASH_PAGES, SRAM};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 
-const VECTOR_COUNT: usize = 48;
+pub(crate) const VECTOR_COUNT: usize = 48;
 const NMI: usize = 2;
 const HARD_FAULT: usize = 3;
 
-pub(super) fn compare(payload: &[u8], reference: &[u8]) -> Result<Value> {
+pub(crate) fn inspect_vectors(payload: &[u8], reference: &[u8]) -> Result<VectorReport> {
     let bytes = VECTOR_COUNT * 4;
     ensure!(
         payload.len() >= bytes && reference.len() >= bytes,
@@ -33,16 +33,39 @@ pub(super) fn compare(payload: &[u8], reference: &[u8]) -> Result<Value> {
             }
         })
         .collect();
+    Ok(VectorReport {
+        stack: word(payload, 0),
+        reset: word(payload, 1),
+        reset_in_image_and_thumb: handler(word(payload, 1)),
+        nmi: word(payload, NMI),
+        hard_fault: word(payload, HARD_FAULT),
+        end,
+        incompatible_slots: invalid,
+    })
+}
+
+pub(crate) struct VectorReport {
+    pub stack: u64,
+    pub reset: u64,
+    pub reset_in_image_and_thumb: bool,
+    pub nmi: u64,
+    pub hard_fault: u64,
+    pub end: u64,
+    pub incompatible_slots: Vec<usize>,
+}
+
+pub(super) fn compare(payload: &[u8], reference: &[u8]) -> Result<Value> {
+    let vectors = inspect_vectors(payload, reference)?;
     Ok(json!({
         "bytes":payload.len(),
-        "end_exclusive":hex(end),
-        "below_modeled_storage":end<=FLASH_PAGES.end,
-        "stack":hex(word(payload,0)),
-        "matches_reference_stack":word(payload,0)==SRAM.end,
-        "reset":hex(word(payload,1)),
-        "reset_in_image_and_thumb":handler(word(payload,1)),
-        "word_at_nmi":hex(word(payload,NMI)),
-        "word_at_hard_fault":hex(word(payload,HARD_FAULT)),
-        "vector_slots_incompatible_with_reference_layout":invalid,
+        "end_exclusive":hex(vectors.end),
+        "below_modeled_storage":vectors.end<=FLASH_PAGES.end,
+        "stack":hex(vectors.stack),
+        "matches_reference_stack":vectors.stack==SRAM.end,
+        "reset":hex(vectors.reset),
+        "reset_in_image_and_thumb":vectors.reset_in_image_and_thumb,
+        "word_at_nmi":hex(vectors.nmi),
+        "word_at_hard_fault":hex(vectors.hard_fault),
+        "vector_slots_incompatible_with_reference_layout":vectors.incompatible_slots,
     }))
 }

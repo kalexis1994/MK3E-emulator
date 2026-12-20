@@ -1,5 +1,5 @@
 use super::{
-    cortex_m::{read_word, run_until},
+    cortex_m::{Processor, read_word, run_until},
     display_harness::initialize_display,
     execution_trace::ExecutionTrace,
     peripheral_registers,
@@ -21,12 +21,17 @@ pub struct BoardReport {
     pub execution: ExecutionTrace,
 }
 
-pub fn simulate_board(image: &ApplicationImage, ticks: u32) -> Result<BoardReport> {
-    ensure!(ticks <= 256, "Use up to 256 synthetic ticks");
+pub(super) fn initialize_board(image: &ApplicationImage) -> Result<Processor> {
     let mut cpu = boot_to_main(image)?;
     peripheral_registers::install(&mut cpu)?;
     run_until(&mut cpu, MAIN.address, START_SCHEDULER.address)?;
     cpu.get_data_mut().trace.finish_initialization();
+    Ok(cpu)
+}
+
+pub fn simulate_board(image: &ApplicationImage, ticks: u32) -> Result<BoardReport> {
+    ensure!(ticks <= 256, "Use up to 256 synthetic ticks");
+    let mut cpu = initialize_board(image)?;
     let isolated = initialize_display(image)?;
     let initialization = &cpu.get_data().trace.initialization;
     ensure!(
