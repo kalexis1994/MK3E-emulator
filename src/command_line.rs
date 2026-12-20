@@ -57,6 +57,8 @@ enum Command {
     },
     /// Show the first peripheral access without the board model.
     Boundary,
+    /// Inspect the stock update container and compare the virtual ARM image offline.
+    PackageAudit,
     /// Print verified firmware addresses.
     Map,
     /// Inspect a named routine or hexadecimal address.
@@ -134,6 +136,11 @@ pub fn run() -> Result<()> {
             );
         }
         Command::Boundary => println!("{}", probe_unmodeled_hardware(&image)?),
+        Command::PackageAudit => {
+            let report = keylab61_lab::firmware::package_audit::inspect(&args.firmware, &image)?;
+            output_files::write_json(&output, "package-audit.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
         Command::Map => println!("{}", serde_json::to_string_pretty(&image.address_map())?),
         Command::Disassemble { routine, count } => {
             let address = ROUTINES

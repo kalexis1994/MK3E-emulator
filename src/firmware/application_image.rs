@@ -8,9 +8,9 @@ use zip::ZipArchive;
 pub const DEFAULT_PACKAGE: &str = r"C:\ProgramData\Arturia\MIDI Control Center\Firmware\keylab-essential-61-mk3_Firmware_Update_1.2.1.kle3";
 pub const APPLICATION_SHA256: &str =
     "c083043225fb6bd7fb4db5bf160b740bf8da7618781d892bbb41ecd41d4927f9";
-const HEADER_SIZE: usize = 64;
-const APPLICATION_SIZE: usize = 193_348;
-const USB_PRODUCT_ID: u16 = 0x028C;
+pub(super) const HEADER_SIZE: usize = 64;
+pub(super) const APPLICATION_SIZE: usize = 193_348;
+pub(super) const USB_PRODUCT_ID: u16 = 0x028C;
 
 #[derive(Deserialize)]
 struct PackageManifest {
