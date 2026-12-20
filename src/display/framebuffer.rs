@@ -9,6 +9,10 @@ pub const BUFFER_SIZE: usize = WIDTH * HEIGHT / 8;
 pub struct Framebuffer(pub(super) [u8; BUFFER_SIZE]);
 
 impl Framebuffer {
+    pub(crate) fn from_pages(bytes: [u8; BUFFER_SIZE]) -> Self {
+        Self(bytes)
+    }
+
     pub fn bytes(&self) -> &[u8] {
         &self.0
     }

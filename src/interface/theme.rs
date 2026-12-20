@@ -1,3 +1,4 @@
+use super::Workspace;
 use eframe::egui::{self, Align2, Color32, FontId, Rect, pos2, vec2};
 
 const MINT: Color32 = Color32::from_rgb(113, 224, 195);
@@ -39,7 +40,7 @@ pub(super) fn panel_font(size: f32) -> FontId {
     FontId::new(size, egui::FontFamily::Name(PANEL_FONT.into()))
 }
 
-pub(super) fn header(context: &egui::Context, editor: &mut bool) {
+pub(super) fn header(context: &egui::Context, workspace: &mut Workspace) {
     egui::TopBottomPanel::top("title")
         .exact_height(52.)
         .show(context, |ui| {
@@ -70,13 +71,19 @@ pub(super) fn header(context: &egui::Context, editor: &mut bool) {
                 grey,
             );
             let right = bounds.right();
-            paint.text(
-                pos2(right - 86., y),
-                Align2::RIGHT_CENTER,
-                "Firmware 1.2.1   /   Build 746",
-                FontId::proportional(13.),
-                grey,
-            );
+            if bounds.width() >= 1020. {
+                let version = match workspace {
+                    Workspace::Custom => "Rust   /   UI prototype",
+                    _ => "Firmware 1.2.1   /   Build 746",
+                };
+                paint.text(
+                    pos2(right - 86., y),
+                    Align2::RIGHT_CENTER,
+                    version,
+                    FontId::proportional(13.),
+                    grey,
+                );
+            }
             paint.rect_filled(
                 Rect::from_center_size(pos2(right - 33., y), vec2(68., 23.)),
                 5.,
@@ -89,21 +96,24 @@ pub(super) fn header(context: &egui::Context, editor: &mut bool) {
                 FontId::monospace(12.),
                 MINT,
             );
-            let tabs = Rect::from_center_size(bounds.center(), vec2(215., 34.));
+            let tabs = Rect::from_center_size(bounds.center(), vec2(330., 34.));
             ui.painter()
                 .rect_filled(tabs, 7., Color32::from_rgb(9, 16, 23));
-            for (is_editor, title, offset) in
-                [(false, "Keyboard", -52.), (true, "Scene editor", 52.)]
-            {
+            for (target, title, offset) in [
+                (Workspace::Arturia, "Arturia 1.2.1", -108.),
+                (Workspace::Custom, "Custom Rust", 0.),
+                (Workspace::Scene, "Scene editor", 108.),
+            ] {
                 let rect =
                     Rect::from_center_size(tabs.center() + vec2(offset, 0.), vec2(103., 28.));
                 let tab = ui
                     .interact(rect, ui.id().with(title), egui::Sense::click())
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
                 if tab.clicked() {
-                    *editor = is_editor;
+                    *workspace = target;
+                    context.request_repaint();
                 }
-                let active = *editor == is_editor;
+                let active = *workspace == target;
                 if active || tab.hovered() {
                     ui.painter().rect_filled(
                         rect,

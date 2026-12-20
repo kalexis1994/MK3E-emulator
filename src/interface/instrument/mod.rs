@@ -1,5 +1,7 @@
 mod backlight;
 mod controls;
+mod custom_view;
+pub(super) use custom_view::CustomView;
 mod encoder;
 mod input_state;
 mod keybed;
@@ -67,7 +69,8 @@ impl InstrumentView {
                 if let Some(error) = &self.error {
                     ui.colored_label(egui::Color32::LIGHT_RED, error);
                 }
-                self.panel.show(ui, &self.instrument, &mut inputs)
+                self.panel
+                    .show(ui, session::Session::Arturia(&self.instrument), &mut inputs)
             })
             .inner;
         if actions.power_cycle {
@@ -87,16 +90,7 @@ impl InstrumentView {
             return Ok(());
         }
         if actions.export {
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("LCD snapshot", &["png"])
-                .set_file_name("display.png")
-                .save_file()
-                && path
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
-            {
-                self.instrument.display().save_preview(&path)?;
-            }
+            session::export_lcd(self.instrument.display())?;
             self.resume();
         }
         if self.error.is_none() {

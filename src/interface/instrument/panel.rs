@@ -4,16 +4,13 @@ use super::{
     input_state::InputState,
     keybed,
     performance::PerformanceControls,
-    session::{Actions, session_controls, shortcuts},
+    session::{Actions, Session, session_controls, shortcuts},
     surface::{self, INK, MINT, MUTED, Surface, label},
 };
 use eframe::egui::{
     self, Color32, ColorImage, Pos2, Rect, TextureHandle, TextureOptions, Ui, pos2, vec2,
 };
-use keylab61_lab::{
-    display::{HEIGHT, WIDTH},
-    emulation::Instrument,
-};
+use keylab61_lab::display::{Framebuffer, HEIGHT, WIDTH};
 
 #[derive(Default)]
 pub struct Panel {
@@ -65,17 +62,13 @@ impl Layout {
 }
 
 impl Panel {
-    pub fn show(
-        &mut self,
-        ui: &mut Ui,
-        instrument: &Instrument,
-        inputs: &mut InputState,
-    ) -> Actions {
+    pub fn show(&mut self, ui: &mut Ui, session: Session, inputs: &mut InputState) -> Actions {
         let area = ui.available_rect_before_wrap();
-        inputs.lights = *instrument.lights();
+        let (display, revision, lights) = session.display();
+        inputs.lights = lights;
         let layout = Layout::fit(area);
-        self.refresh_lcd(ui, instrument);
-        let actions = session_controls(ui, layout.status, instrument);
+        self.refresh_lcd(ui, display, revision);
+        let actions = session_controls(ui, layout.status, session);
         ui.push_id("magnified", |ui| {
             self.monitor(ui, &layout, inputs);
         });
@@ -86,7 +79,7 @@ impl Panel {
         self.center_console(ui, deck, inputs);
         self.encoder.rotate(inputs.detents);
         keybed::show(ui, deck, inputs);
-        shortcuts(ui, area);
+        shortcuts(ui, area, session);
         actions
     }
 
@@ -152,11 +145,11 @@ impl Panel {
         }
     }
 
-    fn refresh_lcd(&mut self, ui: &Ui, instrument: &Instrument) {
-        if self.displayed_frame == instrument.frame_number() {
+    fn refresh_lcd(&mut self, ui: &Ui, display: &Framebuffer, revision: u64) {
+        if self.displayed_frame == revision {
             return;
         }
-        let bytes = instrument.display().bytes();
+        let bytes = display.bytes();
         let pixels = (0..HEIGHT * WIDTH)
             .map(|index| {
                 let (x, y) = (index % WIDTH, index / WIDTH);
@@ -176,7 +169,7 @@ impl Panel {
                 ..TextureOptions::NEAREST
             },
         ));
-        self.displayed_frame = instrument.frame_number();
+        self.displayed_frame = revision;
     }
 
     fn display(&self, ui: &Ui, rect: Rect) {

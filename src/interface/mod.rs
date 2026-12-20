@@ -14,14 +14,22 @@ use keylab61_lab::{
 };
 use std::path::PathBuf;
 
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum Workspace {
+    Arturia,
+    Custom,
+    Scene,
+}
+
 pub fn open(
     image: ApplicationImage,
     source: String,
     output: PathBuf,
-    editor: bool,
+    workspace: Workspace,
     gestures: Vec<keylab61_lab::emulation::Gesture>,
 ) -> Result<()> {
     let keyboard = instrument::InstrumentView::new(&image, &gestures)?;
+    let custom = instrument::CustomView::new()?;
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1340., 810.])
@@ -33,8 +41,8 @@ pub fn open(
         options,
         Box::new(move |context| {
             theme::install(&context.egui_ctx);
-            let mut lab = FirmwareLab::new(image, source, output, keyboard, editor);
-            if editor {
+            let mut lab = FirmwareLab::new(image, source, output, keyboard, custom, workspace);
+            if workspace == Workspace::Scene {
                 lab.refresh(&context.egui_ctx);
             } else {
                 lab.keyboard.resume();
@@ -47,7 +55,8 @@ pub fn open(
 
 struct FirmwareLab {
     keyboard: instrument::InstrumentView,
-    editor: bool,
+    custom: instrument::CustomView,
+    workspace: Workspace,
     image: ApplicationImage,
     source: String,
     output: PathBuf,
@@ -63,11 +72,13 @@ impl FirmwareLab {
         source: String,
         output: PathBuf,
         keyboard: instrument::InstrumentView,
-        editor: bool,
+        custom: instrument::CustomView,
+        workspace: Workspace,
     ) -> Self {
         Self {
             keyboard,
-            editor,
+            custom,
+            workspace,
             image,
             source,
             output,
@@ -99,16 +110,23 @@ impl FirmwareLab {
 
 impl eframe::App for FirmwareLab {
     fn update(&mut self, context: &egui::Context, _: &mut eframe::Frame) {
-        let was_editor = self.editor;
-        theme::header(context, &mut self.editor);
-        if !self.editor {
-            if was_editor {
-                self.keyboard.resume();
+        let previous = self.workspace;
+        theme::header(context, &mut self.workspace);
+        match self.workspace {
+            Workspace::Arturia => {
+                if previous != self.workspace {
+                    self.keyboard.resume();
+                }
+                self.keyboard.show(context, &self.image);
+                return;
             }
-            self.keyboard.show(context, &self.image);
-            return;
+            Workspace::Custom => {
+                self.custom.show(context);
+                return;
+            }
+            Workspace::Scene => {}
         }
-        if !was_editor && self.result.is_none() {
+        if previous != Workspace::Scene && self.result.is_none() {
             self.refresh(context);
         }
         egui::SidePanel::right("scene")

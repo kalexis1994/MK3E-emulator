@@ -71,6 +71,12 @@ flowchart TD
 
 Paths are relative to `src/`. Each drawing operation has a typed variant with named fields. Match arms in validation and execution make missing behavior visible to the compiler. When extending the lab, keep register conventions inside the emulation layer. Use names that explain the physical action or the observation.
 
+## Custom ARM guest
+
+`build.rs` invokes rustc for `thumbv6m-none-eabi` on [the no_std entry point](../custom-firmware/src/main.rs). The linker writes a flat binary with the initial stack and Thumb reset vectors. All mutable guest state is on the stack. The desktop build embeds this image separately from the verified Arturia application. A dedicated Unicorn instance starts at the reset vector and yields on SVC after each frame. The emulator limits execution to 500,000 instructions per frame.
+
+The [virtual board contract](../custom-firmware/src/board_layout.rs) exposes button press edges, signed encoder steps, four RGB outputs and 1,024 LCD bytes in vertical pages. The desktop sends only the inputs and reads the outputs. Menu state, number formatting, glyphs and layout live in the ARM guest. The addresses and SVC convention are specific to this emulator. This binary has no physical board drivers and is unsuitable for installation on the keyboard.
+
 ## Session boundaries
 
 The instrument keeps one CPU and its RAM through each powered session. A power cycle copies the non-executable data region to a fresh CPU. Reset starts a new session from the verified package. Host gestures change GPIO inputs, contact timing or analog samples. An optional virtual USB host delivers messages through guest callbacks. Menu paths and edit states belong to the guest. Each new SPI frame must contain eight complete pages. The renderer keeps the most recent LCD and only replaces its texture on a new revision. The desktop view latches taps for at least 60 simulated milliseconds and caps catch-up at ten scans per repaint. Replay advances the same model without a wall clock.

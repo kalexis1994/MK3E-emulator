@@ -1,6 +1,39 @@
 use super::surface::{MINT, MUTED};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Ui, pos2, vec2};
-use keylab61_lab::emulation::Instrument;
+use keylab61_lab::{
+    display::Framebuffer,
+    emulation::{CustomFirmware, Instrument, PanelLights},
+};
+
+#[derive(Clone, Copy)]
+pub(super) enum Session<'a> {
+    Arturia(&'a Instrument),
+    Custom(&'a CustomFirmware, &'a str),
+}
+
+impl<'a> Session<'a> {
+    pub fn display(self) -> (&'a Framebuffer, u64, PanelLights) {
+        match self {
+            Self::Arturia(guest) => (guest.display(), guest.frame_number(), *guest.lights()),
+            Self::Custom(guest, _) => (guest.display(), guest.frame_number(), *guest.lights()),
+        }
+    }
+}
+
+pub(super) fn export_lcd(display: &Framebuffer) -> anyhow::Result<()> {
+    if let Some(path) = rfd::FileDialog::new()
+        .add_filter("LCD snapshot", &["png"])
+        .set_file_name("display.png")
+        .save_file()
+        && path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
+    {
+        display.save_preview(&path)?;
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 pub struct Actions {
     pub restart: bool,
@@ -8,7 +41,7 @@ pub struct Actions {
     pub export: bool,
 }
 
-pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument) -> Actions {
+pub(super) fn session_controls(ui: &mut Ui, area: Rect, session: Session) -> Actions {
     let paint = ui.painter();
     let x = area.left();
     let top = area.top() + 6.;
@@ -20,48 +53,58 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
     text(
         pos2(x + 16., top),
         Align2::LEFT_CENTER,
-        if instrument.usb_descriptor().is_some() {
-            "Firmware   /   Virtual USB"
-        } else {
-            "Firmware running"
+        match session {
+            Session::Arturia(guest) if guest.usb_descriptor().is_some() => {
+                "Firmware   /   Virtual USB"
+            }
+            Session::Arturia(_) => "Firmware running",
+            Session::Custom(..) => "Custom Rust   /   ARM",
         },
         MINT,
     );
-    let last_event = instrument
-        .last_panel_event()
-        .map(|event| {
-            format!(
-                "{:?}  0x{:02X}  {:+}",
-                event.action, event.control_id, event.value
-            )
-        })
-        .unwrap_or_else(|| "Idle".into());
-    for (index, (name, value)) in [
-        (
-            "Elapsed",
-            format!("{:.1} s", instrument.elapsed_ms() as f64 / 1000.),
-        ),
-        ("LCD frame", format!("{:03}", instrument.frame_number())),
-        ("Last input", last_event),
-        (
-            "Serial MIDI",
-            instrument
-                .last_serial_output()
-                .map(|packet| {
-                    packet
-                        .bytes
-                        .iter()
-                        .take(6)
-                        .map(|byte| format!("{byte:02X}"))
-                        .collect::<Vec<_>>()
-                        .join(" ")
+    let rows = match session {
+        Session::Custom(guest, last) => [
+            ("Interface", "RackForge".to_owned()),
+            ("LCD frame", format!("{:03}", guest.frame_number())),
+            ("Last input", last.to_owned()),
+            ("MIDI", "Off".to_owned()),
+        ],
+        Session::Arturia(instrument) => {
+            let last_event = instrument
+                .last_panel_event()
+                .map(|event| {
+                    format!(
+                        "{:?}  0x{:02X}  {:+}",
+                        event.action, event.control_id, event.value
+                    )
                 })
-                .unwrap_or_else(|| "Idle".into()),
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
+                .unwrap_or_else(|| "Idle".into());
+            [
+                (
+                    "Elapsed",
+                    format!("{:.1} s", instrument.elapsed_ms() as f64 / 1000.),
+                ),
+                ("LCD frame", format!("{:03}", instrument.frame_number())),
+                ("Last input", last_event),
+                (
+                    "Serial MIDI",
+                    instrument
+                        .last_serial_output()
+                        .map(|packet| {
+                            packet
+                                .bytes
+                                .iter()
+                                .take(6)
+                                .map(|byte| format!("{byte:02X}"))
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        })
+                        .unwrap_or_else(|| "Idle".into()),
+                ),
+            ]
+        }
+    };
+    for (index, (name, value)) in rows.into_iter().enumerate() {
         let y = top + spacing * (index + 1) as f32;
         text(pos2(x, y), Align2::LEFT_CENTER, name, MUTED);
         paint.text(
@@ -92,7 +135,14 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
         .clicked()
     };
     Actions {
-        power_cycle: button(0., "Reboot", "Restart with saved virtual settings"),
+        power_cycle: button(
+            0.,
+            "Reboot",
+            match session {
+                Session::Arturia(_) => "Restart with saved virtual settings",
+                Session::Custom(..) => "Restart the custom firmware with default values",
+            },
+        ),
         restart: button(
             area.width() * 0.34,
             "Reset",
@@ -106,17 +156,27 @@ pub(super) fn session_controls(ui: &mut Ui, area: Rect, instrument: &Instrument)
     }
 }
 
-pub(super) fn shortcuts(ui: &Ui, area: Rect) {
-    let shortcuts = [
-        ("Left / Right", "Turn"),
-        ("Enter", "Push"),
-        ("1–4", "Screen keys"),
-        ("Esc", "Back"),
-        ("P", "Program"),
-        ("Hold A", "Arp"),
-        ("Hold C", "Chord"),
-        ("Hold S", "Scale"),
-    ];
+pub(super) fn shortcuts(ui: &Ui, area: Rect, session: Session) {
+    let shortcuts: &[(&str, &str)] = match session {
+        Session::Custom(..) => &[
+            ("Left / Right", "Turn"),
+            ("Enter", "Edit / Save"),
+            ("1 / Esc", "Home / Cancel"),
+            ("2 / 3", "Prev / Next"),
+            ("4", "Edit / Save"),
+            ("P", "Home"),
+        ],
+        Session::Arturia(_) => &[
+            ("Left / Right", "Turn"),
+            ("Enter", "Push"),
+            ("1–4", "Screen keys"),
+            ("Esc", "Back"),
+            ("P", "Program"),
+            ("Hold A", "Arp"),
+            ("Hold C", "Chord"),
+            ("Hold S", "Scale"),
+        ],
+    };
     let gap = ((area.width() - 794.) / 8.).clamp(6., 32.);
     let width = |text: &str| text.chars().count() as f32 * 6.7 + 13.;
     let total = shortcuts

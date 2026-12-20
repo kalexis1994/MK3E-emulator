@@ -29,6 +29,9 @@ struct Arguments {
 enum Command {
     /// Boot the keyboard, open the scene editor or resume from a gesture sequence.
     Gui {
+        /// Start on the custom ARM firmware tab.
+        #[arg(long, conflicts_with_all = ["scene", "replay"])]
+        custom: bool,
         #[arg(long)]
         scene: Option<PathBuf>,
         #[arg(long, conflicts_with = "scene")]
@@ -79,10 +82,15 @@ pub fn run() -> Result<()> {
     let image = ApplicationImage::open(&args.firmware)?;
     let output = args.output;
     match args.command.unwrap_or(Command::Gui {
+        custom: false,
         scene: None,
         replay: None,
     }) {
-        Command::Gui { scene, replay } => {
+        Command::Gui {
+            custom,
+            scene,
+            replay,
+        } => {
             let gestures = replay
                 .as_deref()
                 .map(crate::panel_replay::load)
@@ -92,7 +100,13 @@ pub fn run() -> Result<()> {
                 image,
                 read_scene(scene.as_deref())?,
                 output,
-                scene.is_some(),
+                if custom {
+                    interface::Workspace::Custom
+                } else if scene.is_some() {
+                    interface::Workspace::Scene
+                } else {
+                    interface::Workspace::Arturia
+                },
                 gestures,
             )?;
         }

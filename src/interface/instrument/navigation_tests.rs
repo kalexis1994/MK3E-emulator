@@ -44,7 +44,8 @@ fn mouse_and_keyboard_reach_the_original_arp_editor() -> Result<()> {
             ..Default::default()
         };
         let _ = context.run(input, |context| {
-            theme::header(context, &mut false);
+            let mut workspace = crate::interface::Workspace::Arturia;
+            theme::header(context, &mut workspace);
             view.last_scan = Instant::now() - Duration::from_millis(100);
             view.show(context, &image);
         });
@@ -181,5 +182,75 @@ fn mouse_and_keyboard_reach_the_original_arp_editor() -> Result<()> {
             "{position:?} {emitted:?}"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn switching_tabs_preserves_both_guests_and_routes_only_to_the_visible_panel() -> Result<()> {
+    use crate::interface::Workspace;
+    let package = std::env::var_os("KEYLAB_FIRMWARE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| DEFAULT_PACKAGE.into());
+    let image = ApplicationImage::open(&package)?;
+    let mut stock = InstrumentView::new(&image, &[Gesture::Wait { milliseconds: 3700 }])?;
+    let mut custom = CustomView::new()?;
+    let stock_home = stock.instrument.display().clone();
+    let custom_home = custom.guest.display().clone();
+    assert_ne!(stock_home, custom_home);
+    let context = egui::Context::default();
+    theme::install(&context);
+    let mut workspace = Workspace::Arturia;
+    let mut frame = |events: Vec<Event>| {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1340., 810.))),
+            events,
+            focused: true,
+            ..Default::default()
+        };
+        let _ = context.run(input, |context| {
+            theme::header(context, &mut workspace);
+            match workspace {
+                Workspace::Arturia => {
+                    stock.resume();
+                    stock.show(context, &image);
+                }
+                Workspace::Custom => custom.show(context),
+                Workspace::Scene => panic!("Unexpected scene editor"),
+            }
+        });
+        match workspace {
+            Workspace::Arturia => stock.instrument.display().clone(),
+            _ => custom.guest.display().clone(),
+        }
+    };
+    let click = |pos| {
+        vec![
+            Event::PointerMoved(pos),
+            pointer(pos, true),
+            pointer(pos, false),
+        ]
+    };
+    assert_eq!(frame(vec![]), stock_home);
+    assert_eq!(frame(click(pos2(670., 26.))), custom_home);
+    frame(vec![]);
+    let octave = frame(click(pos2(718., 324.)));
+    assert_ne!(octave, custom_home);
+    frame(vec![]);
+    let editing = frame(click(pos2(1089., 219.)));
+    assert_ne!(editing, octave);
+    frame(vec![]);
+    let edited = frame(vec![
+        key(Key::ArrowRight, true),
+        key(Key::ArrowRight, false),
+    ]);
+    assert_ne!(editing, edited);
+    assert_eq!(frame(click(pos2(562., 26.))), stock_home);
+    frame(vec![]);
+    assert_eq!(frame(click(pos2(670., 26.))), edited);
+    frame(vec![]);
+    assert_eq!(
+        frame(vec![key(Key::Escape, true), key(Key::Escape, false)]),
+        octave
+    );
     Ok(())
 }

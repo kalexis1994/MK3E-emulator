@@ -4,7 +4,26 @@ An offline Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. Th
 
 ## Open the lab
 
-Double-click **OpenLab.cmd**. The **Keyboard** tab boots a fresh processor and displays the LCD transfers from the original application. Wait for the Arturia Program screen. The clock shows simulated time. The last input in the session panel comes from the firmware's input handlers.
+Double-click **OpenLab.cmd**. The **Arturia 1.2.1** tab boots a fresh processor and displays the LCD transfers from the original application. Wait for the Arturia Program screen. The clock shows simulated time. The last input in the session panel comes from the firmware's input handlers.
+
+Choose **Custom Rust** to run the independent ARM guest. Switching tabs pauses the original session and preserves both displays, including unconfirmed edits. The desktop lab still opens the installed Arturia package for the stock tab and scene editor. Use `gui --custom` to start on the new tab.
+
+## Custom Rust
+
+The firmware draws the 128 × 64 RackForge screen and drives the four light strips. Turn the encoder to select MIDI channel, octave or tempo. Push to edit, turn to adjust, then push again to save in RAM. The four keys below either display follow the labels on the last line.
+
+| Input | Overview | Editor |
+|---|---|---|
+| Left / Right or encoder | Previous / next row | Decrease / increase |
+| Enter or encoder push | Edit | Save |
+| 1 or Esc | First row | Cancel |
+| 2 and 3 | Previous and next | Decrease and increase |
+| 4 | Edit | Save |
+| P or Prog | First row | Cancel and go to first row |
+
+These values only exercise the menu. MIDI, sound, key scanning and persistence are outside this prototype. Reboot and Reset both restore the defaults in the custom tab. See [the virtual board](docs/architecture.md#custom-arm-guest) for the runtime boundary.
+
+## Arturia controls
 
 ![Stock program screen](out/instrument.png)
 
@@ -107,6 +126,8 @@ $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab disassemble send_pages --count 30
 & $lab disassemble 0x0802C594 --count 28
 ```
+
+The build cross-compiles the embedded guest with the Rust target `thumbv6m-none-eabi` declared in `rust-toolchain.toml`. If needed, run `rustup target add thumbv6m-none-eabi`. Run `.\build.ps1 test --locked --test custom_firmware` to check the guest without an installed Arturia package. Format the standalone guest using `rustfmt --edition 2024 custom-firmware/src/main.rs`.
 
 The launcher reuses the debug binary. Rebuild after changing Rust code. Build products are outside OneDrive. The CMake toolchain copies Unicorn's static archive alias on Windows because creating a symlink can require additional privileges.
 
