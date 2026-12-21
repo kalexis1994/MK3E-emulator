@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+[RF 06](docs/early-entry.md) is an offline first-instruction experiment. Run `./build.ps1 run --locked -- early-entry` to compare RF 03 through RF 06 with all system and peripheral pages absent. The new guest reaches its SRAM checkpoint in 24 instructions. Freshness requires an execution trace. There has been no sixth physical installation.
+
 The [follow-up](docs/boot-diagnostics.md) adds an offline `diagnose-boot` command and a separate read-only Windows hub monitor. The owner confirmed the Arturia logo and program on a normal power cycle. A second coordinated check verified normal → MCU Flash → normal on one physical port. Those baseline cycles involved no installation. UCX initially failed with StartTrace error 5. An owner-approved elevated session later succeeded. See the [capture calibration](docs/boot-diagnostics.md#second-pc-capture-calibration) before resuming. The hub monitor can identify the two modes but cannot read DFU transactions or prove loader handoff.
 
 After the restart USBPcap 1.5.4.0 passed the MIDI identity calibration and captured 6,048 DFU replies during a coordinated official 1.2.1 reinstall. [The offline comparison](docs/boot-diagnostics.md#first-complete-usbpcap-trace-on-the-second-pc) matched the earlier PC's complete status sequence. The KeyLab returned to normal, all four ports were OK and both monitors stopped. The later 0.0.4 trial and recovery have their own captures. Recheck the live bus, address and device mode for every new session.

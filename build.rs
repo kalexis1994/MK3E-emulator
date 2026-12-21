@@ -19,6 +19,19 @@ fn main() {
     let usb_entry = compile_arm_image("usb-entry-probe", "keylab_usb_entry", "elf");
     export_symbols(&usb_entry, &["poll_start", "poll_end", "entry_failed"]);
     extract_flash_image(usb_entry);
+    let early = compile_arm_image("early-entry-probe", "keylab_early_entry", "elf");
+    export_symbols(
+        &early,
+        &[
+            "reset",
+            "first_step",
+            "record_started",
+            "entry_committed",
+            "entry_record",
+            "unexpected_interrupt",
+        ],
+    );
+    extract_flash_image(early);
     export_symbols(
         &native,
         &[
@@ -54,7 +67,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let layout = if native
         || matches!(
             directory,
-            "entry-probe" | "gpio-display-probe" | "usb-entry-probe"
+            "entry-probe" | "gpio-display-probe" | "usb-entry-probe" | "early-entry-probe"
         ) {
         "startup-probe"
     } else {

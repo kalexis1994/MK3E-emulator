@@ -76,6 +76,8 @@ enum Command {
     GpioDisplay,
     /// Exercise the RF 05 entry marker over a simulated control endpoint.
     UsbEntry,
+    /// Trace RF 06 from its first instruction with only flash and SRAM mapped.
+    EarlyEntry,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -161,6 +163,11 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::EarlyEntry => {
+            let report = keylab61_lab::emulation::check_early_entry(&image)?;
+            output_files::write_json(&output, "early-entry.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::UsbEntry => {

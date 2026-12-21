@@ -12,6 +12,8 @@ Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interru
 
 ## Native LCD and diagnostic experiments
 
+Run `./build.ps1 run --locked -- early-entry` for [RF 06](docs/early-entry.md). It traces the first instruction, verifies a stackless SRAM record and checks earlier probes with all peripherals unmapped. Hardware entry is still unknown.
+
 Run `./build.ps1 run --locked -- usb-entry` to exercise the [RF 05 USB entry marker](docs/usb-entry-trial.md) offline. The physical unit returned to MCU Flash twice, including on an ordinary power cycle. Official recovery succeeded. Keep the failed experiment archived.
 
 Run `./build.ps1 run --locked -- gpio-display` to reconstruct the [RF 04 diagnostic](docs/gpio-display-trial.md) from emulated display pin transitions. The physical attempt ended in MCU Flash and the owner restored 1.2.1. The archive is retained for offline analysis only.
