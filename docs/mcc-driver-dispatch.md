@@ -22,7 +22,7 @@ The [timing window](../tools/usb_activity_window.py) checks for the exact predic
 
 The [report](../tools/usb_activity_report.py) distinguishes three outcomes for app_mode_candidates. A missing field in an older log produces null. An empty list means the classifier was active and saw no match in its bounded window. A nonempty list retains all candidate events, including submissions without a recorded completion. A failed completion remains separate from a successful one.
 
-The recognition logic has synthetic coverage. There has been no new physical transfer. During a future independently scheduled recording, compare the paired candidate's timing to disconnect and to the independently verified returning profile. A mismatch would challenge the assumed branch. Even a match only identifies the host operation.
+The [official 1.2.1 capture](official-update-timeline.md) confirmed a single exact setup match and a successful completion after 499.885 ms. The returning profile was normal. The match identifies the host operation only.
 
 The [official transfer check](../tools/official_mode_transition.py) runs offline with a paired capture directory as its argument. It checks the normal return profile, the 3023 busy/idle pairs, the first request and a single matching setup with a successful completion before reconnect. It reports a signed completion offset from disconnect. A match is a host observation. The capture omits the firmware payload and cannot authenticate its contents. Older logs without the classifier are deliberately rejected.
 

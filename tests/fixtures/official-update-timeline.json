@@ -1,0 +1,107 @@
+{
+  "usb": {
+    "transfer": {
+      "pairs": 3023,
+      "terminal_reply": "000100000700",
+      "timing": {
+        "stage": "normal",
+        "manifest_to_disconnect_us": 516614,
+        "detached_us": 125239,
+        "connect_to_profile_us": 322173,
+        "profile_to_language_us": 6976,
+        "application_entered": null
+      },
+      "initial_states": [
+        2
+      ],
+      "first_status_us": 2114982,
+      "dfu_replies": 6048,
+      "hashes": [
+        "a618cf0ce7e1aa43c3de56dc432f285bf051f65d81292bd35883b2ea8ef2b771",
+        "f1dc66b6b4fe2640fd90733e84f178e7643a9fd6c5574034ef9bf62a2ec3bb43"
+      ],
+      "max_skew_us": 654,
+      "manifest_to_profile_us": 964026,
+      "language_after_manifest_us": [
+        971002,
+        996996,
+        999999
+      ]
+    },
+    "first_control": {
+      "request": "ARTURIA_APP_MODE_CANDIDATE",
+      "submitted_us": 16897,
+      "family": "class",
+      "direction": "out",
+      "completed_us": 516782,
+      "phase": "complete"
+    },
+    "candidate_count": 1,
+    "comparison": {
+      "request_duration_us": 499885,
+      "submission_to_disconnect_us": 499717,
+      "completion_minus_disconnect_us": 168,
+      "duration_minus_previous_recovery_us": -325,
+      "shorter_than_default_timeout": true,
+      "previous_request_identified": false,
+      "processor_reset": null,
+      "bootloader_rejected": null,
+      "custom_application_entered": null
+    }
+  },
+  "mcc": {
+    "log_sha256": "c0e285c480e7eca04f4ec258e21110c2fcd276f856fa80ef55690c32ddf4172e",
+    "report": {
+      "clock": "relative_ms",
+      "progress_samples": 60,
+      "markers": [
+        {
+          "elapsed_ms": 8,
+          "kind": "started"
+        },
+        {
+          "elapsed_ms": 70140,
+          "kind": "burn_started"
+        },
+        {
+          "elapsed_ms": 100523,
+          "kind": "poll_exit",
+          "mcc_state": 5,
+          "label": "Entering App Mode"
+        },
+        {
+          "elapsed_ms": 102298,
+          "kind": "burn_completed"
+        },
+        {
+          "elapsed_ms": 212206,
+          "kind": "closed"
+        }
+      ],
+      "usb_log_lines": 1261,
+      "usb_clock_offset_us": null,
+      "application_entered": null,
+      "bootloader_rejected": null
+    },
+    "progress": {
+      "samples": 1187,
+      "total_bytes": 193412,
+      "first_full_ms": 100498,
+      "entering_app_ms": 100523
+    },
+    "full_to_poll_exit_ms": 25,
+    "poll_exit_to_completion_ms": 1775
+  },
+  "nominal_alignment": {
+    "poll_exit_after_manifest_us": [
+      31248,
+      41248
+    ],
+    "burn_complete_after_manifest_us": [
+      1806248,
+      1816248
+    ],
+    "clock_error_bound_us": null
+  },
+  "firmware_contents_verified": false
+}

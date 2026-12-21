@@ -14,7 +14,7 @@ OUT = Path(__file__).resolve().parents[1] / "out"
 LIMIT = 300
 
 
-def monitor(port, bus, device, tag, baseline="update", trigger="manifest"):
+def monitor(port, bus, device, tag, baseline="update", trigger="manifest", *, mcc_clock=False):
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Use isolated Windows Python with -I -S")
     if not re.fullmatch("[a-f0-9]{12}", tag) or not 1 <= port <= 255:
@@ -40,6 +40,10 @@ def monitor(port, bus, device, tag, baseline="update", trigger="manifest"):
 
     start = time.perf_counter_ns()
     origin_us = system_us()
+    if mcc_clock:
+        # Keep the absolute reference separate from portable USB reports.
+        with (folder / "clock.json").open("x", encoding="ascii") as clock:
+            json.dump(dict(origin_unix_us=origin_us), clock)
     errors = []
 
     def observe(function, args, kwargs):
@@ -86,10 +90,11 @@ if __name__ == "__main__":
     for option in ("port", "bus", "device"):
         parser.add_argument("--" + option, type=int, required=True)
     parser.add_argument("--session", required=True)
+    parser.add_argument("--mcc-clock", action="store_true", help="Keep a private clock reference for MCC")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--from-normal", action="store_true")
     mode.add_argument("--idle-window", action="store_true", help="Calibrate timing after the first idle status")
     args = parser.parse_args()
     baseline = "normal" if args.from_normal else "update"
     raise SystemExit(monitor(args.port, args.bus, args.device, args.session, baseline,
-                             "idle" if args.idle_window else "manifest"))
+                             "idle" if args.idle_window else "manifest", mcc_clock=args.mcc_clock))
