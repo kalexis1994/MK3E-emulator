@@ -1,0 +1,223 @@
+{
+  "package": {
+    "package": "RackForge-61-USB-0.0.5.kle3",
+    "sha256": "9f495a86ae6be4c738848d57a2582941d93fd0cc9c7054f2b6f7cad0e2623516",
+    "version": "0.0.5",
+    "model": "KeyLab Essential 61 mk3",
+    "payload_sha256": "8d0e46ad6856b91e64290aa952d9a9279e47544c4f3e6a91161aa09485283697",
+    "bytes": 6230,
+    "application_bytes": 5608,
+    "application_end_exclusive": "0x8008de8",
+    "experimental": true,
+    "field_0a_0b": "00 01, meaning unknown",
+    "reserved_region_protection": "unknown",
+    "erase_scope": "unknown",
+    "loader_acceptance": "unknown",
+    "official_image": false
+  },
+  "hub_sha256": "5375a1c25cd45ec163f7dc5391fbd181ce17e20321c7c8a73c77170742431eea",
+  "hub_events": [
+    {
+      "event": "transition",
+      "ms": 0.0,
+      "stage": "normal"
+    },
+    {
+      "event": "verified",
+      "ms": 0.0,
+      "stage": "normal",
+      "configuration_bytes": 215
+    },
+    {
+      "event": "transition",
+      "ms": 24078.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 27515.0,
+      "stage": "update"
+    },
+    {
+      "event": "verified",
+      "ms": 27546.0,
+      "stage": "update",
+      "configuration_bytes": 27
+    },
+    {
+      "event": "transition",
+      "ms": 84593.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 85000.0,
+      "stage": "update"
+    },
+    {
+      "event": "verified",
+      "ms": 85000.0,
+      "stage": "update",
+      "configuration_bytes": 27
+    },
+    {
+      "event": "transition",
+      "ms": 134171.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 137031.0,
+      "stage": "update"
+    },
+    {
+      "event": "verified",
+      "ms": 137031.0,
+      "stage": "update",
+      "configuration_bytes": 27
+    },
+    {
+      "event": "transition",
+      "ms": 217656.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 218093.0,
+      "stage": "normal"
+    },
+    {
+      "event": "verified",
+      "ms": 218093.0,
+      "stage": "normal",
+      "configuration_bytes": 215
+    },
+    {
+      "event": "stopped",
+      "ms": 228484.0,
+      "samples": 10792,
+      "unavailable_samples": 349,
+      "verification_errors": 0,
+      "max_gap_ms": 93.0
+    }
+  ],
+  "diagnostic": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 180,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 179,
+    "leading_busy_idle_pairs": 89,
+    "status_codes": {
+      "0": 179
+    },
+    "states": {
+      "4": 89,
+      "5": 89,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 178,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 89,
+      "000000000500": 89,
+      "000100000700": 1
+    },
+    "median_duration_us": 2978,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 1105356,
+      "duration_us": 89984,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 1905359,
+      "duration_us": 2982,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "9597d80869aa9039f78ba2885d3ca1cc4f4ccfc13e9aa71fd3ee19c691156396"
+  },
+  "recovery": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 6048,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 6047,
+    "leading_busy_idle_pairs": 3023,
+    "status_codes": {
+      "0": 6047
+    },
+    "states": {
+      "4": 3023,
+      "5": 3023,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 6046,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 3023,
+      "000000000500": 3023,
+      "000100000700": 1
+    },
+    "median_duration_us": 2978,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 3129206,
+      "duration_us": 2113982,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 30339151,
+      "duration_us": 2951,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "f358735202c045486b43a8a6800d499bdbc31f1326632af2bb2eac029b26e499"
+  },
+  "recovery_vs_stock": {
+    "matching_stock_status_sequence": true,
+    "differences": [],
+    "median_duration_delta_us": 40,
+    "longest_duration_delta_us": -11
+  },
+  "same_terminal_reply": true,
+  "diagnostic_mode_after_transfer": "update",
+  "mode_after_button_free_restart": "update",
+  "mode_after_recovery": "normal",
+  "live_marker_observed": false,
+  "application_entered": null,
+  "flash_contents_verified": false
+}

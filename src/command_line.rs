@@ -74,6 +74,8 @@ enum Command {
     EntrySignal,
     /// Decode the isolated 0.0.4 ARM probe from simulated LCD pin transitions.
     GpioDisplay,
+    /// Exercise the RF 05 entry marker over a simulated control endpoint.
+    UsbEntry,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -159,6 +161,11 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::UsbEntry => {
+            let report = keylab61_lab::emulation::check_usb_entry(&image)?;
+            output_files::write_json(&output, "usb-entry.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::GpioDisplay => {

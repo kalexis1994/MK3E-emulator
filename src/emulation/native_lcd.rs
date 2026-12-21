@@ -1,6 +1,8 @@
 //! Trace the independent LCD from reset with no stock code hooks, SVC or mailbox.
 mod boot_diagnostics;
 pub use boot_diagnostics::diagnose_boot;
+mod usb_entry_probe;
+pub use usb_entry_probe::check_usb_entry;
 mod gpio_display_probe;
 pub use gpio_display_probe::check_gpio_display;
 mod entry_probe;
@@ -67,6 +69,7 @@ struct State {
     attachment: reset_comparison::Attachment,
     #[cfg(test)]
     pause_foreground: bool,
+    polling_entry: bool,
     usb_timeout_expected: bool,
     waits: ClockWaits,
     exception: Option<u32>,

@@ -222,7 +222,11 @@ pub(super) fn check_handoff(cpu: &mut Cpu<'_>) -> Result<()> {
 fn inject(cpu: &mut Cpu<'_>, status: u32, ep: u32) -> Result<u32> {
     cpu.mem_write(ISTR, &status.to_le_bytes())?;
     cpu.mem_write(USB, &ep.to_le_bytes())?;
-    ensure!(interrupt::usb(cpu)?, "USB IRQ masked");
+    if cpu.get_data().polling_entry {
+        super::usb_entry_probe::poll(cpu)?;
+    } else {
+        ensure!(interrupt::usb(cpu)?, "USB IRQ masked");
+    }
     // Apply toggle-on-write status and clear-on-zero completion flags after the
     // handler's single EP0 write. The hardware clears SETUP with VTRX.
     let written = word(cpu, USB)?;
@@ -236,6 +240,9 @@ fn inject(cpu: &mut Cpu<'_>, status: u32, ep: u32) -> Result<u32> {
     }
     cpu.mem_write(USB, &next.to_le_bytes())?;
     cpu.mem_write(ISTR, &[0; 4])?;
+    if cpu.get_data().polling_entry {
+        return Ok(next);
+    }
     #[cfg(test)]
     if cpu.get_data().pause_foreground {
         return Ok(next);

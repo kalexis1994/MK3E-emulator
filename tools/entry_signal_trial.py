@@ -5,11 +5,13 @@ import json
 from pathlib import Path
 
 if __package__:
-    from .bank_display_trial import ENTRY_SIGNAL, GPIO_DISPLAY, prepare, require, verify
+    from .bank_display_trial import ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, prepare, require, verify
     from .stock_history import RELEASES
+    from . import usb_entry_marker as marker
 else:
-    from bank_display_trial import ENTRY_SIGNAL, GPIO_DISPLAY, prepare, require, verify
+    from bank_display_trial import ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, prepare, require, verify
     from stock_history import RELEASES
+    import usb_entry_marker as marker
 
 
 def preserve(path, data):
@@ -19,14 +21,26 @@ def preserve(path, data):
     require(path.read_bytes() == data, f"Unexpected content at {path}")
 
 
+EXPERIMENTS = {
+    ENTRY_SIGNAL: ("entry-probe", "entry-signal.json", "two pad cycles then idle"),
+    GPIO_DISPLAY: ("gpio-display-probe", "gpio-display.json", "fixed RF 04"),
+    USB_ENTRY: ("usb-entry-probe", "usb-entry.json", "RF05 live USB entry counter"),
+}
+
+
 def stage(artifacts, official, build=ENTRY_SIGNAL):
-    require(build in (ENTRY_SIGNAL, GPIO_DISPLAY), "Unknown entry experiment")
+    require(build in EXPERIMENTS, "Unknown entry experiment")
     destination = build.path.parent
-    display = build == GPIO_DISPLAY
-    name = "gpio-display-probe" if display else "entry-probe"
-    simulation = (destination.parent / ("gpio-display.json" if display else "entry-signal.json")).read_bytes()
+    name, report_name, output = EXPERIMENTS[build]
+    simulation = (destination.parent / report_name).read_bytes()
     report = json.loads(simulation)
-    if display:
+    if build == USB_ENTRY:
+        require(report["version"] == build.version and report["reads_per_run"] == 3
+                and report["clock_timeout_keeps_detached"] is True
+                and report["device"] == list(marker.DEVICE)
+                and report["configuration"] == list(marker.CONFIGURATION),
+                "Unexpected USB entry simulation")
+    elif build == GPIO_DISPLAY:
         require(report["version"] == build.version and report["sampling_edges"] == 16856
                 and report["screen_sha256"] == "678bc11f9769c71618cddf0a035d9bce344a68e10e82a6b73ac20a7e956d1664",
                 "Unexpected GPIO marker")
@@ -49,7 +63,7 @@ def stage(artifacts, official, build=ENTRY_SIGNAL):
     archive = prepare(build)
     result = verify(archive, build)
     result.update(recovery_sha256=RELEASES["1.2.1"][1], requires_stock_restore=True,
-                  has_usb=False, has_lcd=display, intended_output="fixed RF 04" if display else "two pad cycles then idle")
+                  has_usb=build == USB_ENTRY, has_lcd=build == GPIO_DISPLAY, intended_output=output)
     preserve(destination / "package.json", json.dumps(result, indent=2).encode())
     preserve(build.path, archive)
     return result
@@ -59,6 +73,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifacts", type=Path)
     parser.add_argument("official", type=Path)
-    parser.add_argument("--gpio-display", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--gpio-display", dest="build", action="store_const", const=GPIO_DISPLAY)
+    selection.add_argument("--usb-entry", dest="build", action="store_const", const=USB_ENTRY)
+    parser.set_defaults(build=ENTRY_SIGNAL)
     options = parser.parse_args()
-    print(json.dumps(stage(options.artifacts, options.official, GPIO_DISPLAY if options.gpio_display else ENTRY_SIGNAL), indent=2))
+    print(json.dumps(stage(options.artifacts, options.official, options.build), indent=2))

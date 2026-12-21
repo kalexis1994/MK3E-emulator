@@ -10,6 +10,11 @@ import struct
 import subprocess
 import uuid
 
+if __package__:
+    from . import usb_entry_marker as marker
+else:
+    import usb_entry_marker as marker
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out"
 HUB_GUID = uuid.UUID("f18a0e88-c30c-11d0-8815-00a0c906bed8").bytes_le
@@ -100,7 +105,8 @@ def hub_reader(row):
 
 
 def capture(row, stage, *, probe_language=False, include_address=False):
-    private = stage == "private-test"
+    entry = stage == marker.STAGE
+    private = entry or stage == "private-test"
     port = row["port"]
     address = None
 
@@ -155,10 +161,13 @@ def capture(row, stage, *, probe_language=False, include_address=False):
             if not string_descriptor(0, 0) or first != device():
                 raise ValueError("Language-list calibration failed")
         if private:
-            if first != PRIVATE_DEVICE or full != PRIVATE_CONFIG:
+            expected = (marker.DEVICE, marker.CONFIGURATION) if entry else (PRIVATE_DEVICE, PRIVATE_CONFIG)
+            if (first, full) != expected:
                 raise ValueError("Shared PID has a different descriptor layout")
             for index, key in enumerate(("manufacturer", "product", "configuration_name"), 1):
                 result[key] = string_descriptor(index, 0x0409).decode("utf-16-le")
+            if entry:
+                result["next_configuration_name"] = string_descriptor(3, 0x0409).decode("utf-16-le")
             if first != device():
                 raise ValueError("USB device changed while reading labels")
         if (stage == "update" and len(full) == 27 and first[12:14] == b"\x00\x02"

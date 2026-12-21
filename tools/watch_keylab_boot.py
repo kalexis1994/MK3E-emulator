@@ -20,6 +20,7 @@ DEVICES = {
     reference("physical-usb.json"): "normal",
     reference("physical-update-usb.json"): "update",
     usb.PRIVATE_DEVICE: "private-test",
+    usb.marker.DEVICE: usb.marker.STAGE,
 }
 
 
@@ -32,6 +33,14 @@ def connection(info, port):
         return ("disconnected" if status == 0 else f"port_status_{status}", None)
     address, = struct.unpack_from("<H", info, 25)
     return DEVICES.get(info[4:22], "unrecognized"), address
+
+
+def verify_marker(row, address):
+    selected = dict(row, id=usb.PRIVATE_ID)
+    result = usb.capture(selected, usb.marker.STAGE, include_address=True)
+    if address != result["address"]:
+        raise ValueError("USB address changed during entry probe")
+    return usb.marker.witness(result)
 
 
 def verify(row, stage):
@@ -75,14 +84,19 @@ def watch(row, query, emit, seconds, stop):
         if not confirmed and stage in DEVICES.values() and now >= retry:
             retry = now + 0.25
             try:
-                actual, length = verify(row, stage)
-                if address != actual:
-                    raise ValueError("USB address changed during verification")
+                fields = {}
+                if stage == usb.marker.STAGE:
+                    fields["entry"] = verify_marker(row, address)
+                    length = len(usb.marker.CONFIGURATION)
+                else:
+                    actual, length = verify(row, stage)
+                    if address != actual:
+                        raise ValueError("USB address changed during verification")
             except (OSError, ValueError):
                 verification_errors += 1
             else:
                 confirmed = True
-                emit("verified", stage=stage, configuration_bytes=length)
+                emit("verified", stage=stage, configuration_bytes=length, **fields)
         time.sleep(0.02)
     emit("stopped", samples=samples, unavailable_samples=port_errors,
          verification_errors=verification_errors, max_gap_ms=round(max_gap*1000, 2))

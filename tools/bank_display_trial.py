@@ -57,13 +57,20 @@ GPIO_DISPLAY = Diagnostic(
     "6193280971c1db261896cf46a056c4e54036127de4c4c670e860f94e9725a029")
 
 
+USB_ENTRY = Diagnostic(
+    OUT.parent / "usb-entry-005" / "RackForge-61-USB-0.0.5.kle3",
+    "0.0.5", "RackForge_61_usb__fw0_0_5_1__2026_12_20.bin",
+    "8d0e46ad6856b91e64290aa952d9a9279e47544c4f3e6a91161aa09485283697", 5608,
+    "5862c80c1b89d73ca8830d388e31ba41a0fcf43689fc6a113887189047175df7")
+
+
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
 
 
 def verified_probe(build=ARCHIVE):
-    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL, GPIO_DISPLAY), "Unreviewed build")
+    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY), "Unreviewed build")
     data = (build.path.parent / "probe.bin").read_bytes()
     require(sha256(data).hexdigest() == build.digest and len(data) == build.length, "Different probe")
     vectors = struct.unpack_from("<48I", data)

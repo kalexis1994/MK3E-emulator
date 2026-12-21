@@ -16,7 +16,7 @@ def port_response(device, status=1):
 
 class KeyLabBootTests(unittest.TestCase):
     def test_exact_device_descriptor_required_before_any_follow_up(self):
-        self.assertEqual(len(boot.DEVICES), 3)
+        self.assertEqual(set(boot.DEVICES.values()), {"normal", "update", "private-test", "usb-entry-005"})
         for device, stage in boot.DEVICES.items():
             self.assertEqual(boot.connection(port_response(device), 4), (stage, 42))
             other = bytearray(device)
