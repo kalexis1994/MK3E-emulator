@@ -67,6 +67,15 @@ impl Keybed {
         }
     }
 
+    #[cfg(adjustable_settling)]
+    pub(super) fn contact_masks(&self) -> (u64, u64, u64) {
+        (
+            u64::from_le_bytes(self.first),
+            u64::from_le_bytes(self.second),
+            u64::from_le_bytes(self.down),
+        )
+    }
+
     pub fn snapshot(&self, out: &mut [u8]) {
         out[..8].copy_from_slice(&self.first);
         out[8..16].copy_from_slice(&self.second);

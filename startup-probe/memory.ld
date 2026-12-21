@@ -31,15 +31,20 @@ SECTIONS {
     } > FLASH :vectors
     /* Unicorn stops at the first instruction here, before entering idle. */
     .ready : { KEEP(*(.ready)) } > FLASH :code
-    .text : { *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); } > FLASH :code
-    .data : ALIGN(4) {
+    /* Keep alignment padding inside the verified load segments. Historical
+       profiles retain their original layout and byte-level fingerprints. */
+    .text : {
+        *(.text .text.*) *(.rodata .rodata.*)
+        . = ALIGN(DEFINED(RF_IMAGE_ALIGNMENT) ? RF_IMAGE_ALIGNMENT : 4);
+    } > FLASH :code
+    .data : AT(LOADADDR(.text) + SIZEOF(.text)) ALIGN(4) {
         __data_start = .;
         KEEP(*(.data .data.*))
-        . = ALIGN(4);
+        . = __data_start + ALIGN(. - __data_start, DEFINED(RF_IMAGE_ALIGNMENT) ? RF_IMAGE_ALIGNMENT : 4);
         __data_end = .;
-    } > RAM AT> FLASH :init
+    } > RAM :init
     __data_load = LOADADDR(.data);
-    .bss (NOLOAD) : ALIGN(4) {
+    .bss (NOLOAD) : AT(ADDR(.bss)) ALIGN(4) {
         __bss_start = .;
         KEEP(*(.bss .bss.*))
         . = ALIGN(4);

@@ -1,0 +1,3 @@
+# 0.0.13 performance-check reloads this file while running.
+# Change the minimum wait in microseconds, then release all keys.
+settle_us = 12

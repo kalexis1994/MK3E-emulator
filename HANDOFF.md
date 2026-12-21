@@ -1,6 +1,8 @@
 # MK3E-emulator · Engineering handoff
 
-**Start here.** The physical KeyLab now runs [0.0.12 performance](docs/small-performance.md). The [hardware check](tests/fixtures/small-performance.json) matched all 31,632 transfer bytes. The owner saw the waiting screen. All 61 notes and all eight pads arrived in order. Pads responded to velocity and pressure variation. Every key attack measured 0 ms and velocity 127. A separate slow low C changed both contact masks without a note. The emulator reproduces the sweep anomaly with one row of residual input. Check row settling before changing velocity curves. See the linked document for the limits of that hypothesis.
+**Start here.** [0.0.13 adjustable keybed timing](docs/small-velocity.md) passed offline ARM and package checks. It is pending a separate physical trial. The new bridge reloads keybed.txt during performance-check. Start at 12 µs and compare low C and middle C before calibrating the rest of the keyboard.
+
+**Latest physical result.** The physical KeyLab now runs [0.0.12 performance](docs/small-performance.md). The [hardware check](tests/fixtures/small-performance.json) matched all 31,632 transfer bytes. The owner saw the waiting screen. All 61 notes and all eight pads arrived in order. Pads responded to velocity and pressure variation. Every key attack measured 0 ms and velocity 127. A separate slow low C changed both contact masks without a note. The emulator reproduces the sweep anomaly with one row of residual input. Check row settling before changing velocity curves. See the linked document for the limits of that hypothesis.
 
 Use `performance-check [attack release]` in out/desktop-small-012 with Desktop closed. It explicitly arms the scanner and receives key and pad events over RF SysEx. The private archive is in out/small-performance-012. The three capture sessions and the diagnostic ended. Desktop instrument routing is still pending.
 

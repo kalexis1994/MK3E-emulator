@@ -3,6 +3,7 @@ use super::{Device, HELLO, performance_protocol::*};
 use anyhow::{Result, ensure};
 use std::time::{Duration, Instant};
 mod reports;
+mod timing;
 use reports::{Contacts, NoteBatch, PadReadings};
 
 pub(super) fn settings(mut arguments: impl Iterator<Item = String>) -> Result<Thresholds> {
@@ -26,7 +27,10 @@ pub(super) fn settings(mut arguments: impl Iterator<Item = String>) -> Result<Th
 
 pub(super) fn check(device: &mut Device, limits: Thresholds) -> Result<()> {
     device.request(HELLO)?;
-    ensure!(device.performance, "Requires performance firmware 0.0.12");
+    ensure!(
+        device.performance,
+        "Requires performance firmware 0.0.12 or 0.0.13"
+    );
     let result = monitor(device, limits);
     let release = device.request(HELLO);
     result?;
@@ -49,6 +53,7 @@ fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
         limits.attack, limits.release, reply[10]
     );
     let stop = std::env::var_os("RF_PANEL_STOP_FILE").map(std::path::PathBuf::from);
+    let mut timing = timing::LiveTiming::connect(device)?;
     let start = Instant::now();
     let mut last_snapshot = None;
     let mut last_contacts = None;
@@ -57,6 +62,9 @@ fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
     let mut keys = 0u64;
     let mut pads = 0u8;
     while start.elapsed().as_secs() < 300 && !stop.as_ref().is_some_and(|p| p.exists()) {
+        if let Some(settings) = &mut timing {
+            settings.poll(device)?;
+        }
         let batch = NoteBatch::parse(&device.exchange_raw(EVENTS)?)?;
         for event in batch.events.iter() {
             let [status, note, velocity] = event.message;
@@ -107,6 +115,9 @@ fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
         if batch.events.len() < 4 {
             std::thread::sleep(Duration::from_millis(2));
         }
+    }
+    if let Some(settings) = &mut timing {
+        settings.report(device)?;
     }
     println!(
         "Distinct attacks: {}/61 keys, {}/8 pads",

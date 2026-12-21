@@ -21,6 +21,14 @@ const SURFACE_REPLAY_FINGERPRINT: &str =
     "cc34a5781aec9f220b18bc0244999c98404797ef40810fbf55fe8ee544fc7353";
 const PERFORMANCE_FINGERPRINT: &str =
     "494629a56610ae6dbac61d5f39a81f527727dec5bf2af56bbcb20d0f509f5a2e";
+// Only the performance.rs panic line at offset 23740 changed (66 to 85).
+const PERFORMANCE_REPLAY_FINGERPRINT: &str =
+    "34e2f71b38ba5dcdde88f4ec249246a7163ca12f7bc93f3e9ea3468d49827c05";
+const VELOCITY_FINGERPRINT: &str =
+    "8655a951a15291eee05f801cdc3357393792fe1cf010f9a61f0b91a08c2cb962";
+fn velocity_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("velocity")
+}
 fn performance_profile() -> bool {
     option_env!("RF_SMALL_MIDI") == Some("performance")
 }
@@ -39,13 +47,16 @@ pub(crate) struct DisplayPackage {
 impl DisplayPackage {
     pub(crate) fn save(self) -> Result<()> {
         ensure!(
-            performance_profile()
+            velocity_profile()
+                || (performance_profile() && digest(&self.application) == PERFORMANCE_FINGERPRINT)
                 || (surface_profile() && digest(&self.application) == SURFACE_FINGERPRINT)
                 || (panel_profile() && digest(&self.application) == PANEL_FINGERPRINT)
                 || digest(&self.application) == DISPLAY_FINGERPRINT,
             "Use the preserved package for historical SMALL profiles"
         );
-        let output = Path::new(if performance_profile() {
+        let output = Path::new(if velocity_profile() {
+            "out/small-velocity-013"
+        } else if performance_profile() {
             "out/small-performance-012"
         } else if surface_profile() {
             "out/small-surface-011"
@@ -55,7 +66,9 @@ impl DisplayPackage {
             "out/small-midi-009"
         });
         std::fs::create_dir_all(output)?;
-        let path = output.join(if performance_profile() {
+        let path = output.join(if velocity_profile() {
+            "RackForge-61-VELOCITY-0.0.13.kle3"
+        } else if performance_profile() {
             "RackForge-61-PERFORMANCE-0.0.12.kle3"
         } else if surface_profile() {
             "RackForge-61-SURFACE-0.0.11.kle3"
@@ -74,11 +87,17 @@ impl DisplayPackage {
 }
 
 pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
-    let (version, name, fingerprint) = if performance_profile() {
+    let (version, name, fingerprint) = if velocity_profile() {
+        (
+            "0.0.13",
+            "RackForge_61_VELOCITY__fw0_0_13_1__2026_12_21.bin",
+            VELOCITY_FINGERPRINT,
+        )
+    } else if performance_profile() {
         (
             "0.0.12",
             "RackForge_61_PERFORMANCE__fw0_0_12_1__2026_12_21.bin",
-            PERFORMANCE_FINGERPRINT,
+            PERFORMANCE_REPLAY_FINGERPRINT,
         )
     } else if surface_profile() {
         (
@@ -103,7 +122,7 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
         cfg!(feature = "private-usb-test")
             && matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("1" | "panel" | "surface" | "performance")
+                Some("1" | "panel" | "surface" | "performance" | "velocity")
             )
             && digest(NATIVE) == fingerprint
             && NATIVE.len().is_multiple_of(8),

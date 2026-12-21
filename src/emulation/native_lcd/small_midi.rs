@@ -8,7 +8,7 @@ mod wire;
 fn panel_profile() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("panel" | "surface" | "performance")
+        Some("panel" | "surface" | "performance" | "velocity")
     )
 }
 
@@ -76,7 +76,7 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
     assert_eq!(
         exchange(cpu, HELLO, false)?,
         if performance::selected() {
-            performance::protocol::CAPABILITIES
+            performance::capabilities()
         } else if option_env!("RF_SMALL_MIDI") == Some("surface") {
             b"RF\x01\x02\x0a\0\x80\x40\x01\x04\x01\x0f\x0b\x1d\x24\x01".as_slice()
         } else if panel_profile() {
@@ -139,7 +139,7 @@ fn verify_small_midi_display() -> Result<()> {
     ensure!(
         matches!(
             option_env!("RF_SMALL_MIDI"),
-            Some("1" | "panel" | "surface" | "performance")
+            Some("1" | "panel" | "surface" | "performance" | "velocity")
         ) && cfg!(feature = "private-usb-test"),
         "Wrong profile"
     );

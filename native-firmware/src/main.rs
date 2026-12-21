@@ -172,6 +172,8 @@ pub extern "C" fn service() {
             bulk::finish(&[]);
         }
     }
+    #[cfg(adjustable_settling)]
+    performance::service();
     #[cfg(small_midi)]
     small_display::service(TICKS.load(core::sync::atomic::Ordering::Relaxed));
     #[cfg(small_panel)]
@@ -205,3 +207,5 @@ mod switch_monitor;
 mod performance;
 #[cfg(performance)]
 mod performance_protocol;
+#[cfg(adjustable_settling)]
+mod settling_protocol;

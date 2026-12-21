@@ -19,6 +19,8 @@ mod panel_settings;
 mod performance;
 #[path = "../../../native-firmware/src/performance_protocol.rs"]
 mod performance_protocol;
+#[path = "../../../native-firmware/src/settling_protocol.rs"]
+mod settling_protocol;
 mod surface;
 use panel_settings::PanelSettings;
 #[path = "../../../custom-firmware/src/geometry.rs"]
@@ -43,6 +45,7 @@ struct Device {
     panel: bool,
     surface: bool,
     performance: bool,
+    adjustable_settling: bool,
 }
 impl Device {
     fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
@@ -85,6 +88,7 @@ impl Device {
             panel: false,
             surface: false,
             performance: false,
+            adjustable_settling: false,
         })
     }
     fn exchange_raw(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
@@ -109,7 +113,9 @@ impl Device {
         );
         let reply = self.exchange_raw(packet)?;
         if packet == HELLO {
-            self.performance = reply == performance_protocol::CAPABILITIES;
+            self.adjustable_settling = reply == settling_protocol::CAPABILITIES;
+            self.performance =
+                self.adjustable_settling || reply == performance_protocol::CAPABILITIES;
             self.surface = self.performance || reply == panel_protocol::CAPABILITIES;
             self.panel = self.surface || reply == PANEL_CAPS;
             self.sequence = 0;

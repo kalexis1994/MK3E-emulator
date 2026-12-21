@@ -90,7 +90,9 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let native = directory == "native-firmware";
     let private_test = native && env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some();
     let display = native && env::var("RF_BANK_DISPLAY").as_deref() == Ok("1");
-    let performance = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("performance");
+    let velocity = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("velocity");
+    let performance =
+        velocity || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("performance");
     let surface = performance || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("surface");
     let panel = surface || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("panel");
     let small_midi = panel || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("1");
@@ -130,9 +132,9 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             "--target=thumbv6m-none-eabi",
             "-Cpanic=abort",
             "-Copt-level=s",
-            &format!("-Clink-arg=-T{layout}/memory.ld"),
-            "-Dwarnings",
         ])
+        .args(velocity.then_some("-Clink-arg=--defsym=RF_IMAGE_ALIGNMENT=8"))
+        .args([&format!("-Clink-arg=-T{layout}/memory.ld"), "-Dwarnings"])
         .args((extension == "bin").then_some("-Clink-arg=--oformat=binary"))
         .args(delayed.then_some("--cfg=entry_delay"))
         .args(native.then_some("-Clink-arg=--undefined=diagnostic_setup"))
@@ -143,6 +145,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
         .args(panel.then_some("--cfg=small_panel"))
         .args(surface.then_some("--cfg=full_panel"))
         .args(performance.then_some("--cfg=performance"))
+        .args(velocity.then_some("--cfg=adjustable_settling"))
         .args(display.then_some("-Clink-arg=--undefined=LED_PLANES"))
         .arg("-o")
         .arg(&output)

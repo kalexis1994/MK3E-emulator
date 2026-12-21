@@ -6,10 +6,23 @@ pub(super) mod protocol;
 use protocol::*;
 mod adc;
 mod row_settling;
+mod timing;
 pub(in crate::emulation::native_lcd) use adc::Adc;
+pub(in crate::emulation::native_lcd) use timing::RowClock;
 
 pub(super) fn selected() -> bool {
-    option_env!("RF_SMALL_MIDI") == Some("performance")
+    matches!(
+        option_env!("RF_SMALL_MIDI"),
+        Some("performance" | "velocity")
+    )
+}
+
+pub(super) fn capabilities() -> &'static [u8] {
+    if timing::selected() {
+        timing::protocol::CAPABILITIES
+    } else {
+        CAPABILITIES
+    }
 }
 
 fn ticks(cpu: &mut Cpu<'_>, count: usize) -> Result<()> {
@@ -20,7 +33,7 @@ fn ticks(cpu: &mut Cpu<'_>, count: usize) -> Result<()> {
 }
 
 fn start(cpu: &mut Cpu<'_>) -> Result<()> {
-    assert_eq!(exchange(cpu, HELLO, false)?, CAPABILITIES);
+    assert_eq!(exchange(cpu, HELLO, false)?, capabilities());
     let settings = Thresholds {
         attack: 160,
         release: 64,
@@ -195,6 +208,9 @@ fn verify_recovery(cpu: &mut Cpu<'_>) -> Result<()> {
 
 pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     adc::install(cpu)?;
+    if timing::selected() {
+        timing::install(cpu)?;
+    }
     let reject = b"RF\x01\xff\0\0";
     assert_eq!(exchange(cpu, CONTACTS, false)?, reject);
     exchange(cpu, HELLO, false)?;
@@ -215,7 +231,11 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     verify_chord(cpu)?;
     verify_pads(cpu)?;
     verify_recovery(cpu)?;
-    row_settling::compare(cpu)?;
+    if timing::selected() {
+        timing::verify(cpu)?;
+    } else {
+        row_settling::compare(cpu)?;
+    }
     start(cpu)?;
     for closed in [true, false, true] {
         for key in 0..61 {
@@ -235,5 +255,8 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     enumerate(cpu)?;
     ticks(cpu, 1)?;
     assert_eq!(exchange(cpu, CONTACTS, false)?, reject);
+    if timing::selected() {
+        timing::verify_stall(cpu)?;
+    }
     Ok(())
 }

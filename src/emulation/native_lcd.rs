@@ -72,6 +72,8 @@ struct State {
     #[cfg(test)]
     adc: small_midi::performance::Adc,
     #[cfg(test)]
+    row_clock: small_midi::performance::RowClock,
+    #[cfg(test)]
     pause_foreground: bool,
     polling_entry: bool,
     usb_timeout_expected: bool,
@@ -126,8 +128,10 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         match address {
             0x5000_0c10
                 if option_env!("RF_SMALL_MIDI") == Some("surface")
-                    || (option_env!("RF_SMALL_MIDI") == Some("performance")
-                        && cpu.get_data().contact_row.is_none()) =>
+                    || (matches!(
+                        option_env!("RF_SMALL_MIDI"),
+                        Some("performance" | "velocity")
+                    ) && cpu.get_data().contact_row.is_none()) =>
             {
                 ensure!(
                     width == 4
@@ -147,6 +151,12 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
                     .take()
                     .context("PD sampled without a selector write")?;
                 let levels = !u32::from(s.contacts[row]);
+                #[cfg(test)]
+                let levels = if s.row_clock.residual() {
+                    levels & !u32::from(s.contacts[(row + 15) % 16])
+                } else {
+                    levels
+                };
                 s.scans += 1;
                 cpu.mem_write(address, &levels.to_le_bytes())?;
             }
@@ -222,6 +232,8 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
                 "Unexpected matrix scan order"
             );
             state.contact_row = Some(row);
+            #[cfg(test)]
+            state.row_clock.selected();
         }
         0x5000_0c00 | 0x5000_0c0c | 0x4002_1058 | 0x4002_103c | 0x4002_1038 | 0x5000_0820 => {
             ensure!(width == 4, "Invalid control register width");
@@ -229,7 +241,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
             let idle_slots = if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("panel" | "surface" | "performance")
+                Some("panel" | "surface" | "performance" | "velocity")
             ) {
                 256
             } else {
@@ -240,7 +252,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         SET | CLEAR
             if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("surface" | "performance")
+                Some("surface" | "performance" | "velocity")
             ) && value.is_power_of_two()
                 && value & 0xf800 != 0 =>
         {

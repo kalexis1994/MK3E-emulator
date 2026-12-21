@@ -179,7 +179,7 @@ impl PanelSession {
             #[cfg(full_panel)]
             {
                 #[cfg(performance)]
-                let caps = crate::performance_protocol::CAPABILITIES;
+                let caps = crate::performance::CAPABILITIES;
                 #[cfg(not(performance))]
                 let caps = crate::panel_protocol::CAPABILITIES;
                 reply[..caps.len()].copy_from_slice(caps);

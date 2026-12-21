@@ -22,7 +22,7 @@ pub(super) fn verify_surface(cpu: &mut Cpu<'_>) -> Result<()> {
     assert_eq!(
         exchange(cpu, HELLO, false)?,
         if performance::selected() {
-            performance::protocol::CAPABILITIES
+            performance::capabilities()
         } else {
             CAPABILITIES
         }

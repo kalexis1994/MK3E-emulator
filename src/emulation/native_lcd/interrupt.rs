@@ -128,12 +128,16 @@ pub(super) fn usb(cpu: &mut Cpu<'_>) -> Result<bool> {
     Ok(true)
 }
 
-pub(super) fn tick(cpu: &mut Cpu<'_>) -> Result<()> {
+pub(super) fn tick_without_service(cpu: &mut Cpu<'_>) -> Result<()> {
     ensure!(
         word(cpu, 0xe000_e010)? == 7 && word(cpu, 0xe000_e014)? == 15999,
         "SysTick disabled"
     );
-    enter(cpu, 15)?;
+    enter(cpu, 15)
+}
+
+pub(super) fn tick(cpu: &mut Cpu<'_>) -> Result<()> {
+    tick_without_service(cpu)?;
     if cpu.reg_read(PC)? == WAKE {
         service(cpu)
     } else {

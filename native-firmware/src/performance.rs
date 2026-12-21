@@ -1,11 +1,23 @@
 //! The performance scanner runs only after an explicit, negotiated USB request.
+#[cfg(adjustable_settling)]
+mod capture;
 mod events;
 mod keybed;
 mod pad_adc;
 mod pads;
+#[cfg(adjustable_settling)]
+mod settling;
+#[cfg(not(adjustable_settling))]
+pub use crate::performance_protocol::CAPABILITIES;
+#[cfg(adjustable_settling)]
+pub use crate::settling_protocol::CAPABILITIES;
 use crate::{bulk::critical, performance_protocol::*};
+#[cfg(adjustable_settling)]
+pub use capture::{scan, service};
 
 struct Scanner {
+    #[cfg(adjustable_settling)]
+    timing: settling::RowTiming,
     keys: keybed::Keybed,
     pads: pads::Pads,
     events: events::Events,
@@ -24,9 +36,12 @@ fn with_scanner<T>(f: impl FnOnce(&mut Option<Scanner>) -> T) -> T {
 }
 
 pub fn stop() {
+    #[cfg(adjustable_settling)]
+    capture::stop();
     with_scanner(|active| *active = None);
 }
 
+#[cfg(not(adjustable_settling))]
 pub fn scan(now: u32) {
     // SAFETY: SysTick is the only interrupt accessing the scanner.
     let Some(scanner) = (unsafe { &mut *(&raw mut ACTIVE) }) else {
@@ -55,6 +70,8 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
         let adc_fault = u8::from(!pad_adc::initialize());
         with_scanner(|active| {
             *active = Some(Scanner {
+                #[cfg(adjustable_settling)]
+                timing: Default::default(),
                 keys: Default::default(),
                 pads: Default::default(),
                 events: Default::default(),
@@ -63,6 +80,8 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
                 tick: 0,
             })
         });
+        #[cfg(adjustable_settling)]
+        capture::start(adc_fault == 0);
         reply[..10].copy_from_slice(packet);
         reply[3] = 15;
         reply[4] = 5;
@@ -71,6 +90,10 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
     }
     with_scanner(|active| {
         let scanner = active.as_mut()?;
+        #[cfg(adjustable_settling)]
+        if packet[3] == 22 {
+            return scanner.timing.exchange(packet, reply);
+        }
         reply[6..10].copy_from_slice(&scanner.tick.to_le_bytes());
         let size = match packet {
             CONTACTS => {
