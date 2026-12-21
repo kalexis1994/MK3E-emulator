@@ -1,0 +1,189 @@
+//! Host-owned scenes and bindings for the dedicated 0.0.11 USB profile.
+mod diagnostics;
+mod profile;
+#[cfg(test)]
+mod tests;
+use super::*;
+use crate::panel_protocol::{HOLD, INHERIT, LAMP_COUNT, RELEASE};
+use diagnostics::Snapshot;
+pub(super) use diagnostics::check;
+use profile::Profile;
+use std::{collections::VecDeque, time::Instant};
+
+type Color = [u8; 3];
+type Colors = [Color; LAMP_COUNT];
+const LAMPS: [&str; LAMP_COUNT] = [
+    "midi_channel",
+    "bank",
+    "transpose_down",
+    "transpose_up",
+    "octave_down",
+    "octave_up",
+    "program",
+    "part",
+    "arp",
+    "chord",
+    "scale",
+    "hold",
+    "save",
+    "quantize",
+    "undo",
+    "redo",
+    "loop",
+    "rewind",
+    "forward",
+    "metronome",
+    "stop",
+    "play",
+    "record",
+    "tap",
+    "soft1",
+    "soft2",
+    "soft3",
+    "soft4",
+    "pad1",
+    "pad2",
+    "pad3",
+    "pad4",
+    "pad5",
+    "pad6",
+    "pad7",
+    "pad8",
+];
+const ACTIONS: [&str; 11] = [
+    "confirm",
+    "previous",
+    "next",
+    "back",
+    "hold_confirm",
+    "hold_previous",
+    "hold_next",
+    "hold_back",
+    "push",
+    "left",
+    "right",
+];
+
+fn trace_events(report: &Snapshot) {
+    for &code in &report.events {
+        let index = (code & 63) as usize - 1;
+        let button = if index == 28 { "encoder" } else { LAMPS[index] };
+        let edge = match code & 0xc0 {
+            HOLD => "hold",
+            RELEASE => "release",
+            _ => "press",
+        };
+        println!("Switch {button} {edge}");
+    }
+}
+
+#[derive(Default)]
+struct Bindings {
+    down: u32,
+    consumed: u32,
+    modifiers: [u32; 24],
+}
+impl Bindings {
+    fn event(&mut self, profile: &Profile, code: u8) -> Option<u8> {
+        let index = (code & 63) as usize - 1;
+        if index >= 24 {
+            return None;
+        }
+        let bit = 1 << index;
+        let modifiers = self.modifiers[index];
+        match code & 0xc0 {
+            HOLD => {
+                if self.down & bit == 0 || self.consumed & bit != 0 {
+                    return None;
+                }
+                self.consumed |= bit;
+                profile.action(true, index, modifiers)
+            }
+            RELEASE => {
+                let active = self.down & bit != 0 && self.consumed & bit == 0;
+                self.down &= !bit;
+                self.consumed &= !bit;
+                if active {
+                    profile.action(false, index, modifiers)
+                } else {
+                    None
+                }
+            }
+            _ => {
+                let chord = self.down;
+                self.modifiers[index] = 0;
+                if chord != 0
+                    && (profile.action(false, index, chord).is_some()
+                        || profile.action(true, index, chord).is_some())
+                {
+                    self.modifiers[index] = chord;
+                    self.consumed |= chord;
+                }
+                self.down |= bit;
+                None
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct LiveSurface {
+    checked: Option<Instant>,
+    previous: Option<String>,
+    profile: Profile,
+    bindings: Bindings,
+    pending: VecDeque<u8>,
+    sent: Option<Colors>,
+}
+impl LiveSurface {
+    pub fn reset_bindings(&mut self) {
+        self.bindings = Bindings::default();
+        self.pending.clear();
+    }
+    fn reload(&mut self) -> Result<()> {
+        if self
+            .checked
+            .is_some_and(|time| time.elapsed() < Duration::from_millis(300))
+        {
+            return Ok(());
+        }
+        self.checked = Some(Instant::now());
+        let path = std::env::current_exe()?.with_file_name("surface.txt");
+        let Ok(text) = std::fs::read_to_string(path) else {
+            return Ok(());
+        };
+        if self.previous.as_ref() == Some(&text) {
+            return Ok(());
+        }
+        match Profile::parse(&text) {
+            Ok(profile) => {
+                self.profile = profile;
+                self.reset_bindings();
+                println!("Loaded surface.txt");
+            }
+            Err(error) => eprintln!("Ignoring invalid surface profile: {error:#}"),
+        }
+        self.previous = Some(text);
+        Ok(())
+    }
+
+    pub fn sync(&mut self, device: &mut Device, reply: &mut Vec<u8>) -> Result<()> {
+        self.reload()?;
+        let report = device.switches()?;
+        trace_events(&report);
+        for event in report.events {
+            if let Some(action) = self.bindings.event(&self.profile, event) {
+                ensure!(self.pending.len() < 64, "SMALL action queue full");
+                self.pending.push_back(action);
+            }
+        }
+        let colors = self.profile.colors(report.tick, report.down);
+        if self.sent.as_ref() != Some(&colors) {
+            device.set_lights(&colors)?;
+            self.sent = Some(colors);
+        }
+        let count = self.pending.len().min(42 - reply.len());
+        reply.extend(self.pending.drain(..count));
+        Ok(())
+    }
+}

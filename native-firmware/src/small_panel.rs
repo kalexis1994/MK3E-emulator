@@ -6,6 +6,8 @@ use crate::{
 
 #[derive(Default)]
 struct Scanner {
+    #[cfg(full_panel)]
+    switches: crate::switch_monitor::SwitchMonitor,
     inputs: Inputs,
     gestures: Gestures,
     settings: PanelSettings,
@@ -16,6 +18,8 @@ static mut SCANNER: Option<Scanner> = None;
 
 pub fn initialize() {
     crate::inputs::configure();
+    #[cfg(full_panel)]
+    crate::inputs::configure_matrix();
     led_bus::configure();
     lights::service();
     // SAFETY: reset has interrupts masked until initialization is complete.
@@ -31,6 +35,10 @@ pub fn scan(now: u32) {
     };
     let options = scanner.settings;
     let (buttons, steps) = scanner.inputs.scan_steps(options.transitions as i8);
+    #[cfg(full_panel)]
+    scanner
+        .switches
+        .scan(scanner.inputs.matrix_sample(), now, options.hold_ms);
     if scanner.enabled {
         let motion = if options.reverse { -steps } else { steps };
         scanner
@@ -53,11 +61,15 @@ fn arm(settings: PanelSettings, enabled: bool) {
         s.enabled = enabled;
         s.gestures = Gestures::default();
         s.gestures.suppress_held(s.inputs.acquire());
+        #[cfg(full_panel)]
+        s.switches.resync();
     });
 }
 
 #[derive(Default)]
 pub struct PanelSession {
+    #[cfg(full_panel)]
+    lighting: crate::panel_lights::Lighting,
     linked: bool,
     settings: PanelSettings,
     colors: [[u8; 3]; 4],
@@ -67,15 +79,24 @@ impl PanelSession {
     pub fn disconnect(&mut self) {
         *self = Self::default();
         arm(self.settings, false);
+        #[cfg(not(full_panel))]
         lights::soft(self.colors);
+        #[cfg(full_panel)]
+        self.refresh_lights();
     }
 
+    #[cfg(not(full_panel))]
     fn refresh_lights(&self) {
         let scale = self.settings.brightness as u16;
         lights::soft(
             self.colors
                 .map(|rgb| rgb.map(|value| ((value as u16 * scale + 31) / 63) as u8)),
         );
+    }
+
+    #[cfg(full_panel)]
+    fn refresh_lights(&self) {
+        self.lighting.refresh(self.colors, self.settings.brightness);
     }
 
     fn configure(&mut self, packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
@@ -106,6 +127,26 @@ impl PanelSession {
         if packet[3] == 6 {
             return self.configure(packet, reply);
         }
+        #[cfg(full_panel)]
+        if self.linked {
+            use crate::panel_protocol::*;
+            match packet[3] {
+                8 if packet == SNAPSHOT => {
+                    return Some(with_scanner(|s| s.switches.snapshot(reply)));
+                }
+                10 => {
+                    let size = self.lighting.replace(&packet[6..], reply)?;
+                    self.refresh_lights();
+                    return Some(size);
+                }
+                12 if packet.len() == 7 => {
+                    return self
+                        .lighting
+                        .read(packet[6], self.settings.brightness, reply);
+                }
+                _ => {}
+            }
+        }
         let was_active = terminal.active();
         terminal.exchange(
             packet,
@@ -125,6 +166,13 @@ impl PanelSession {
         if reply[3] == 2 {
             reply[11] = 15;
             self.linked = true;
+            #[cfg(full_panel)]
+            {
+                let caps = crate::panel_protocol::CAPABILITIES;
+                reply[..caps.len()].copy_from_slice(caps);
+                return Some(caps.len());
+            }
+            #[cfg(not(full_panel))]
             return Some(12);
         }
         if !was_active {

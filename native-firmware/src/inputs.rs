@@ -135,3 +135,39 @@ impl Inputs {
         self.stable
     }
 }
+
+#[cfg(full_panel)]
+const D: usize = 0x5000_0c00;
+
+#[cfg(full_panel)]
+pub fn configure_matrix() {
+    modify(0x4002_1034, 0, 8);
+    let _ = read(0x4002_1034);
+    modify(D, 3 << 18, 0);
+    modify(D + 12, 3 << 18, 1 << 18);
+    // Preload high and make unselected rows high impedance, including PB14.
+    write(B + 0x18, 0xf800);
+    modify(B + 4, 0, 0xf800);
+    modify(B, 0xffc0_0000, 0x5540_0000);
+}
+
+#[cfg(full_panel)]
+impl Inputs {
+    pub fn matrix_sample(&self) -> u32 {
+        // PB14 was already sampled by scan_steps. Its bits 1..5 are keys 24..28.
+        let mut mask = (self.previous[0] >> 1) << 24;
+        for row in [0usize, 1, 2, 4] {
+            let selector = 1 << (11 + row);
+            select(B, selector);
+            let a = !read(A + 16);
+            let b = !read(B + 16);
+            let d = !read(D + 16);
+            write(B + 0x18, selector);
+            let columns = [a >> 9, a >> 10, a >> 15, b >> 8, b >> 9, d >> 9];
+            for (column, value) in columns.into_iter().enumerate() {
+                mask |= (value & 1) << crate::panel_protocol::SWITCH_ROUTES[row * 6 + column];
+            }
+        }
+        mask
+    }
+}

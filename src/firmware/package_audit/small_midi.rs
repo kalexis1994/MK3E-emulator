@@ -11,6 +11,14 @@ const DISPLAY_FINGERPRINT: &str =
 const DISPLAY_REPLAY_FINGERPRINT: &str =
     "f0f8daa59f3b42c6def86fb2063f8fab57b3cb01ce44e4fe4d7a06ed6ae9d09d";
 const PANEL_FINGERPRINT: &str = "377296e97730b85df3485577d46c923470b083600a545c85c8b2481b9a490391";
+// Only five Rust panic line numbers moved in the 0.0.10 offline rebuild.
+const PANEL_REPLAY_FINGERPRINT: &str =
+    "3df561b8d4e1abfbb29eda27b77cdc407d78e4283a58a1098c0d31c168fdcc1a";
+const SURFACE_FINGERPRINT: &str =
+    "426c5ad523893eadaaed234cce887fb430eba9ba4f0a2856c7daae465315bd2b";
+fn surface_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("surface")
+}
 fn panel_profile() -> bool {
     option_env!("RF_SMALL_MIDI") == Some("panel")
 }
@@ -23,16 +31,22 @@ pub(crate) struct DisplayPackage {
 impl DisplayPackage {
     pub(crate) fn save(self) -> Result<()> {
         ensure!(
-            panel_profile() || digest(&self.application) == DISPLAY_FINGERPRINT,
-            "Use the preserved 0.0.9 package for the display-only profile"
+            surface_profile()
+                || (panel_profile() && digest(&self.application) == PANEL_FINGERPRINT)
+                || digest(&self.application) == DISPLAY_FINGERPRINT,
+            "Use the preserved package for historical SMALL profiles"
         );
-        let output = Path::new(if panel_profile() {
+        let output = Path::new(if surface_profile() {
+            "out/small-surface-011"
+        } else if panel_profile() {
             "out/small-panel-010"
         } else {
             "out/small-midi-009"
         });
         std::fs::create_dir_all(output)?;
-        let path = output.join(if panel_profile() {
+        let path = output.join(if surface_profile() {
+            "RackForge-61-SURFACE-0.0.11.kle3"
+        } else if panel_profile() {
             "RackForge-61-PANEL-0.0.10.kle3"
         } else {
             "RackForge-61-SMALL-0.0.9.kle3"
@@ -47,11 +61,17 @@ impl DisplayPackage {
 }
 
 pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
-    let (version, name, fingerprint) = if panel_profile() {
+    let (version, name, fingerprint) = if surface_profile() {
+        (
+            "0.0.11",
+            "RackForge_61_SURFACE__fw0_0_11_1__2026_12_21.bin",
+            SURFACE_FINGERPRINT,
+        )
+    } else if panel_profile() {
         (
             "0.0.10",
             "RackForge_61_PANEL__fw0_0_10_1__2026_12_21.bin",
-            PANEL_FINGERPRINT,
+            PANEL_REPLAY_FINGERPRINT,
         )
     } else {
         (
@@ -62,7 +82,10 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
     };
     ensure!(
         cfg!(feature = "private-usb-test")
-            && matches!(option_env!("RF_SMALL_MIDI"), Some("1" | "panel"))
+            && matches!(
+                option_env!("RF_SMALL_MIDI"),
+                Some("1" | "panel" | "surface")
+            )
             && digest(NATIVE) == fingerprint
             && NATIVE.len().is_multiple_of(8),
         "Unexpected display build: {}",

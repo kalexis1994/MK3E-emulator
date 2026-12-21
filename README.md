@@ -6,6 +6,8 @@ The [Rust startup display](docs/rust-splash.md) ran inside the stock application
 
 The [SMALL panel API](docs/small-panel.md) extends this link with soft-key gestures, encoder events, RGB indicators and volatile settings. The host watches panel.txt for changes while linked.
 
+The [0.0.11 surface profile](docs/small-surface.md) adds 29 switch contacts, 36 lamp outputs, USB diagnostics and live lighting and button assignments in surface.txt.
+
 ## Replay Update offline
 
 Run `./build.ps1 run --locked -- entry-observations --output out/boot-evidence` with the original package to check [first-instruction and reset evidence](docs/entry-observations.md) in Unicorn.

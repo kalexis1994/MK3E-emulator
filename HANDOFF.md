@@ -1,6 +1,8 @@
 # MK3E-emulator · Engineering handoff
 
-**Start here.** The [SMALL panel](docs/small-panel.md) profile runs on the physical KeyLab Essential 61 mk3. The 0.0.10 transfer matched all 22,992 bytes. The USB host received the four soft key taps in order and 57 turn events in each direction. The owner confirmed the display changed and the four RGB colors matched. Build the host from tools/small-midi and keep panel.txt beside the executable. The archive and Desktop bundle are private local artifacts under out/small-panel-010 and out/desktop-small-010.
+**Start here.** The [0.0.11 surface profile](docs/small-surface.md) passed two ARM boot profiles, switch routing against the original descriptors, all 36 emulated DMA lamp positions and host tests. The private package in out/small-surface-011 contains a 25,152-byte application and a 64-byte header. The matching bundle under out/desktop-small-011 includes panel.txt and surface.txt. Physical validation of this profile is pending. Use the matching bridge and check lamp order and switch names before assigning live actions.
+
+The [SMALL panel](docs/small-panel.md) profile runs on the physical KeyLab Essential 61 mk3. The 0.0.10 transfer matched all 22,992 bytes. The USB host received the four soft key taps in order and 57 turn events in each direction. The owner confirmed the display changed and the four RGB colors matched. Build the host from tools/small-midi and keep panel.txt beside the executable. The archive and Desktop bundle are private local artifacts under out/small-panel-010 and out/desktop-small-010.
 
 The [real Desktop navigation check](tests/fixtures/small-desktop-navigation.json) used the running Desktop Components gallery. The keyboard acknowledged 133 frames on the second link. The four buttons and both dial directions reached Desktop without simulated events.
 

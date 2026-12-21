@@ -1,10 +1,11 @@
 //! Run the dedicated display guest through real Thumb reset, USB IRQs and SPI.
 use super::*;
 mod panel;
+mod surface;
 #[path = "../../../native-firmware/src/small_wire.rs"]
 mod wire;
 fn panel_profile() -> bool {
-    option_env!("RF_SMALL_MIDI") == Some("panel")
+    matches!(option_env!("RF_SMALL_MIDI"), Some("panel" | "surface"))
 }
 
 fn enumerate(cpu: &mut Cpu<'_>) -> Result<()> {
@@ -70,7 +71,9 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
     enumerate(cpu)?;
     assert_eq!(
         exchange(cpu, HELLO, false)?,
-        if panel_profile() {
+        if option_env!("RF_SMALL_MIDI") == Some("surface") {
+            b"RF\x01\x02\x0a\0\x80\x40\x01\x04\x01\x0f\x0b\x1d\x24\x01".as_slice()
+        } else if panel_profile() {
             b"RF\x01\x02\x06\0\x80\x40\x01\x04\x01\x0f"
         } else {
             b"RF\x01\x02\x06\0\x80\x40\x01\0\0\x0f"
@@ -128,8 +131,10 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
 #[ignore = "Dedicated isolated USB MIDI screen profile"]
 fn verify_small_midi_display() -> Result<()> {
     ensure!(
-        matches!(option_env!("RF_SMALL_MIDI"), Some("1" | "panel"))
-            && cfg!(feature = "private-usb-test"),
+        matches!(
+            option_env!("RF_SMALL_MIDI"),
+            Some("1" | "panel" | "surface")
+        ) && cfg!(feature = "private-usb-test"),
         "Wrong profile"
     );
     let reference = ApplicationImage::open(std::path::Path::new(crate::firmware::DEFAULT_PACKAGE))?;
@@ -149,6 +154,9 @@ fn verify_small_midi_display() -> Result<()> {
         verify_session(&mut cpu, &waiting)?;
         if panel_profile() {
             panel::verify_controls(&mut cpu, &waiting)?;
+        }
+        if option_env!("RF_SMALL_MIDI") == Some("surface") {
+            surface::verify_surface(&mut cpu)?;
         }
         waiting.save_preview(&output.join("waiting.png"))?;
         if output.join("preview.bin").is_file() {

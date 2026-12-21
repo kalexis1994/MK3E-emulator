@@ -53,7 +53,10 @@ pub fn service(planes: &[u16; 18]) {
     wave[0] = 5;
     wave[1..170].fill(0);
     wave[170..1034].fill(5);
+    #[cfg(full_panel)]
+    crate::panel_lights::encode(&mut wave[170..1034], planes);
     // Physical positions of soft keys 1..4 and pads 1..8, zero based.
+    #[cfg(not(full_panel))]
     for (lamp, slot) in [9, 8, 7, 6, 25, 24, 23, 22, 32, 33, 34, 35]
         .into_iter()
         .enumerate()

@@ -89,6 +89,7 @@ struct State {
     fault: Fault,
     receive: bool,
     buttons_low: [u32; 2],
+    matrix_columns: [u8; 5],
     phase: u32,
     error: Option<String>,
 }
@@ -121,6 +122,14 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
     let fault = cpu.get_data().fault;
     if kind == MemType::READ {
         match address {
+            0x5000_0c10 if option_env!("RF_SMALL_MIDI") == Some("surface") => {
+                ensure!(
+                    width == 4
+                        && cpu.reg_read(RegisterARM::IPSR)? == 15
+                        && word(cpu, 0x5000_0c0c)? & (3 << 18) == 1 << 18,
+                    "Invalid PD9 sample"
+                );
+            }
             0x5000_0c10 => {
                 ensure!(
                     width == 4 && cpu.reg_read(RegisterARM::IPSR)? == 15,
@@ -212,12 +221,42 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             ensure!(width == 4, "Invalid control register width");
         }
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
-            let idle_slots = if option_env!("RF_SMALL_MIDI") == Some("panel") {
+            let idle_slots = if matches!(option_env!("RF_SMALL_MIDI"), Some("panel" | "surface")) {
                 256
             } else {
                 0
             };
             led_bus::access(cpu, address, width, value, idle_slots)?;
+        }
+        SET | CLEAR
+            if option_env!("RF_SMALL_MIDI") == Some("surface")
+                && value.is_power_of_two()
+                && value & 0xf800 != 0 =>
+        {
+            let row = value.trailing_zeros() as usize - 11;
+            let cols = if address == CLEAR {
+                cpu.get_data().matrix_columns[row] as u32
+            } else {
+                0
+            };
+            if address == CLEAR {
+                ensure!(
+                    word(cpu, GPIO)? & 0xffc0_0000 == 0x5540_0000
+                        && word(cpu, GPIO + 4)? & 0xf800 == 0xf800,
+                    "Invalid switch row configuration"
+                );
+            }
+            let extra = if row == 3 && address == CLEAR {
+                cpu.get_data().buttons_low
+            } else {
+                [0; 2]
+            };
+            let a = (cols & 3) << 9 | (cols & 4) << 13 | extra[0];
+            let b = (cols & 24) << 5 | extra[1];
+            let d = (cols & 32) << 4;
+            for (port, bits) in [(0x5000_0010, !a), (GPIO + 16, !b), (0x5000_0c10, !d)] {
+                cpu.mem_write(port, &bits.to_le_bytes())?;
+            }
         }
         SET | CLEAR if value == 1 << 14 => {
             let low = cpu.get_data().buttons_low;

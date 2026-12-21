@@ -18,6 +18,7 @@ pub(super) fn session(
     let mut linked = false;
     let mut profile = mapping::Profile::new()?;
     let mut route = frame_route::FrameRoute::default();
+    let mut surface = surface::LiveSurface::default();
     let scripted = std::env::var("RF_SMALL_GALLERY").as_deref() == Ok("1");
     loop {
         let mut packet = vec![0; 6];
@@ -43,7 +44,14 @@ pub(super) fn session(
             linked = true;
         } else {
             if device.panel && !scripted {
+                let old = profile.active.settings;
                 profile.reload(device)?;
+                let new = profile.active.settings;
+                if (old.hold_ms, old.transitions, old.reverse)
+                    != (new.hold_ms, new.transitions, new.reverse)
+                {
+                    surface.reset_bindings();
+                }
             }
             let request = route.forward(&packet, &profile.active, device.sequence)?;
             reply = device.request(&request)?;
@@ -59,6 +67,9 @@ pub(super) fn session(
             }
             for event in &mut reply[10..] {
                 *event = profile.active.event(*event);
+            }
+            if device.surface && !scripted {
+                surface.sync(device, &mut reply)?;
             }
             if !scripted && reply.len() > 10 {
                 println!("Panel input {:?}", &reply[10..]);

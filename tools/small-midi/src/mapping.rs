@@ -17,7 +17,7 @@ impl Default for Mapping {
     }
 }
 
-fn rgb(token: &str) -> Result<Option<[u8; 3]>> {
+pub(super) fn rgb(token: &str) -> Result<Option<[u8; 3]>> {
     if token == "auto" {
         return Ok(None);
     }

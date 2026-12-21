@@ -11,8 +11,12 @@ mod frame_route;
 mod gallery;
 mod mapping;
 mod panel_check;
+#[path = "../../../native-firmware/src/panel_protocol.rs"]
+#[allow(dead_code)]
+mod panel_protocol;
 #[path = "../../../native-firmware/src/panel_settings.rs"]
 mod panel_settings;
+mod surface;
 use panel_settings::PanelSettings;
 #[path = "../../../custom-firmware/src/geometry.rs"]
 mod geometry;
@@ -34,6 +38,7 @@ struct Device {
     responses: mpsc::Receiver<Vec<u8>>,
     sequence: u32,
     panel: bool,
+    surface: bool,
 }
 impl Device {
     fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
@@ -74,7 +79,16 @@ impl Device {
             responses,
             sequence: 0,
             panel: false,
+            surface: false,
         })
+    }
+    fn exchange_raw(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
+        let mut data = [0; wire::MAX_SYSEX];
+        let n = wire::encode(packet, &mut data).context("Invalid SMALL packet")?;
+        self.output
+            .send(&data[..n])
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        Ok(self.responses.recv_timeout(Duration::from_millis(900))?)
     }
     fn request(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
         let config = PanelSettings::parse(packet);
@@ -88,16 +102,15 @@ impl Device {
                     && packet.len() == 6 + u16::from_le_bytes([packet[4], packet[5]]) as usize),
             "Invalid SMALL request"
         );
-        let mut data = [0; wire::MAX_SYSEX];
-        let n = wire::encode(packet, &mut data).context("Invalid display request")?;
-        self.output
-            .send(&data[..n])
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
-        let reply = self.responses.recv_timeout(Duration::from_millis(900))?;
+        let reply = self.exchange_raw(packet)?;
         if packet == HELLO {
-            self.panel = reply == PANEL_CAPS;
+            self.surface = reply == panel_protocol::CAPABILITIES;
+            self.panel = self.surface || reply == PANEL_CAPS;
             self.sequence = 0;
-            ensure!(reply == CAPS || self.panel, "Expected SMALL capabilities")
+            ensure!(reply == CAPS || self.panel, "Expected SMALL capabilities");
+            if self.surface {
+                return Ok(PANEL_CAPS.to_vec());
+            }
         } else if let Some(settings) = config {
             let mut expected = settings.packet();
             expected[3] = 7;
@@ -148,8 +161,9 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
+        Some("surface-check") => surface::check(&mut Device::open(input, output)?)?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
-        _ => bail!("Expected ports, demo, panel-check or bridge"),
+        _ => bail!("Expected ports, demo, panel-check, surface-check or bridge"),
     }
     Ok(())
 }

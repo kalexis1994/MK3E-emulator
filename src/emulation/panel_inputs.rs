@@ -54,6 +54,38 @@ const SCAN_ROWS: u32 = 0xF800;
 const FIRST_BUTTON: u8 = PanelButton::MidiChannel as u8;
 const BUTTON_COUNT: usize = (PanelButton::Encoder as u8 - FIRST_BUTTON + 1) as usize;
 
+#[cfg(test)]
+#[path = "../../native-firmware/src/panel_protocol.rs"]
+#[allow(dead_code)]
+mod protocol;
+
+#[test]
+fn verify_panel_routes() -> Result<()> {
+    let image = crate::firmware::ApplicationImage::open(std::path::Path::new(
+        crate::firmware::DEFAULT_PACKAGE,
+    ))?;
+    let mut cpu = super::board::initialize_board(&image)?;
+    let mut routes = [255; 30];
+    for (button, c) in PanelInputs::connect(&mut cpu)?.contacts.iter().enumerate() {
+        let row = c.row_mask.trailing_zeros() as usize - 11;
+        let column = [
+            (PORT_A_INPUT, 9),
+            (PORT_A_INPUT, 10),
+            (PORT_A_INPUT, 15),
+            (PORT_B_INPUT, 8),
+            (PORT_B_INPUT, 9),
+            (PORT_D_INPUT, 9),
+        ]
+        .iter()
+        .position(|&pins| pins == (c.input_port, c.column_mask.trailing_zeros()))
+        .unwrap();
+        assert_eq!(routes[row * 6 + column], 255);
+        routes[row * 6 + column] = button as u8;
+    }
+    assert_eq!(routes, protocol::SWITCH_ROUTES);
+    Ok(())
+}
+
 #[derive(Default, Copy, Clone)]
 struct SwitchContact {
     row_mask: u32,

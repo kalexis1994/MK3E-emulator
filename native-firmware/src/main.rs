@@ -194,3 +194,10 @@ pub extern "C" fn unexpected_interrupt() -> ! {
 fn panic(_: &PanicInfo) -> ! {
     unexpected_interrupt()
 }
+
+#[cfg(full_panel)]
+mod panel_lights;
+#[cfg(full_panel)]
+mod panel_protocol;
+#[cfg(full_panel)]
+mod switch_monitor;
