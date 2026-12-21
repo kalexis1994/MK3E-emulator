@@ -21,6 +21,55 @@ fn qualifier_stall_recovers_on_setup_without_latching_dfu_error() -> Result<()> 
 }
 
 #[test]
+fn file_model_requires_manifestation_and_keeps_the_measured_state() -> Result<()> {
+    use super::boot_paths::BootPath::*;
+    let device = KeyLabUpdate::start()?;
+    assert!(device.simulate_boot_path(StayInLoader).is_err());
+    let (mut device, _) = download(193412)?;
+    for (path, expected) in [
+        (StayInLoader, Some(Profile::Update)),
+        (ApplicationThenReturnToLoader, Some(Profile::Update)),
+        (ApplicationReachesNormalUsb, Some(Profile::Normal)),
+        (ApplicationStopsBeforeUsb, None),
+    ] {
+        assert_eq!(device.simulate_boot_path(path)?, expected);
+        assert_eq!(device.get_state()?, "07");
+    }
+    Ok(())
+}
+
+#[test]
+fn openlab_replays_distinct_archives_and_keeps_missing_images_unknown() -> Result<()> {
+    let report = replay_update(None)?;
+    let model = &report["openlab_hypothesis"];
+    let update = &model["update"];
+    assert_eq!(update["attempts"], 10);
+    assert_eq!(update["evaluated"], 8);
+    assert_eq!(update["agreed"], 8);
+    assert_eq!(update["distinct_archives"], 6);
+    assert_eq!(update["agreed_without_body_check"], 0);
+    assert_eq!(update["unresolved"], serde_json::json!(["0.0.1", "0.0.2"]));
+    assert_eq!(model["normal"]["agreed"], 12);
+    assert_eq!(model["normal"]["agreed_without_body_check"], 12);
+    assert_eq!(model["keylab_control_members"], 17);
+    assert_eq!(model["minilab_fixture_controls"], 2);
+    for run in model["runs"].as_array().unwrap() {
+        if run["missing_original"] == true {
+            assert!(run["agrees"].is_null() && run["failed_checks"].is_null());
+        } else if run["observed_profile"] == "update" {
+            assert_eq!(run["failed_checks"], serde_json::json!(["body_sum"]));
+            assert_eq!(run["early_return_also_fits"], true);
+        } else {
+            assert_eq!(run["failed_checks"], serde_json::json!([]));
+        }
+    }
+    assert!(model["loader_enforcement"].is_null());
+    assert!(report["bootloader_rejection"].is_null());
+    assert!(report["application_entry"].is_null());
+    Ok(())
+}
+
+#[test]
 fn every_portable_capture_replays_without_a_firmware_file() -> Result<()> {
     let report = replay_update(None)?;
     let summary = &report["summary"];

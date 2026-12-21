@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+Run `./build.ps1 run --locked -- replay-update --captures out --archives out --output out/openlab-study` to reproduce the [OpenLab hypothesis](docs/update-replay.md#openlab-validation-hypothesis). The application sum alone separates eight evaluable Update outcomes from twelve normal observations. The eight failures used six distinct archives. RF01 and RF02 still lack original bytes. A simulated early return also produces Update. No historical trace confirms that the loader rejected an image.
+
 Start with the [OpenLab comparison](docs/community-firmware.md). A published MiniLab 3 application checksum at 0x0A matches 15 official KeyLab members across five releases. All six archived experimental 61 members fail that check, including the logo trial. This is file evidence. Loader enforcement is unresolved. The [opt-in monitor](docs/validation-evidence.md#passive-outbound-comparison) now compares USB OUT data with a selected archive in memory. Only synthetic transfers have exercised this option.
 
 The [MCC counter replay](docs/validation-evidence.md#what-the-mcc-byte-counter-measures) aligns 3,365 progress samples with the three complete MCC and USB recordings. All three runs target PID 652 and reach 193,412 bytes. MCC reports "Entering App Mode" while the mode request is pending even when the keyboard returns to Update. The earlier captures cannot verify outbound content or identify the internal validation rule.

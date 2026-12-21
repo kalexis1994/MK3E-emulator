@@ -8,6 +8,8 @@ The most useful comparison is the package layout. The local MiniLab 3 1.2.0 and 
 
 ### Read-only file comparison
 
+The [Rust replay](update-replay.md#openlab-validation-hypothesis) now compares these observations with the archived boot outcomes and tests the effect of removing the application check from the simulated decision.
+
 The [offline audit](../tools/arturia_member_checks.py) tests the two non-cryptographic additive checks documented by OpenLab. The 64 header bytes sum to zero modulo 256. Separately, the application bytes plus the single byte at offset 0x0A sum to zero modulo 256. These arithmetic properties can be tested independently of any USB timings. The [portable report](../tests/fixtures/arturia-member-checks.json) pins the source archives and records the observations.
 
 | Local inputs | Header check | Application check |

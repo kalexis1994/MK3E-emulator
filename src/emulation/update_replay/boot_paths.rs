@@ -43,7 +43,7 @@ impl BootPath {
         }
     }
 
-    fn simulate(
+    pub(super) fn simulate(
         self,
         mut usb: UsbPeripheral,
         detached_us: u64,

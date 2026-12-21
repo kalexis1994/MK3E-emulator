@@ -70,11 +70,14 @@ enum Command {
     BootTimeline,
     /// Single-step archived diagnostic builds and check stock reset flag visibility.
     EntryObservations,
-    /// Replay the Update USB profile and DFU captures offline, without a firmware package.
+    /// Replay the Update USB profile and evaluate the OpenLab file checks offline.
     ReplayUpdate {
         /// Also verify all matching status-*/events.jsonl files under this directory.
         #[arg(long)]
         captures: Option<PathBuf>,
+        /// Recheck the KeyLab member facts against pinned local archives under this directory.
+        #[arg(long)]
+        archives: Option<PathBuf>,
     },
     /// Run the independent ARM display driver and simulated diagnostic request.
     NativeLcd,
@@ -122,8 +125,11 @@ fn read_scene(path: Option<&Path>) -> Result<String> {
 
 pub fn run() -> Result<()> {
     let args = Arguments::parse();
-    if let Some(Command::ReplayUpdate { captures }) = &args.command {
-        let report = keylab61_lab::emulation::replay_update(captures.as_deref())?;
+    if let Some(Command::ReplayUpdate { captures, archives }) = &args.command {
+        let report = keylab61_lab::emulation::replay_update_with_archives(
+            captures.as_deref(),
+            archives.as_deref(),
+        )?;
         output_files::write_json(&args.output, "update-replay.json", &report)?;
         println!("{}", report["summary"]);
         return Ok(());

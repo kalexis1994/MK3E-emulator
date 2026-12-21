@@ -8,6 +8,15 @@ from tools.logo_transfer_comparison import TRIAL_DIGEST
 
 
 class MemberCheckTests(unittest.TestCase):
+    def test_trial_digests_match_the_recorded_attempts(self):
+        trials = fixture("arturia-member-checks")["trials"]
+        for name in ("gpio-display-004", "usb-entry-005", "port-pulse-007", "entry-delay-008"):
+            original = fixture(name.rsplit("-", 1)[0] + "-trial")["package"]
+            self.assertEqual(trials[name]["archive_sha256"], original["sha256"])
+            self.assertEqual(trials[name]["archive_name"], original["package"])
+        self.assertEqual(trials["entry-signal-003"]["archive_sha256"],
+                         fixture("entry-signal-trial")["package_sha256"])
+
     def test_official_members_and_trials(self):
         data = fixture("arturia-member-checks")
         self.assertEqual(set(data["keylab"]), set(checks.RELEASES))

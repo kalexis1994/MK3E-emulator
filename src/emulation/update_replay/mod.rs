@@ -1,4 +1,4 @@
-//! Offline behavioral replay. No ROM, package, live device, or loader decision is involved.
+//! Offline USB replay and an independent file validation hypothesis. No device or loader ROM.
 mod arturia_update;
 mod boot_paths;
 mod profile_timing;
@@ -21,12 +21,15 @@ use transfer_model::{ModeRequest, PortTiming};
 macro_rules! fixture {
     ($name:literal) => {
         serde_json::from_str::<Value>(include_str!(concat!(
-            "../../../tests/fixtures/",
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/",
             $name,
             ".json"
         )))?
     };
 }
+
+mod openlab;
 
 fn verify_reads(logs: Option<&Recordings>) -> Result<(usize, usize)> {
     let idle = fixture!("dfu-early-status");
@@ -172,6 +175,13 @@ fn paired_transition(
 }
 
 pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
+    replay_update_with_archives(captures, None)
+}
+
+pub fn replay_update_with_archives(
+    captures: Option<&Path>,
+    archives: Option<&Path>,
+) -> Result<Value> {
     let logs = captures.map(Recordings::index).transpose()?;
     let logs = logs.as_ref();
     let profile = fixture!("physical-update-usb");
@@ -229,6 +239,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
         &transitions,
         logs.is_some(),
     )?;
+    let candidate = openlab::evaluate(&endings, &transitions, archives)?;
     let mut status_count = 0;
     for report in endings.iter().chain(&transitions) {
         status_count += report["pairs"].as_u64().context("Missing pair count")? * 2 + 1;
@@ -238,12 +249,14 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
     Ok(json!({
         "source": if logs.is_some() {"fixtures_and_status_logs"} else {"portable_fixtures"},
         "summary": {"downloads":downloads,"mode_requests":transitions.len(),
+            "openlab_update":candidate["update"], "openlab_normal":candidate["normal"],
             "modeled_download_statuses":status_count,"idle_reads":idle_count,"upload_probe_events":upload_count,
             "raw_events_compared": raw_events, "public_string_reads":descriptor_reads},
         "historical_endings":endings,"transitions":transitions,
         "boot_controls":controls,"detach_comparison":profile_comparison,
         "manual_enumeration":enumeration,
         "validation_evidence":validation,
+        "openlab_hypothesis":candidate,
         "timing_and_profiles":"observed_inputs","bootloader_binary_executed":false,
         "application_entry":null,"bootloader_rejection":null,"processor_reset":null
     }))

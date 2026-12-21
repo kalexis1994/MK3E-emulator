@@ -117,6 +117,17 @@ impl KeyLabUpdate {
         Ok(())
     }
 
+    /// Branch at manifestation without replacing the recorded profile or inventing elapsed time.
+    pub fn simulate_boot_path(&self, path: boot_paths::BootPath) -> Result<Option<Profile>> {
+        ensure!(
+            self.dfu.state() == State::Manifest,
+            "Download has not reached manifestation"
+        );
+        let mut detached = self.usb.clone();
+        detached.disconnect()?;
+        path.simulate(detached, 0, 0)
+    }
+
     // Completion is a host timestamp. The hub may report disconnect slightly earlier.
     pub fn replay_reconnection(
         mut self,

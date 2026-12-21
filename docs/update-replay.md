@@ -1,14 +1,37 @@
 # KeyLab Update replay
 
-Run from the emulator repository. Both modes write a JSON report and print a summary. Neither opens the installed package, accesses USB, writes firmware or executes a bootloader image.
+Run from the emulator repository. All modes write a JSON report and print a summary. They work offline without accessing USB, writing firmware or executing a bootloader image.
 
 ```powershell
 ./build.ps1 run --locked -- replay-update --output out/update-portable
 ./build.ps1 run --locked -- replay-update --captures out --output out/update-check
+./build.ps1 run --locked -- replay-update --captures out --archives out --output out/openlab-study
 ./build.ps1 test --locked --lib update_replay
 ```
 
 The portable command uses versioned evidence in [tests/fixtures](../tests/fixtures). The second command also indexes local `status-*/events.jsonl` files by SHA-256. All 18 referenced logs must match. Missing or changed files, different reply order or bytes, and inconsistent application-mode observations fail the run. Only use the report from a successful run. The report omits paths, serials, firmware contents and trace data.
+
+## OpenLab validation hypothesis
+
+The [OpenLab verifier](https://github.com/akumanara/openlab-minilab3/blob/main/tools/mnl3.py) is a host-side file checker. Its [protocol notes](https://github.com/akumanara/openlab-minilab3/blob/main/docs/update-protocol.md) leave the internal loader checks unresolved. The [Rust checker](../src/emulation/update_replay/openlab/member.rs) independently evaluates the two additive checks, vendor, declared length, format, inclusive address limit, reserved area, initial stack and Thumb reset address. It requires both vectors to be present, and widens address arithmetic to avoid overflow. Product selection is separate. Product 652 identifies the KeyLab 61 member. The model uses the member's own base and declared limit, without substituting MiniLab addresses or treating those fields as evidence of physical erase safety.
+
+Portable replay uses [recorded member facts](../tests/fixtures/arturia-member-checks.json). With `--archives out` the [archive reader](../src/emulation/update_replay/openlab/archives.rs) checks the SHA-256 of each local KeyLab package before parsing its members. It recomputes the facts and requires equality with the Python observations. The MiniLab controls always use the portable facts. Both paths produced identical per-attempt reports with the current local files.
+
+The [history mapping](../src/emulation/update_replay/openlab/history.rs) identifies each reference by trial label before comparing the predicted and measured result. For each available case the USB model processes the member length through manifestation. It then branches from a copy of the USB state without changing recorded times, state 7, or the observed profile. This is a hypothetical decision point. Neither its location nor the loader code has been observed.
+
+The question scored is whether the device returns to Update. A failed check selects the loader. Passing the checks permits handoff. Stock and logo use the normal application branch. The diagnostic branch makes no promise of a normal MIDI device. The baseline excludes an application returning to the loader. A second run omits the application checksum from the decision. A separate early-return branch tests whether the same USB outcome is possible after executing code.
+
+| Observations | Attempts | Full model agrees | Agreement without application sum |
+| --- | ---: | ---: | ---: |
+| RF03, RF04, RF05 twice, RF07, RF08 twice, logo | 8 | 8 | 0 |
+| RF01 and RF02 | 2 | Unknown | Unknown |
+| Official 1.2.1 controls and restorations | 12 | 12 | 12 |
+
+All eight evaluable returns to Update fail only the application sum. They represent six distinct archives. The twelve normal observations use one archive. The alternate early-return branch also yields Update for all eight failures. The result identifies a single file property consistent with every evaluable run. It cannot establish that the physical loader applies that rule or that rejection preceded the first instruction. None of these historical traces verified outbound contents.
+
+The 22 rows in `openlab_hypothesis.runs` include the 16 original transfer replays, four display trial summaries from the other PC and two RF03 port observations. RF03 has no captured DFU replies. Its modeled download uses the recorded file length. The 61,052 raw events apply only to the original 18 logs, including two read-only sessions. RF06 had no observed physical transfer.
+
+RF01 and RF02 retain their observations and null predictions. Trial reconstructions using Rust 1.97.1, 1.98.0, 1.98.1 and 1.99.0 did not match the [historical payload digests](../tests/fixtures/display-trials.json), even where the size matched. If the original files become available in `bank-display` and `bank-display-candidate` below the archive root, the reader requires the exact recorded package digest before evaluating them. A similarly named replacement cannot supply this evidence.
 
 ## What the model computes
 

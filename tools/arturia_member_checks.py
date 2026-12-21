@@ -20,11 +20,15 @@ TRIALS = ("entry-signal-003", "gpio-display-004", "usb-entry-005", "port-pulse-0
 
 def check_member(image, pid):
     """Test the two additive checks documented in OpenLab's update-protocol.md."""
-    require(len(image) > 64, "Missing application")
+    require(len(image) >= 72, "Missing application vectors")
     vendor, product, number, length = unpack_from("<HHHI", image)
     require((vendor, product, number, length) == (0x1C75, pid, 0, len(image)-64),
             "Member metadata differs from the manifest or size")
-    return dict(product=pid, application_bytes=length, application_base=hex(unpack_from("<I", image, 12)[0]),
+    base, limit = unpack_from("<II", image, 12)
+    stack, reset = unpack_from("<II", image, 64)
+    return dict(product=pid, application_bytes=length, application_base=hex(base),
+                vendor=vendor, declared_bytes=length, format_byte=image[11], last_address=limit,
+                reserved_zero=not any(image[20:63]), initial_stack=stack, reset_vector=reset,
                 header_sum_ok=sum(image[:64]) % 256 == 0,
                 body_sum_ok=(sum(image[64:]) + image[10]) % 256 == 0)
 
@@ -39,7 +43,7 @@ def inspect_archive(path, expected_products, digest=None):
         images = manifest["images"]
         require(sorted(int(row["productid"]) for row in images) == expected_products, "Wrong product set")
         members = [check_member(archive.read(row["file_name"]), int(row["productid"])) for row in images]
-    return dict(archive_sha256=actual, members=members)
+    return dict(archive_sha256=actual, archive_name=path.name, members=members)
 
 
 def replay():
