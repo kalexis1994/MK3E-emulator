@@ -201,3 +201,7 @@ mod panel_lights;
 mod panel_protocol;
 #[cfg(full_panel)]
 mod switch_monitor;
+#[cfg(performance)]
+mod performance;
+#[cfg(performance)]
+mod performance_protocol;

@@ -20,6 +20,8 @@ pub fn initialize() {
     crate::inputs::configure();
     #[cfg(full_panel)]
     crate::inputs::configure_matrix();
+    #[cfg(performance)]
+    crate::inputs::configure_keybed();
     led_bus::configure();
     lights::service();
     // SAFETY: reset has interrupts masked until initialization is complete.
@@ -33,6 +35,8 @@ pub fn scan(now: u32) {
     let Some(scanner) = (unsafe { &mut *(&raw mut SCANNER) }) else {
         return;
     };
+    #[cfg(performance)]
+    crate::performance::scan(now);
     let options = scanner.settings;
     let (buttons, steps) = scanner.inputs.scan_steps(options.transitions as i8);
     #[cfg(full_panel)]
@@ -79,6 +83,8 @@ impl PanelSession {
     pub fn disconnect(&mut self) {
         *self = Self::default();
         arm(self.settings, false);
+        #[cfg(performance)]
+        crate::performance::stop();
         #[cfg(not(full_panel))]
         lights::soft(self.colors);
         #[cfg(full_panel)]
@@ -130,6 +136,10 @@ impl PanelSession {
         #[cfg(full_panel)]
         if self.linked {
             use crate::panel_protocol::*;
+            #[cfg(performance)]
+            if packet[3] >= 14 {
+                return crate::performance::exchange(packet, reply);
+            }
             match packet[3] {
                 8 if packet == SNAPSHOT => {
                     return Some(with_scanner(|s| s.switches.snapshot(reply)));
@@ -168,6 +178,9 @@ impl PanelSession {
             self.linked = true;
             #[cfg(full_panel)]
             {
+                #[cfg(performance)]
+                let caps = crate::performance_protocol::CAPABILITIES;
+                #[cfg(not(performance))]
                 let caps = crate::panel_protocol::CAPABILITIES;
                 reply[..caps.len()].copy_from_slice(caps);
                 return Some(caps.len());

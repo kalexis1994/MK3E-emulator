@@ -14,7 +14,7 @@ pub(super) const DC: u32 = 1 << 4;
 
 #[derive(Default)]
 pub(super) struct Bus {
-    pins: u32,
+    pub(super) pins: u32,
     bytes: Vec<u8>,
     busy: bool,
     pub stalled: bool,

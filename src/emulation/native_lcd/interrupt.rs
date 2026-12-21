@@ -177,6 +177,9 @@ fn enter(cpu: &mut Cpu<'_>, slot: u32) -> Result<()> {
     ensure!(cpu.reg_read(IPSR)? == u64::from(slot), "IPSR setup failed");
     cpu.get_data_mut().exception = None;
     let run = cpu.emu_start(entry, 0, 0, 8192);
+    if let Some(e) = cpu.get_data_mut().error.take() {
+        bail!("{e}")
+    }
     let exception = cpu.get_data_mut().exception.take();
     let pc = cpu.reg_read(PC)?;
     ensure!(

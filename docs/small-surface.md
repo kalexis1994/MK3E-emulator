@@ -57,7 +57,7 @@ A triple is either three values from 0 to 63 or FF FF FF for automatic behavior.
 
 ## Offline verification
 
-Use `$env:RF_SMALL_MIDI='surface'` and `./build.ps1 test --locked --features private-usb-test --lib verify_small_midi_display -- --ignored` in a separate PowerShell process. RF_EXPORT_SMALL_MIDI=1 additionally exports the pinned private archive with create-new semantics after both ARM runs pass. Keep the original 0.0.9 and 0.0.10 artifacts. Historical rebuilds are restricted to replay.
+Use `$env:RF_SMALL_MIDI='surface'` and `./build.ps1 test --locked --features private-usb-test --lib verify_small_midi_display '--' --ignored` in a separate PowerShell process. Preserve the original 0.0.9 through 0.0.11 archives. Historical rebuilds are restricted to replay. The [0.0.12 performance profile](small-performance.md) adds the keyboard and pad diagnostics.
 
 The standard verify_panel_routes test compares all positions with descriptors initialized by the original 1.2.1 application. The two ARM replays exercise GPIO, USB IRQs, debounce, simultaneous presses, hold timing, FIFO loss, the LCD, PWM data reconstructed from DMA, lamp readback, malformed frames and disconnect behavior. Host tests cover profile validation, chords, effects and packet rejection.
 

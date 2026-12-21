@@ -83,7 +83,7 @@ const fn curve(c: usize) -> [u8; 101] {
     table
 }
 
-fn velocity(key: usize, elapsed: u32) -> u8 {
+pub(crate) fn velocity(key: usize, elapsed: u32) -> u8 {
     const WHITE: [u8; 101] = curve(1);
     const BLACK: [u8; 101] = curve(2);
     const IS_BLACK: [bool; 61] = {

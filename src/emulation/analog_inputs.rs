@@ -120,3 +120,36 @@ impl AnalogInputs {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[test]
+fn verify_pad_adc_routing() -> Result<()> {
+    use crate::firmware::{ApplicationImage, DEFAULT_PACKAGE};
+    let image = ApplicationImage::open(std::path::Path::new(DEFAULT_PACKAGE))?;
+    let mut cpu = super::board::initialize_board(&image)?;
+    assert_eq!(read_word(&cpu, 0x4001_2428)?, 0x7ff);
+    assert_eq!(read_word(&cpu, 0x5000_0000)? & 0xffff, 0xffff);
+    assert_eq!(read_word(&cpu, ANALOG_MATRIX + 16)?, 0x5000_0400);
+    assert_eq!(read_word(&cpu, ANALOG_MATRIX + 20)?, 1 << 10);
+    let writes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let observed = writes.clone();
+    cpu.add_mem_hook(
+        unicorn_engine::HookType::MEM_WRITE,
+        0x5000_0418,
+        0x5000_0428,
+        move |_, _, addr, _, value| {
+            observed.borrow_mut().push((addr, value));
+            true
+        },
+    )?;
+    for bank in [1, 0] {
+        cpu.mem_write(DMA_STATUS, &2u32.to_le_bytes())?;
+        invoke(&mut cpu, ADC_DMA_INTERRUPT, &[])?;
+        cpu.mem_write(DMA_STATUS, &0u32.to_le_bytes())?;
+        invoke(&mut cpu, HANDLE_TIMER_PERIOD, &[ADC_TIMER_HANDLE])?;
+        invoke(&mut cpu, SELECT_ADC_BANK, &[ADC_TIMER_HANDLE])?;
+        assert_eq!((read_word(&cpu, ANALOG_MATRIX + 24)? >> 8) & 1, bank);
+    }
+    assert_eq!(*writes.borrow(), [(0x5000_0418, 1024), (0x5000_0428, 1024)]);
+    Ok(())
+}

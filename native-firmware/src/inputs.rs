@@ -20,7 +20,7 @@ pub fn configure() {
     configure_panel();
 }
 
-fn configure_keybed() {
+pub(crate) fn configure_keybed() {
     modify(0x4002_1034, 0, 15);
     let _ = read(0x4002_1034);
     // The 61-key scanner uses PC0..3 and PC5 as address outputs.

@@ -19,7 +19,14 @@ fn mask(reply: &[u8], field: usize) -> u32 {
 pub(super) fn verify_surface(cpu: &mut Cpu<'_>) -> Result<()> {
     let reject = b"RF\x01\xff\0\0";
     assert_eq!(exchange(cpu, SNAPSHOT, false)?, reject);
-    assert_eq!(exchange(cpu, HELLO, false)?, CAPABILITIES);
+    assert_eq!(
+        exchange(cpu, HELLO, false)?,
+        if performance::selected() {
+            performance::protocol::CAPABILITIES
+        } else {
+            CAPABILITIES
+        }
+    );
     exchange(cpu, b"RF\x01\x06\x05\0\x96\0\x02\0\x3f", false)?;
     // Physical row/column order, independently compared with the stock descriptors.
     for (index, id) in SWITCH_ROUTES.into_iter().enumerate() {

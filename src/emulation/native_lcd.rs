@@ -70,6 +70,8 @@ struct State {
     #[cfg(test)]
     attachment: reset_comparison::Attachment,
     #[cfg(test)]
+    adc: small_midi::performance::Adc,
+    #[cfg(test)]
     pause_foreground: bool,
     polling_entry: bool,
     usb_timeout_expected: bool,
@@ -122,7 +124,11 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
     let fault = cpu.get_data().fault;
     if kind == MemType::READ {
         match address {
-            0x5000_0c10 if option_env!("RF_SMALL_MIDI") == Some("surface") => {
+            0x5000_0c10
+                if option_env!("RF_SMALL_MIDI") == Some("surface")
+                    || (option_env!("RF_SMALL_MIDI") == Some("performance")
+                        && cpu.get_data().contact_row.is_none()) =>
+            {
                 ensure!(
                     width == 4
                         && cpu.reg_read(RegisterARM::IPSR)? == 15
@@ -221,7 +227,10 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             ensure!(width == 4, "Invalid control register width");
         }
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
-            let idle_slots = if matches!(option_env!("RF_SMALL_MIDI"), Some("panel" | "surface")) {
+            let idle_slots = if matches!(
+                option_env!("RF_SMALL_MIDI"),
+                Some("panel" | "surface" | "performance")
+            ) {
                 256
             } else {
                 0
@@ -229,8 +238,10 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             led_bus::access(cpu, address, width, value, idle_slots)?;
         }
         SET | CLEAR
-            if option_env!("RF_SMALL_MIDI") == Some("surface")
-                && value.is_power_of_two()
+            if matches!(
+                option_env!("RF_SMALL_MIDI"),
+                Some("surface" | "performance")
+            ) && value.is_power_of_two()
                 && value & 0xf800 != 0 =>
         {
             let row = value.trailing_zeros() as usize - 11;

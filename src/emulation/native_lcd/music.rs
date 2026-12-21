@@ -8,7 +8,7 @@ use crate::emulation::{PanelLights, Rgb};
 const ISTR: u64 = 0x4000_5c44;
 const PMA: u64 = 0x4000_9800;
 
-fn contacts(cpu: &mut Cpu<'_>, key: u8, first: bool, second: bool) -> Result<()> {
+pub(super) fn contacts(cpu: &mut Cpu<'_>, key: u8, first: bool, second: bool) -> Result<()> {
     ensure!(key < 61, "Invalid key");
     let row = [4, 2, 0, 12, 10, 8, 6, 14][key as usize / 8];
     let bit = 1u16 << [8, 6, 5, 4, 3, 2, 1, 0][key as usize % 8];

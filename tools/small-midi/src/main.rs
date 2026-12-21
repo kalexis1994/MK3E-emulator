@@ -16,6 +16,9 @@ mod panel_check;
 mod panel_protocol;
 #[path = "../../../native-firmware/src/panel_settings.rs"]
 mod panel_settings;
+mod performance;
+#[path = "../../../native-firmware/src/performance_protocol.rs"]
+mod performance_protocol;
 mod surface;
 use panel_settings::PanelSettings;
 #[path = "../../../custom-firmware/src/geometry.rs"]
@@ -39,6 +42,7 @@ struct Device {
     sequence: u32,
     panel: bool,
     surface: bool,
+    performance: bool,
 }
 impl Device {
     fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
@@ -80,6 +84,7 @@ impl Device {
             sequence: 0,
             panel: false,
             surface: false,
+            performance: false,
         })
     }
     fn exchange_raw(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
@@ -104,7 +109,8 @@ impl Device {
         );
         let reply = self.exchange_raw(packet)?;
         if packet == HELLO {
-            self.surface = reply == panel_protocol::CAPABILITIES;
+            self.performance = reply == performance_protocol::CAPABILITIES;
+            self.surface = self.performance || reply == panel_protocol::CAPABILITIES;
             self.panel = self.surface || reply == PANEL_CAPS;
             self.sequence = 0;
             ensure!(reply == CAPS || self.panel, "Expected SMALL capabilities");
@@ -161,6 +167,10 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
+        Some("performance-check") => {
+            let thresholds = performance::settings(std::env::args().skip(2))?;
+            performance::check(&mut Device::open(input, output)?, thresholds)?
+        }
         Some("surface-check") => surface::check(
             &mut Device::open(input, output)?,
             surface::Diagnostic::Surface,
@@ -170,7 +180,9 @@ fn main() -> Result<()> {
             surface::Diagnostic::Switches,
         )?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
-        _ => bail!("Expected ports, demo, panel-check, surface-check, switch-check or bridge"),
+        _ => bail!(
+            "Expected ports, demo, panel-check, surface-check, switch-check, performance-check or bridge"
+        ),
     }
     Ok(())
 }
