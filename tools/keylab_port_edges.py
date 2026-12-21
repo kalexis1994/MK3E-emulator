@@ -1,0 +1,118 @@
+"""Windows USBHUB3 events for one KeyLab port. No USB handle or raw ETL."""
+import ctypes as c
+import json
+from pathlib import Path
+import re
+import runpy
+import struct
+import sys
+import uuid
+
+PROVIDER = uuid.UUID("ac52ad17-cc01-4f85-8df5-4dce4333c99b").bytes_le
+EVENTS = {6, 43, 60, 61, 100, 160, 162}
+NORMAL = bytes.fromhex("12 01 00 02 00 00 00 40 75 1c 8c 02 01 12 01 02 03 01")
+UPDATE = bytes.fromhex("12 01 00 02 00 00 00 40 75 1c 8c 02 00 02 01 02 03 01")
+LIMIT = 600
+
+
+def device_stage(data):
+    # Events 6/43 start with two handles and the port, then two UTF-16 strings.
+    # Skip them without decoding or storing names, paths or serial numbers.
+    offset = 20
+    for _ in range(2):
+        while offset + 2 <= len(data) and data[offset:offset+2] != b"\0\0":
+            offset += 2
+        offset += 2
+    descriptor = data[offset:offset+18]
+    if len(descriptor) != 18:
+        return "incomplete"
+    return {NORMAL: "normal", UPDATE: "update"}.get(descriptor, "other")
+
+
+class PortMonitor:
+    def __init__(self, port, write):
+        self.port = port
+        self.write = write
+        self.hub = None
+        self.bad = 0
+        self.samples = 0
+        self.ambiguous = False
+
+    def health(self):
+        return dict(event="health", bound=self.hub is not None and not self.ambiguous,
+                    samples=self.samples, short=self.bad)
+
+    def receive(self, event, version, ptr, length, stamp):
+        if event in (6, 43):
+            if length < 20 or c.c_uint32.from_address(ptr + 16).value != self.port:
+                return
+        self.event(event, version, c.string_at(ptr, min(length, 4096 if event in (6, 43) else 24)), stamp)
+
+    def event(self, event, version, data, stamp):
+        if self.ambiguous or event not in EVENTS:
+            return
+        if event in (6, 43):
+            if version > 2 or len(data) < 20:
+                return
+            hub, _, port = struct.unpack_from("<QQI", data)
+            if not hub or port != self.port:
+                return
+            stage = device_stage(data)
+            if event == 6 and stage == "normal":
+                if self.hub is not None and self.hub != hub:
+                    self.ambiguous = True
+                    self.bad += 1
+                    self.write(dict(event="error", reason="ambiguous_port"))
+                    return
+                self.hub = hub
+                self.write(dict(event="bound", stage=stage, time=stamp))
+            elif event == 43 and hub == self.hub:
+                self.write(dict(event="profile", stage=stage, time=stamp))
+            return
+
+        if self.hub is None or len(data) < 8 or struct.unpack_from("<Q", data)[0] != self.hub:
+            return
+        sizes = {100: 16, 60: 12, 61: 24, 160: 20, 162: 20}
+        if version != 0 or len(data) < sizes[event]:
+            self.bad += 1
+            return
+        port, = struct.unpack_from("<I", data, 16 if event == 61 else 8)
+        if port != self.port:
+            return
+        if event == 100:
+            status, change = struct.unpack_from("<HH", data, 12)
+            self.samples += 1
+            self.write(dict(event="port", time=stamp, connected=bool(status & 1),
+                            changed=bool(change & 1), reset=bool(status & 16),
+                            reset_changed=bool(change & 16), enabled=bool(status & 2)))
+        elif event == 60:
+            self.write(dict(event="enumerating", time=stamp))
+        elif event == 61:
+            self.write(dict(event="enumerated", time=stamp, success=not any(data[20:24])))
+        else:
+            self.write(dict(event="descriptor_error", time=stamp,
+                            descriptor="device" if event == 160 else "configuration"))
+
+
+def run(port, tag):
+    if sys.platform != "win32" or c.sizeof(c.c_void_p) != 8 or not sys.flags.isolated or not sys.flags.no_site:
+        raise RuntimeError("Use Windows x64 Python with -I -S")
+    capture = runpy.run_path(str(Path(__file__).with_name("windows_etw.py")))["capture"]
+    directory = Path(__file__).resolve().parents[1] / "out" / ("edges-" + tag)
+    directory.mkdir(exist_ok=False)
+    with (directory / "events.jsonl").open("x", encoding="ascii", buffering=1) as log:
+        def write(row):
+            log.write(json.dumps(row, separators=(",", ":")) + "\n")
+
+        write(dict(event="starting", time_unit="us", limit_seconds=LIMIT))
+        monitor = PortMonitor(port, write)
+        return capture(monitor=monitor, write=write, stop=directory / "stop", limit=LIMIT,
+                       session="Port-" + tag, provider=PROVIDER, keywords=0x8001,
+                       events=EVENTS, ids=EVENTS)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or not re.fullmatch("[0-9]{1,3}", sys.argv[1]) or not 1 <= int(sys.argv[1]) <= 255 \
+            or not re.fullmatch("[a-f0-9]{12}", sys.argv[2]):
+        raise SystemExit("Expected hub port and a fresh 12-digit hexadecimal session tag")
+    raise SystemExit(run(int(sys.argv[1]), sys.argv[2]))

@@ -22,6 +22,7 @@ mod panel_inputs;
 mod panel_lights;
 mod performance_timer;
 mod peripheral_registers;
+mod port_pulse;
 mod reset_sequence;
 mod scheduler;
 mod settings_flash;
@@ -50,6 +51,7 @@ pub use native_lcd::{
 pub use panel_events::{PanelAction, PanelEvent};
 pub use panel_inputs::PanelButton;
 pub use panel_lights::{PanelLights, Rgb};
+pub use port_pulse::check_port_pulse;
 pub use usb_descriptors::MidiPort;
 pub use usb_midi::{HostMessage, MidiCable};
 pub use user_program::UserProgram;

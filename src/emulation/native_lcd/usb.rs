@@ -1,5 +1,6 @@
 //! Host-side control and bulk tokens on the simulated USB controller.
 use super::*;
+mod port_marker;
 
 const USB: u64 = 0x4000_5c00;
 const ISTR: u64 = USB + 0x44;
@@ -127,6 +128,7 @@ pub(super) fn probe_attachment(reference: &[u8]) -> Result<Value> {
         startup_attached == PRIVATE_TEST,
         "Unexpected USB attachment at boot"
     );
+    let marker = port_marker::simulate(&mut cpu)?;
     ensure!(
         pullup(&mut cpu, true)? && word(&cpu, USB + 0x58)? == 0x8000,
         "D+ attach failed"
@@ -154,7 +156,7 @@ pub(super) fn probe_attachment(reference: &[u8]) -> Result<Value> {
         "D+ without USB clock"
     );
     Ok(
-        json!({"scope":"isolated ARM driver in Unicorn","pullup_cycle":true,
+        json!({"scope":"isolated ARM driver in Unicorn","pullup_cycle":true, "port_marker":marker,
         "clock_timeout_rejected":true,"enumerated_after_second_reset":true,
         "normal_startup_attaches":startup_attached,"physical_enumeration_verified":false}),
     )

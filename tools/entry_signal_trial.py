@@ -5,11 +5,13 @@ import json
 from pathlib import Path
 
 if __package__:
-    from .bank_display_trial import ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, prepare, require, verify
+    from .port_marker import matches
+    from .bank_display_trial import PORT_PULSE, ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, prepare, require, verify
     from .stock_history import RELEASES
     from . import usb_entry_marker as marker
 else:
-    from bank_display_trial import ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, prepare, require, verify
+    from port_marker import matches
+    from bank_display_trial import PORT_PULSE, ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, prepare, require, verify
     from stock_history import RELEASES
     import usb_entry_marker as marker
 
@@ -24,6 +26,7 @@ def preserve(path, data):
 EXPERIMENTS = {
     ENTRY_SIGNAL: ("entry-probe", "entry-signal.json", "two pad cycles then idle"),
     GPIO_DISPLAY: ("gpio-display-probe", "gpio-display.json", "fixed RF 04"),
+    PORT_PULSE: ("port-pulse-probe", "port-pulse.json", "RF07 five D+ pulses then detached"),
     USB_ENTRY: ("usb-entry-probe", "usb-entry.json", "RF05 live USB entry counter"),
 }
 
@@ -34,7 +37,14 @@ def stage(artifacts, official, build=ENTRY_SIGNAL):
     name, report_name, output = EXPERIMENTS[build]
     simulation = (destination.parent / report_name).read_bytes()
     report = json.loads(simulation)
-    if build == USB_ENTRY:
+    if build == PORT_PULSE:
+        require(report["version"] == build.version and report["source"] == "unicorn"
+                and report["timing"] == "modeled_systick_us"
+                and report["entry_before_mmio"] is True and report["ends_detached"] is True
+                and report["faults_checked"] == ["core_clock", "usb_clock", "timer_stall_on_first_pulse"]
+                and report["events"][0]["time"] == 602000 and matches(report["events"]),
+                "Unexpected RF 07 pulse simulation")
+    elif build == USB_ENTRY:
         require(report["version"] == build.version and report["reads_per_run"] == 3
                 and report["clock_timeout_keeps_detached"] is True
                 and report["device"] == list(marker.DEVICE)
@@ -63,7 +73,7 @@ def stage(artifacts, official, build=ENTRY_SIGNAL):
     archive = prepare(build)
     result = verify(archive, build)
     result.update(recovery_sha256=RELEASES["1.2.1"][1], requires_stock_restore=True,
-                  has_usb=build == USB_ENTRY, has_lcd=build == GPIO_DISPLAY, intended_output=output)
+                  has_usb=build in (USB_ENTRY, PORT_PULSE), has_lcd=build == GPIO_DISPLAY, intended_output=output)
     preserve(destination / "package.json", json.dumps(result, indent=2).encode())
     preserve(build.path, archive)
     return result
@@ -76,6 +86,7 @@ if __name__ == "__main__":
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--gpio-display", dest="build", action="store_const", const=GPIO_DISPLAY)
     selection.add_argument("--usb-entry", dest="build", action="store_const", const=USB_ENTRY)
+    selection.add_argument("--port-pulse", dest="build", action="store_const", const=PORT_PULSE)
     parser.set_defaults(build=ENTRY_SIGNAL)
     options = parser.parse_args()
     print(json.dumps(stage(options.artifacts, options.official, options.build), indent=2))

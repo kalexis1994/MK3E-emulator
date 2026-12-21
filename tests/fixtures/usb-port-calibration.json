@@ -1,0 +1,39 @@
+{
+  "verified_stages": [
+    "normal",
+    "normal",
+    "update",
+    "normal"
+  ],
+  "cycles": [
+    {
+      "detached_us": 30189241,
+      "connected_us": 35978146,
+      "enumeration_start_us": 100215,
+      "enumeration_end_us": 296494,
+      "profile_us": 316653,
+      "stage": "normal"
+    },
+    {
+      "detached_us": 62598990,
+      "connected_us": 65529072,
+      "enumeration_start_us": 100621,
+      "enumeration_end_us": 296528,
+      "profile_us": 328394,
+      "stage": "update"
+    },
+    {
+      "detached_us": 118374128,
+      "connected_us": 119848990,
+      "enumeration_start_us": 100290,
+      "enumeration_end_us": 295507,
+      "profile_us": 321680,
+      "stage": "normal"
+    }
+  ],
+  "application_entered": null,
+  "short_pulses_calibrated": false,
+  "physical_marker_verified": false,
+  "edges_sha256": "caa2eb8bd3f2c0b0e19670d9f348e2ddd8bc69dadebff17ffbb168fcd7cb0a55",
+  "hub_sha256": "209b630b1a7e150eaafebe2584001db535c5828ae2dfadbf1733a878d5f3a870"
+}

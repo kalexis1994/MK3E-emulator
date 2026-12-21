@@ -5,15 +5,23 @@
 
 .thumb_func
 reset:
+.ifdef RF07
+    movs r6, #7
+.else
     movs r6, #6
+.endif
 first_step:
     mrs r0, primask
     cpsid i
     ldr r7, =entry_record
     movs r5, #0
-    str r5, [r7, #28]  @ Invalidate any stale DONE before publishing RF06.
+    str r5, [r7, #28]  @ Invalidate any stale DONE before publishing the header.
     dmb
+.ifdef RF07
+    ldr r5, =0x37304652
+.else
     ldr r5, =0x36304652
+.endif
     str r5, [r7, #0]
 record_started:
     str r0, [r7, #4]
@@ -32,7 +40,17 @@ record_started:
     str r5, [r7, #28]
     dsb
 entry_committed:
+.ifdef RF07
+    ldr r3, =__stack_top
+    msr msp, r3
+    movs r3, #0
+    msr control, r3
+    isb
+    ldr r3, =emit_marker
+    bx r3
+.else
     b .
+.endif
 .thumb_func
 unexpected_interrupt:
     b .

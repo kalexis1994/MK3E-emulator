@@ -104,7 +104,7 @@ def hub_reader(row):
         k.CloseHandle(hub)
 
 
-def capture(row, stage, *, probe_language=False, include_address=False):
+def capture(row, stage, *, probe_language=False, include_address=False, public_labels=False):
     entry = stage == marker.STAGE
     private = entry or stage == "private-test"
     port = row["port"]
@@ -135,11 +135,13 @@ def capture(row, stage, *, probe_language=False, include_address=False):
 
     def string_descriptor(index, language):
         allowed = (1, 2, 3) if private else (0, 6)
+        if public_labels and not private:
+            allowed = (0, 1, 2, 6)
         if index not in allowed or (index != 0 and index == first[16]):
             raise ValueError("Unexpected string index")
         setup = struct.pack("<IBBHHH", port, 0x80, 6, 0x0300 | index, language, 255)
         data = query(GET_DESCRIPTOR, setup, 267)[12:]
-        if len(data) < 4 or data[1] != 3 or data[0] > len(data) or data[0] % 2:
+        if len(data) < 4 or data[1] != 3 or not 4 <= data[0] <= len(data) or data[0] % 2:
             raise ValueError("Malformed string descriptor")
         return data[2:data[0]]
 
@@ -170,7 +172,19 @@ def capture(row, stage, *, probe_language=False, include_address=False):
                 result["next_configuration_name"] = string_descriptor(3, 0x0409).decode("utf-16-le")
             if first != device():
                 raise ValueError("USB device changed while reading labels")
-        if (stage == "update" and len(full) == 27 and first[12:14] == b"\x00\x02"
+        if public_labels and not private:
+            name = "physical-update-usb.json" if stage == "update" else "physical-usb.json"
+            reference = json.loads((ROOT / "tests/fixtures" / name).read_bytes())
+            if any(reference[k] != result[k] for k in ("device", "configuration")):
+                raise ValueError("Unexpected device before public label reads")
+            languages = string_descriptor(0, 0)
+            result["languages"] = [lang for lang, in struct.iter_unpack("<H", languages)]
+            for key, index in (("manufacturer", first[14]), ("product", first[15]),
+                               ("interface_label", full[17])):
+                result[key] = string_descriptor(index, result["languages"][0]).decode("utf-16-le")
+            if first != device():
+                raise ValueError("USB device changed while reading public labels")
+        elif (stage == "update" and len(full) == 27 and first[12:14] == b"\x00\x02"
                 and full[9:18] == bytes([9, 4, 0, 0, 0, 254, 1, 2, 6]) and first[16] != 6):
             language = int.from_bytes(string_descriptor(0, 0)[:2], "little")
             result["interface_label"] = string_descriptor(6, language).decode("utf-16-le")

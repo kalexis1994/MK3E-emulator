@@ -1,0 +1,95 @@
+{
+  "readback": {
+    "stage": "update",
+    "driver": {
+      "api_version": "5.13",
+      "run_mode": 1,
+      "configuration_matches": true,
+      "labels_match": true,
+      "local_operation_fields": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "manufacturer": "Arturia",
+    "product": "Keylab Essential 3 DFU",
+    "languages": [
+      1033
+    ],
+    "interface_label": "MCU Flash"
+  },
+  "identical_reads": 2,
+  "trace_sha256": "59450fe2166d1ef0ddeb7616eb5058619ec8f47c255aeb6f134c42e8656ed537",
+  "events": [
+    {
+      "event": "starting",
+      "limit_seconds": 180,
+      "calibration_only": false
+    },
+    {
+      "event": "public_reads"
+    },
+    {
+      "event": "listening"
+    },
+    {
+      "event": "descriptor",
+      "value": 769,
+      "requested": 256,
+      "returned": 16,
+      "time_us": 1952,
+      "duration_us": 1952
+    },
+    {
+      "event": "descriptor",
+      "value": 770,
+      "requested": 256,
+      "returned": 46,
+      "time_us": 4956,
+      "duration_us": 2967
+    },
+    {
+      "event": "descriptor",
+      "value": 774,
+      "requested": 256,
+      "returned": 20,
+      "time_us": 7954,
+      "duration_us": 2966
+    },
+    {
+      "event": "descriptor",
+      "value": 769,
+      "requested": 256,
+      "returned": 16,
+      "time_us": 1642953,
+      "duration_us": 1145
+    },
+    {
+      "event": "descriptor",
+      "value": 770,
+      "requested": 256,
+      "returned": 46,
+      "time_us": 1645952,
+      "duration_us": 2963
+    },
+    {
+      "event": "descriptor",
+      "value": 774,
+      "requested": 256,
+      "returned": 20,
+      "time_us": 1648950,
+      "duration_us": 2966
+    },
+    {
+      "event": "labels_checked",
+      "count": 3
+    },
+    {
+      "event": "stopped",
+      "replies": 6,
+      "frames": 12
+    }
+  ]
+}

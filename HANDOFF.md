@@ -6,6 +6,12 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+See the [DFU read map](docs/dfu-read-map.md) for two verified read-only rounds without MCC and the first status timing across twelve captures. Application entry remains unknown.
+
+[RF 07](docs/port-pulse-trial.md) was tried once after the calibration. The owner saw an MCC error. USBHUB3 recorded a single 104.494 ms disconnect followed by MCU Flash. The expected five pulses were absent. Recovery with stock 1.2.1 produced a 125.228 ms disconnect and a verified normal profile. All observers stopped. Run `python tools/port_pulse_evidence.py` on the original PC or read the [portable result](tests/fixtures/port-pulse-trial.json). Do not repeat the installation. The decision to enter the application is still unknown.
+
+The preceding [USBHUB3 calibration](docs/usb-port-edges.md) observed three stock reconnects about 100 ms before enumeration started. The owner returned to normal operation. Both monitors stopped cleanly. A synthetic five-pulse marker matched in Unicorn only. Physical detection of short pulses and custom handoff remain unverified. The calibration used stock firmware throughout.
+
 [RF 06](docs/early-entry.md) is an offline first-instruction experiment. Run `./build.ps1 run --locked -- early-entry` to compare RF 03 through RF 06 with all system and peripheral pages absent. The new guest reaches its SRAM checkpoint in 24 instructions. Freshness requires an execution trace. There has been no sixth physical installation.
 
 The [follow-up](docs/boot-diagnostics.md) adds an offline `diagnose-boot` command and a separate read-only Windows hub monitor. The owner confirmed the Arturia logo and program on a normal power cycle. A second coordinated check verified normal → MCU Flash → normal on one physical port. Those baseline cycles involved no installation. UCX initially failed with StartTrace error 5. An owner-approved elevated session later succeeded. See the [capture calibration](docs/boot-diagnostics.md#second-pc-capture-calibration) before resuming. The hub monitor can identify the two modes but cannot read DFU transactions or prove loader handoff.

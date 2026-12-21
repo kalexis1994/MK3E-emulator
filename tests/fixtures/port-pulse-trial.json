@@ -1,0 +1,166 @@
+{
+  "package": {
+    "package": "RackForge-61-PULSE-0.0.7.kle3",
+    "sha256": "f3e2412e784c73c2bc2ea1b0b75a811b541358bf10047d193829d97017ac522f",
+    "version": "0.0.7",
+    "model": "KeyLab Essential 61 mk3",
+    "payload_sha256": "2d63590b5868268a820cbf80315ca64c43613bcd876f2299e0d4507830d3546c",
+    "bytes": 1460,
+    "application_bytes": 832,
+    "application_end_exclusive": "0x8007b40",
+    "experimental": true,
+    "field_0a_0b": "00 01, meaning unknown",
+    "reserved_region_protection": "unknown",
+    "erase_scope": "unknown",
+    "loader_acceptance": "unknown",
+    "official_image": false
+  },
+  "port": {
+    "verified_stages": [
+      "normal",
+      "update",
+      "update",
+      "normal"
+    ],
+    "cycles": [
+      {
+        "detached_us": 21789336,
+        "connected_us": 24949678,
+        "enumeration_start_us": 100341,
+        "enumeration_end_us": 295966,
+        "profile_us": 328263,
+        "stage": "update"
+      },
+      {
+        "detached_us": 76205079,
+        "connected_us": 76309573,
+        "enumeration_start_us": 100210,
+        "enumeration_end_us": 296968,
+        "profile_us": 322849,
+        "stage": "update"
+      },
+      {
+        "detached_us": 188815905,
+        "connected_us": 188941133,
+        "enumeration_start_us": 100473,
+        "enumeration_end_us": 297417,
+        "profile_us": 330799,
+        "stage": "normal"
+      }
+    ],
+    "application_entered": null,
+    "short_pulses_calibrated": false,
+    "physical_marker_verified": false,
+    "edges_sha256": "19dd00157c89f9cc3961fa93557651de9b3b05bd801a36097ef5a80464b23d4c",
+    "hub_sha256": "c1a2fa6854d4fd6c525de52e7403504959cfc7ce47ed3c3ed250f92f64fa324a"
+  },
+  "diagnostic": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 30,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 29,
+    "leading_busy_idle_pairs": 14,
+    "status_codes": {
+      "0": 29
+    },
+    "states": {
+      "4": 14,
+      "5": 14,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 28,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 14,
+      "000000000500": 14,
+      "000100000700": 1
+    },
+    "median_duration_us": 2979,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 1062224,
+      "duration_us": 46981,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 1187233,
+      "duration_us": 2981,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "5a46b8f6ff3f0edaa9a1d2bce9e2256387f9502208cc619d7b9828aa5044a864"
+  },
+  "recovery": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 6048,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 6047,
+    "leading_busy_idle_pairs": 3023,
+    "status_codes": {
+      "0": 6047
+    },
+    "states": {
+      "4": 3023,
+      "5": 3023,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 6046,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 3023,
+      "000000000500": 3023,
+      "000100000700": 1
+    },
+    "median_duration_us": 2975,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 3129328,
+      "duration_us": 2113966,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 30474269,
+      "duration_us": 2971,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "e8ae0cea8e9d6d671f05b659fec37688413ad7935693016401d3a2360f4af121"
+  },
+  "candidate_start_us": [],
+  "diagnostic_detached_us": 104494,
+  "recovery_detached_us": 125228,
+  "same_final_reply": true,
+  "clocks_synchronized": false,
+  "application_entered": null,
+  "flash_contents_verified": false
+}

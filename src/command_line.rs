@@ -78,6 +78,8 @@ enum Command {
     UsbEntry,
     /// Trace RF 06 from its first instruction with only flash and SRAM mapped.
     EarlyEntry,
+    /// Measure the RF 07 guest's five USB pull-up pulses using modeled SysTick.
+    PortPulse,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -163,6 +165,11 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::PortPulse => {
+            let report = keylab61_lab::emulation::check_port_pulse(&image)?;
+            output_files::write_json(&output, "port-pulse.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::EarlyEntry => {

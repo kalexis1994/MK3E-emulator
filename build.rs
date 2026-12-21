@@ -32,6 +32,9 @@ fn main() {
         ],
     );
     extract_flash_image(early);
+    let pulse = compile_arm_image("port-pulse-probe", "keylab_port_pulse", "elf");
+    export_symbols(&pulse, &["entry_committed", "entry_record", "pulse_stop"]);
+    extract_flash_image(pulse);
     export_symbols(
         &native,
         &[
@@ -67,7 +70,11 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let layout = if native
         || matches!(
             directory,
-            "entry-probe" | "gpio-display-probe" | "usb-entry-probe" | "early-entry-probe"
+            "entry-probe"
+                | "gpio-display-probe"
+                | "usb-entry-probe"
+                | "early-entry-probe"
+                | "port-pulse-probe"
         ) {
         "startup-probe"
     } else {

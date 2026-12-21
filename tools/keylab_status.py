@@ -4,7 +4,9 @@ Call only after checking the KeyLab update descriptors on the selected port.
 The capture source must be restricted to its current USB address with a
 36-byte snapshot limit. The live reader requires a verified update device
 and a matching public state response or language descriptor. The stdin
-reader requires a language descriptor. No IRP identifiers are persisted.
+reader requires a language descriptor. Public-read mode separately recognizes
+the three public label prefixes on an already verified Update port. It never
+uses these to calibrate DFU transactions. No IRP identifiers are persisted.
 """
 import argparse
 from hashlib import sha256
@@ -42,13 +44,16 @@ def read_exact(stream, count):
     return data
 
 
-def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None):
+def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None, public_reads=False):
     if not (1 <= bus <= 65535 and 1 <= device <= 127):
         raise ValueError("Invalid USB address")
     magic, major, minor, _, _, snap, link = GLOBAL.unpack(read_exact(stream, GLOBAL.size))
     if (magic, major, minor, snap, link) != (0xa1b2c3d4, 2, 4, SNAP, USBPCAP):
         raise ValueError("Expected a 36-byte USBPcap stream")
     active = {}
+    descriptors = {}
+    matched_labels = set()
+    labels = {0x301: "Arturia", 0x302: "Keylab Essential 3 DFU", 0x306: "MCU Flash"}
     calibrated = False
     initial = None
     while head := stream.read(PACKET.size):
@@ -76,11 +81,19 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
             initial = now
         if stage == 0 and info == 0:
             # OUT data follows the eight setup bytes and falls outside SNAP.
-            if token in active:
+            if token in active or token in descriptors:
                 raise ValueError("Ambiguous pending request")
             if size != SETUP.size or caplen != SNAP:
                 continue
             bm, req, value, index, length = SETUP.unpack_from(packet, hdr)
+            if public_reads and bm == 128 and req == 6 and (
+                (value in (0x100, 0x200) and index == 0)
+                or (value in (0x301, 0x302, 0x306) and index == 0x409)
+            ):
+                if len(descriptors) >= 32:
+                    raise ValueError("Too many pending descriptor requests")
+                descriptors[token] = (now, value, length)
+                continue
             if (bm, req, value, index) == (128, 6, 0x300, 0) and length >= 4:
                 expected = 4
             elif (bm, value, index) == (161, 0, 0) and (req, length) in ((3, 6), (5, 1)):
@@ -90,6 +103,19 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
             if len(active) >= 32:
                 raise ValueError("Too many unanswered status requests")
             active[token] = (now, req, expected)
+        elif stage == 3 and info == 1 and token in descriptors:
+            sent, value, requested = descriptors.pop(token)
+            if now < sent or status or size > requested or wirelen != hdr + size:
+                raise ValueError("Incomplete public descriptor request")
+            if value in labels and verified_update:
+                text = labels[value].encode("utf-16-le")
+                expected_prefix = bytes((len(text) + 2, 3)) + text[:6]
+                if size != len(text) + 2 or packet[hdr:] != expected_prefix:
+                    raise ValueError("Unexpected public label length or prefix")
+                matched_labels.add(value)
+            # Responses are truncated by the capture filter. Log only lengths.
+            yield dict(event="descriptor", value=value, requested=requested, returned=size,
+                       time_us=now-initial, duration_us=now-sent)
         elif stage == 3 and info == 1 and token in active:
             sent, req, expected = active.pop(token)
             if now < sent or status or size != expected or caplen != hdr + size or wirelen != caplen:
@@ -110,13 +136,17 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
                 yield {"event": event,
                        "time_us": now - initial, "duration_us": now - sent,
                        "reply_hex": payload.hex(), **decode_reply(event, payload)}
-    if active:
+    if active or descriptors:
         raise ValueError("Capture ended with a pending status request")
-    if not calibrated:
+    if public_reads:
+        if not verified_update or matched_labels != labels.keys():
+            raise ValueError("Missing verified public labels")
+        yield dict(event="labels_checked", count=len(matched_labels))
+    elif not calibrated:
         raise ValueError("No calibration response")
 
 
-def listen(bus, device, tag, calibration):
+def listen(bus, device, tag, calibration, public_reads=False):
     """Run a single bounded device-filtered session with the installed Windows tool."""
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Run with Windows python -I -S")
@@ -127,12 +157,14 @@ def listen(bus, device, tag, calibration):
         raise ValueError("Expected the verified local USBPcapCMD 1.5.4.0")
     folder = Path(__file__).resolve().parents[1] / "out" / ("status-" + tag)
     folder.mkdir(exist_ok=False)
-    limit = 60 if calibration else 600
+    limit = 60 if calibration else (180 if public_reads else 600)
     finished = threading.Event()
     with (folder / "events.jsonl").open("x", encoding="ascii", buffering=1) as log:
         def write(event):
             log.write(json.dumps(event, separators=(",", ":")) + "\n")
         write(dict(event="starting", limit_seconds=limit, calibration_only=calibration))
+        if public_reads:
+            write(dict(event="public_reads"))
         command = [str(exe), "-d", rf"\\.\USBPcap{bus}", "--devices", str(device),
                    "-s", str(SNAP), "-o", "-"]
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -152,13 +184,13 @@ def listen(bus, device, tag, calibration):
             try:
                 write(dict(event="listening"))
                 for event in replies(proc.stdout, bus, device, midi_probe=calibration,
-                                     verified_update=not calibration, metrics=metrics):
+                                     verified_update=not calibration, metrics=metrics, public_reads=public_reads):
                     if calibration and event["event"] != "calibrated":
                         raise ValueError("Unexpected status during calibration")
                     write(event)
                     if calibration:
                         break
-                    count += event["event"] != "calibrated"
+                    count += event["event"] not in ("calibrated", "labels_checked")
             except (OSError, ValueError) as exc:
                 write(dict(event="error", detail=str(exc)))
             finally:
@@ -172,12 +204,14 @@ if __name__ == "__main__":
     parser.add_argument("--bus", type=int, required=True)
     parser.add_argument("--device", type=int, required=True)
     parser.add_argument("--session", help="Local capture session tag, otherwise read stdin")
-    parser.add_argument("--calibrate", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--calibrate", action="store_true")
+    mode.add_argument("--public-reads", action="store_true")
     args = parser.parse_args()
     if args.session:
-        listen(args.bus, args.device, args.session, args.calibrate)
+        listen(args.bus, args.device, args.session, args.calibrate, args.public_reads)
         raise SystemExit(0)
-    if args.calibrate:
-        parser.error("--calibrate requires --session")
+    if args.calibrate or args.public_reads:
+        parser.error("Live capture requires --session")
     for event in replies(sys.stdin.buffer, args.bus, args.device):
         print(json.dumps(event), flush=True)

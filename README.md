@@ -4,6 +4,8 @@ A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The a
 
 ## Inspect the update container
 
+The [DFU read map](docs/dfu-read-map.md) separates live public reads from historical MCC status replies. Run `python tools/dfu_timing.py` to compare the captured waits offline.
+
 Run `./build.ps1 run --locked -- package-audit` to compare the installed 1.2.1 package with the virtual guest and verify an in-memory reconstruction of the original archive. The command writes a JSON report only. See the [update package study](docs/update-package.md) for the observed layout and remaining hardware gaps.
 
 ## Check the board profile and ARM reset
@@ -11,6 +13,10 @@ Run `./build.ps1 run --locked -- package-audit` to compare the installed 1.2.1 p
 Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interrupt, compare three application entry states, check 16 matrix selections and decode all 36 LED slots. The [board profile](docs/board-profile.md) explains what the original firmware reveals about USB clock selection and the missing loader. The build uses `llvm-tools-preview` from the pinned Rust toolchain. The report in `out/board-profile.json` also checks the original application's virtual program saves and page conversions under three candidate memory configurations. The command has no device access.
 
 ## Native LCD and diagnostic experiments
+
+Run `./build.ps1 run --locked -- port-pulse` to replay the [RF 07 guest](docs/port-pulse-trial.md) in Unicorn. The physical attempt returned to MCU Flash. The owner restored the official application.
+
+See [USB port observation](docs/usb-port-edges.md) for the Windows pre-enumeration calibration, archived timing limits and simulated connection pattern.
 
 Run `./build.ps1 run --locked -- early-entry` for [RF 06](docs/early-entry.md). It traces the first instruction, verifies a stackless SRAM record and checks earlier probes with all peripherals unmapped. Hardware entry is still unknown.
 
