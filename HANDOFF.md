@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [offline Update replay](docs/update-replay.md) models the USB port, DFU status sequence and Arturia mode transition separately. The local check compared 48,744 DFU events from 14 logs. Port timings and the reconnect profile remain recorded inputs. The replay never jumps to application code. Keep the Unicorn reset experiment separate until there is evidence of a physical handoff.
+
 The [DFU upload probe](docs/dfu-upload-probe.md) saw a USB STALL and then dfuERROR with errSTALLEDPKT on the first device-selected upload request. Zero bytes were received. No firmware was written. The monitor stopped and the same port matched normal mode after the operator power-cycled the keyboard. The reason for rejection and the protection state are unknown.
 
 The [61-key logo trial](docs/logo-trial.md) changed 99 display data bytes and only the corresponding ZIP CRC fields. The original instruction stream remained identical. The physical attempt ended in Update with an MCC error. The official recovery returned to normal. Both transfers completed the application-mode USB request. The paired observation leaves loader rejection and application entry unresolved. Do not reinstall the experimental archive.

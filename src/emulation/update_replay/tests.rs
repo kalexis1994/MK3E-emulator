@@ -1,0 +1,125 @@
+use super::{
+    arturia_update::KeyLabUpdate,
+    recordings::{Reply, compare},
+    replay_update,
+    stm32g0_usb::{Profile, UsbPeripheral},
+    transfer_model::{download, first_upload},
+    usb_dfu::{Dfu, State},
+};
+use anyhow::Result;
+
+#[test]
+fn every_portable_capture_replays_without_a_firmware_file() -> Result<()> {
+    let report = replay_update(None)?;
+    let summary = &report["summary"];
+    assert_eq!(summary["downloads"], 12);
+    assert_eq!(summary["modeled_download_statuses"], 48710);
+    assert_eq!(summary["mode_requests"], 3);
+    assert!(summary["raw_events_compared"].is_null());
+    let transitions = report["transitions"].as_array().unwrap();
+    for (transition, profile) in transitions.iter().zip(["normal", "update", "normal"]) {
+        assert_eq!(transition["pairs"], 3023);
+        assert_eq!(transition["terminal"], "000100000700");
+        assert_eq!(transition["timeline"]["observed_profile"], profile);
+    }
+    assert_eq!(transitions[0]["timeline"]["profile_us"], 964026);
+    for inference in [
+        "application_entry",
+        "processor_reset",
+        "bootloader_rejection",
+    ] {
+        assert!(report.get(inference).unwrap().is_null());
+    }
+    Ok(())
+}
+
+#[test]
+fn ep0_requires_enumeration_and_clears_stall_on_next_setup() -> Result<()> {
+    let mut usb = UsbPeripheral::default();
+    assert!(usb.begin_update_setup().is_err());
+    usb.connect()?;
+    assert!(usb.begin_update_setup().is_err());
+    usb.enumerate(Profile::Update)?;
+    usb.begin_update_setup()?;
+    usb.stall();
+    assert!(usb.control_in(&[2]).is_err());
+    usb.begin_update_setup()?;
+    assert_eq!(usb.control_in(&[2])?, "02");
+    assert!(usb.control_in(&[0; 65]).is_err());
+    usb.disconnect()?;
+    assert!(usb.control_in(&[2]).is_err());
+    usb.connect()?;
+    usb.enumerate(Profile::Normal)?;
+    assert!(usb.begin_update_setup().is_err());
+    Ok(())
+}
+
+#[test]
+fn upload_leaves_a_persistent_dfu_error_after_ep0_recovers() -> Result<()> {
+    let mut keyboard = KeyLabUpdate::start()?;
+    assert!(keyboard.first_upload()?);
+    assert_eq!(keyboard.get_state()?, "0a");
+    assert_eq!(keyboard.get_status()?, "0f0000000a00");
+    assert!(keyboard.block().is_err());
+    assert_eq!(KeyLabUpdate::start()?.get_state()?, "02");
+    Ok(())
+}
+
+#[test]
+fn download_requires_busy_and_idle_before_completion() -> Result<()> {
+    let mut dfu = Dfu::default();
+    assert!(dfu.finish_download().is_err());
+    dfu.queue_block()?;
+    assert_eq!(dfu.state(), State::DownloadSync);
+    assert!(dfu.queue_block().is_err());
+    assert_eq!(dfu.status()?, [0, 0, 0, 0, 4, 0]);
+    assert!(dfu.finish_download().is_err());
+    assert_eq!(dfu.status()?, [0, 0, 0, 0, 5, 0]);
+    dfu.finish_download()?;
+    assert_eq!(dfu.state(), State::ManifestSync);
+    assert_eq!(dfu.status()?, [0, 1, 0, 0, 7, 0]);
+    assert!(dfu.status().is_err());
+    Ok(())
+}
+
+#[test]
+fn partial_final_packet_adds_one_busy_idle_pair() -> Result<()> {
+    assert!(download(0).is_err());
+    assert_eq!(download(64)?.1.len(), 4);
+    assert_eq!(download(65)?.1.len(), 6);
+    assert_eq!(download(128)?.1.len(), 6);
+    Ok(())
+}
+
+#[test]
+fn mode_switch_requires_manifestation_and_cannot_repeat() -> Result<()> {
+    let mut keyboard = KeyLabUpdate::start()?;
+    assert!(keyboard.request_application_mode(20).is_err());
+    let (mut keyboard, _) = download(64)?;
+    keyboard.request_application_mode(20)?;
+    assert!(keyboard.request_application_mode(20).is_err());
+    assert!(
+        keyboard
+            .replay_reconnection(1, 0, 1, 1, Profile::Normal)
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn missing_reordered_or_changed_replies_fail_comparison() -> Result<()> {
+    let expected = first_upload()?;
+    assert!(compare(&expected, &expected[1..]).is_err());
+    let mut altered = first_upload()?;
+    altered.swap(1, 2);
+    assert!(compare(&expected, &altered).is_err());
+    let mut altered = first_upload()?;
+    altered[6] = Reply::Status("000000000200".into());
+    assert!(compare(&expected, &altered).is_err());
+    Ok(())
+}
+
+#[test]
+fn requested_local_logs_must_be_present() {
+    assert!(replay_update(Some(std::path::Path::new("tests/fixtures"))).is_err());
+}

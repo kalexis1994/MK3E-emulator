@@ -2,6 +2,10 @@
 
 A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
 
+## Replay Update offline
+
+Run `./build.ps1 run --locked -- replay-update` for the [USB and DFU model](docs/update-replay.md). This command needs neither an installed package nor a connected device. Add `--captures out` on the original capture PC to compare each modeled DFU reply with the recorded events.
+
 ## Read the idle Update state on Windows
 
 See the [standalone DFU reader](docs/dfu-idle-reader.md) for the two verified read-only commands. The reader requires the tested Arturia driver and a single KeyLab already in Update with MCC closed. Use the portable tests for offline work.

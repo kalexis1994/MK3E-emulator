@@ -68,6 +68,12 @@ enum Command {
     LcdTrace,
     /// Count stock reset-to-USB instructions and compare offline startup scenarios.
     BootTimeline,
+    /// Replay the Update USB profile and DFU captures offline, without a firmware package.
+    ReplayUpdate {
+        /// Also verify all matching status-*/events.jsonl files under this directory.
+        #[arg(long)]
+        captures: Option<PathBuf>,
+    },
     /// Run the independent ARM display driver and simulated diagnostic request.
     NativeLcd,
     /// Compare native ARM startup observations under controlled faults, offline.
@@ -114,6 +120,12 @@ fn read_scene(path: Option<&Path>) -> Result<String> {
 
 pub fn run() -> Result<()> {
     let args = Arguments::parse();
+    if let Some(Command::ReplayUpdate { captures }) = &args.command {
+        let report = keylab61_lab::emulation::replay_update(captures.as_deref())?;
+        output_files::write_json(&args.output, "update-replay.json", &report)?;
+        println!("{}", report["summary"]);
+        return Ok(());
+    }
     let image = ApplicationImage::open(&args.firmware)?;
     let output = args.output;
     match args.command.unwrap_or(Command::Gui {
@@ -122,6 +134,7 @@ pub fn run() -> Result<()> {
         scene: None,
         replay: None,
     }) {
+        Command::ReplayUpdate { .. } => unreachable!("Handled before opening firmware"),
         Command::Gui {
             custom,
             native,
