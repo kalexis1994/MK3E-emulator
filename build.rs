@@ -1,4 +1,4 @@
-//! Build the virtual terminal, reset fixture and independent LCD application.
+//! Build independent ARM experiments for the offline emulator.
 use std::{env, path::PathBuf, process::Command};
 #[path = "build_support/elf.rs"]
 mod elf;
@@ -10,7 +10,22 @@ fn main() {
     let probe = compile_arm_image("startup-probe", "keylab_startup_probe", "elf");
     extract_flash_image(probe);
     let native = compile_arm_image("native-firmware", "keylab_native", "elf");
-    export_symbols(&native);
+    let entry = compile_arm_image("entry-probe", "keylab_entry_probe", "elf");
+    export_symbols(&entry, &["marker_stop", "hold_frame", "hold_loop"]);
+    extract_flash_image(entry);
+    export_symbols(
+        &native,
+        &[
+            "park",
+            "diagnostic_setup",
+            "usb_pullup",
+            "DIAGNOSTIC_REPLY",
+            "CONFIG_REPLY",
+            "BANK_REPLY",
+            "LED_PLANES",
+            "wake",
+        ],
+    );
     extract_flash_image(native);
 }
 
@@ -30,7 +45,11 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             "cargo:warning=Shared 1209:0001 identity for in-house USB tests only. Not unique. Do not redistribute devices."
         );
     }
-    let layout = if native { "startup-probe" } else { directory };
+    let layout = if native || directory == "entry-probe" {
+        "startup-probe"
+    } else {
+        directory
+    };
     let status = Command::new(env::var_os("RUSTC").unwrap())
         .args([
             &format!("{directory}/src/main.rs"),
@@ -72,7 +91,7 @@ fn llvm_tool(name: &str) -> PathBuf {
         .join(name)
 }
 
-fn export_symbols(elf: &std::path::Path) {
+fn export_symbols(elf: &std::path::Path, names: &[&str]) {
     let output = Command::new(llvm_tool("llvm-nm"))
         .arg(elf)
         .output()
@@ -80,16 +99,7 @@ fn export_symbols(elf: &std::path::Path) {
     assert!(output.status.success(), "Cannot inspect native image");
     let table = String::from_utf8(output.stdout).unwrap();
     let mut symbols = String::new();
-    for name in [
-        "park",
-        "diagnostic_setup",
-        "usb_pullup",
-        "DIAGNOSTIC_REPLY",
-        "CONFIG_REPLY",
-        "BANK_REPLY",
-        "LED_PLANES",
-        "wake",
-    ] {
+    for &name in names {
         let line = table
             .lines()
             .find(|l| l.split_whitespace().last() == Some(name))

@@ -12,6 +12,8 @@ Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interru
 
 ## Native LCD and diagnostic experiments
 
+Run `./build.ps1 run --locked -- entry-signal` to compare the [independent pad signal](docs/entry-signal.md) with the stock LED encoder offline. The report separates the owner's stock MIDI observation from simulated reset execution. The [physical 0.0.3 trial](docs/entry-signal.md#physical-result) ended in update mode and required official restoration. Do not reinstall it.
+
 Run `./build.ps1 run --locked -- diagnose-boot --output out/diagnostics` for an offline comparison of 16 native boot paths. [Boot diagnostics](docs/boot-diagnostics.md) explains how to distinguish missing LCD activity from missing USB attachment, compare a local build with the two archived trial hashes and observe an owner-coordinated power cycle separately.
 
 Run `./build.ps1 run --locked -- lcd-trace` to trace the original SPI routine. Then run `./build.ps1 run --locked -- native-lcd` to boot the independent ARM image, compare the RF screen and exercise a simulated USB host on EP0, SMALL on EP1 and keyboard MIDI on EP2. Run `./build.ps1 run --locked -- rehearse-install` for the RAM-only page, boot and restoration checks. See [Native LCD and SMALL](docs/native-lcd.md) for the tests, diagnostics and hardware assumptions. For the local ARM and Windows import reports see the [Ghidra check](docs/update-package.md#ghidra-cross-check). For the five official archives and the simulated write protection checks, see [release history](docs/update-package.md#comparison-across-five-official-releases). This experiment runs in Unicorn only. It produces a PNG and JSON report under `out/`. There is no installable custom update.

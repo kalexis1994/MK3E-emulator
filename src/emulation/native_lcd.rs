@@ -1,6 +1,8 @@
 //! Trace the independent LCD from reset with no stock code hooks, SVC or mailbox.
 mod boot_diagnostics;
 pub use boot_diagnostics::diagnose_boot;
+mod entry_probe;
+pub use entry_probe::check_entry_signal;
 mod interrupt;
 mod led_bus;
 mod music;
@@ -203,7 +205,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             ensure!(width == 4, "Invalid control register width");
         }
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
-            led_bus::access(cpu, address, width, value)?;
+            led_bus::access(cpu, address, width, value, 0)?;
         }
         SET | CLEAR if value == 1 << 14 => {
             let low = cpu.get_data().buttons_low;

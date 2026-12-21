@@ -9,6 +9,7 @@ use super::{
 };
 use crate::firmware::{ApplicationImage, memory_layout::MUSICAL_COUNTER, routines::Routine};
 use anyhow::{Context, Result, ensure};
+pub(super) use hardware::encode_lights;
 use serde_json::{Value, json};
 
 const PORT_D_PULLS: u64 = 0x5000_0c0c;

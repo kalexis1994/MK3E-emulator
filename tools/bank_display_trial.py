@@ -43,13 +43,20 @@ CANDIDATE = Diagnostic(
     "3db92223936caf2df7c8ce092d9382f7b15deecda7f9ad72af4e65d43d7c1c11")
 
 
+ENTRY_SIGNAL = Diagnostic(
+    OUT.parent / "entry-signal-003" / "RackForge-61-PADS-0.0.3.kle3",
+    "0.0.3", "RackForge_61_pads__fw0_0_3_1__2026_12_20.bin",
+    "c58290ea13b32ea69feccc71d25ac9b1fc4b516b44e6d307d8cd14708a676867", 4300,
+    "0c9d03a6d8b8b1387311b7699de7bde4717947f699c351613c74d42bb1a12313")
+
+
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
 
 
 def verified_probe(build=ARCHIVE):
-    require(build in (ARCHIVE, CANDIDATE), "Unreviewed build")
+    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL), "Unreviewed build")
     data = (build.path.parent / "probe.bin").read_bytes()
     require(sha256(data).hexdigest() == build.digest and len(data) == build.length, "Different probe")
     vectors = struct.unpack_from("<48I", data)

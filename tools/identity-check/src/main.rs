@@ -1,4 +1,4 @@
-//! The only hardware probe. With no argument it only lists MIDI port names.
+//! Identity and passive capture probe. With no argument it only lists MIDI port names.
 //! No program, DAW, display, light or memory commands are sent.
 use midir::{Ignore, MidiInput, MidiOutput};
 use std::{error::Error, sync::mpsc, time::Duration};

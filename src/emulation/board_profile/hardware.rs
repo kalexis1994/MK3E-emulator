@@ -1,6 +1,6 @@
 //! Read-only build 746 experiments on independent Unicorn instances.
 use crate::{
-    emulation::{cortex_m::*, peripheral_registers, scheduler},
+    emulation::{Rgb, cortex_m::*, peripheral_registers, scheduler},
     firmware::{ApplicationImage, memory_layout::*, routines::*},
 };
 use anyhow::{Result, ensure};
@@ -97,6 +97,17 @@ fn matrix(cpu: &mut Processor) -> Result<Value> {
 }
 
 fn lights(cpu: &mut Processor) -> Result<Value> {
+    let colors = std::array::from_fn(|index| {
+        let id = index as u8;
+        Rgb(id + 1, 63 - id, id ^ 42)
+    });
+    encode_lights(cpu, &colors)
+}
+
+pub(in crate::emulation) fn encode_lights(
+    cpu: &mut Processor,
+    colors: &[Rgb; 36],
+) -> Result<Value> {
     let ctx = cpu.context_init()?;
     let mut order = [0u8; 36];
     for slot in 0..36 {
@@ -108,7 +119,8 @@ fn lights(cpu: &mut Processor) -> Result<Value> {
         );
         let id = (id >> 16) as u8;
         order[slot as usize] = id;
-        let rgb = [id + 1, 63 - id, id ^ 42];
+        let Rgb(red, green, blue) = colors[id as usize];
+        let rgb = [red, green, blue];
         cpu.mem_write(TEXT_SCRATCH as u64, &rgb)?;
         invoke(cpu, ROUTE_LIGHT_BY_ID, &[0, id.into(), TEXT_SCRATCH])?;
     }
@@ -139,7 +151,8 @@ fn lights(cpu: &mut Processor) -> Result<Value> {
         "LED prefix changed"
     );
     for (chunk, id) in pulses[170..].chunks_exact(24).zip(order) {
-        for (bits, component) in chunk.chunks_exact(8).zip([63 - id, id + 1, id ^ 42]) {
+        let Rgb(red, green, blue) = colors[id as usize];
+        for (bits, component) in chunk.chunks_exact(8).zip([green, red, blue]) {
             for (i, &pulse) in bits.iter().enumerate() {
                 ensure!(
                     pulse == if component & (128 >> i) != 0 { 39 } else { 19 },

@@ -1,0 +1,69 @@
+{
+  "reference_trace_sha256": "409239cb233a4c57f3745d60c95ea1858f89f3b719affc2dd6596db1f05acfdf",
+  "status": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 6048,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 6047,
+    "leading_busy_idle_pairs": 3023,
+    "status_codes": {
+      "0": 6047
+    },
+    "states": {
+      "4": 3023,
+      "5": 3023,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 6046,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 3023,
+      "000000000500": 3023,
+      "000100000700": 1
+    },
+    "median_duration_us": 2979,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 3129557,
+      "duration_us": 2113965,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 30335510,
+      "duration_us": 2987,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "884dadfbd29043baae297c5124d8302fa77904f8628ba555a5725776b34cb77f"
+  },
+  "comparison": {
+    "matching_stock_status_sequence": true,
+    "differences": [],
+    "median_duration_delta_us": 41,
+    "longest_duration_delta_us": -28
+  },
+  "hub_trace_sha256": "36dbd95901f612478cf27f0caa9a3be3be8f07bcaad27285fc9325a043ae12c4",
+  "verified_usb_modes": [
+    "normal",
+    "update",
+    "normal"
+  ],
+  "final_usb_mode": "normal",
+  "loader_handoff_verified": false,
+  "flash_contents_verified": false
+}

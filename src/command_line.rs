@@ -70,6 +70,8 @@ enum Command {
     NativeLcd,
     /// Compare native ARM startup observations under controlled faults, offline.
     DiagnoseBoot,
+    /// Check an isolated ARM pad signal against the stock LED encoder in Unicorn.
+    EntrySignal,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -155,6 +157,11 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::EntrySignal => {
+            let report = keylab61_lab::emulation::check_entry_signal(&image)?;
+            output_files::write_json(&output, "entry-signal.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::DiagnoseBoot => {

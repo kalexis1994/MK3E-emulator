@@ -1,0 +1,94 @@
+{
+  "trial": "0.0.3",
+  "package_sha256": "50ff73baad4644a58209d75b45763e3957039b6ed7a279a4a1e06cde9391c5cf",
+  "payload_sha256": "c58290ea13b32ea69feccc71d25ac9b1fc4b516b44e6d307d8cd14708a676867",
+  "recovery_sha256": "c57604bebb688f3c03d508ff5a24171fb142331edd64a1cdde815aad06dbfc93",
+  "trace_sha256": "b1ca46764f910a686ec6423e6c46767db51075875847cae8ef6211c117731e4d",
+  "events": [
+    {
+      "event": "transition",
+      "ms": 0.0,
+      "stage": "normal"
+    },
+    {
+      "event": "verified",
+      "ms": 0.0,
+      "stage": "normal",
+      "configuration_bytes": 215
+    },
+    {
+      "event": "transition",
+      "ms": 16375.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 19407.0,
+      "stage": "update"
+    },
+    {
+      "event": "verified",
+      "ms": 19438.0,
+      "stage": "update",
+      "configuration_bytes": 27
+    },
+    {
+      "event": "transition",
+      "ms": 34735.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 35110.0,
+      "stage": "update"
+    },
+    {
+      "event": "verified",
+      "ms": 35125.0,
+      "stage": "update",
+      "configuration_bytes": 27
+    },
+    {
+      "event": "transition",
+      "ms": 118766.0,
+      "stage": "unavailable",
+      "reason": "invalid_port_response"
+    },
+    {
+      "event": "transition",
+      "ms": 119188.0,
+      "stage": "normal"
+    },
+    {
+      "event": "verified",
+      "ms": 119188.0,
+      "stage": "normal",
+      "configuration_bytes": 215
+    },
+    {
+      "event": "stopped",
+      "ms": 144719.0,
+      "samples": 6590,
+      "unavailable_samples": 183,
+      "verification_errors": 0,
+      "max_gap_ms": 79.0
+    }
+  ],
+  "owner_observation": {
+    "mcc_error": "Failed to open the device",
+    "remained_in_update_mode": true,
+    "saw_pad_light": false,
+    "official_recovery_succeeded": true
+  },
+  "windows_ports_ok": [
+    "MIDI",
+    "DINTHRU",
+    "MCU/HUI",
+    "ALV"
+  ],
+  "dfu_replies_captured": false,
+  "application_entered": null,
+  "flash_contents_verified": false
+}

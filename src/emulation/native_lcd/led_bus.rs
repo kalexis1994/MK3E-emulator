@@ -9,7 +9,13 @@ pub(super) const ORDER: [usize; 36] = [
     28, 0, 1, 2, 3, 4, 5, 32, 33, 34, 35,
 ];
 
-pub(super) fn access(cpu: &mut Cpu<'_>, address: u64, width: usize, value: u32) -> Result<()> {
+pub(super) fn access(
+    cpu: &mut Cpu<'_>,
+    address: u64,
+    width: usize,
+    value: u32,
+    idle_slots: usize,
+) -> Result<()> {
     ensure!(width == 4, "Invalid DMA or timer access");
     if address == ISR + 4 {
         cpu.mem_write(ISR, &(word(cpu, ISR)? & !value).to_le_bytes())?;
@@ -38,18 +44,24 @@ pub(super) fn access(cpu: &mut Cpu<'_>, address: u64, width: usize, value: u32) 
     );
     ensure!(
         word(cpu, DMA)? == 0x591
-            && word(cpu, DMA + 4)? == 1034
+            && word(cpu, DMA + 4)? as usize == 1034 + idle_slots
             && word(cpu, DMA + 8)? as u64 == TIM + 0x34
             && word(cpu, 0x4002_080c)? == 32,
         "Bad DMA4 request"
     );
     let source = u64::from(word(cpu, DMA + 12)?);
     ensure!(
-        source >= SRAM.start + 4 && source + 2068 <= SRAM.end && source & 1 == 0,
+        source >= SRAM.start + 4
+            && source + 2068 + 2 * idle_slots as u64 <= SRAM.end
+            && source & 1 == 0,
         "Bad LED buffer"
     );
-    let bytes = cpu.mem_read_as_vec(source, 2068)?;
-    let decoded = decode(&bytes)?;
+    let bytes = cpu.mem_read_as_vec(source, 2068 + 2 * idle_slots)?;
+    ensure!(
+        bytes[2068..].iter().all(|&v| v == 0),
+        "LED idle tail is not low"
+    );
+    let decoded = decode(&bytes[..2068])?;
     if cpu.get_data().fault != Fault::LedDma {
         cpu.get_data_mut().led_colors = Some(decoded);
         cpu.get_data_mut().led_frames += 1;
