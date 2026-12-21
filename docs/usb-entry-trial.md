@@ -2,6 +2,25 @@
 
 The later [Windows history and reset comparison](usb-boot-history.md) checks removal records, OS descriptor caching and counter behavior across guest restarts.
 
+## Repeat with failed enumeration monitoring
+
+The operator installed the same RF05 archive once from manual Update. MCC showed an error and the keyboard remained in Update. The operator restored official 1.2.1. USBHUB3 confirmed normal enumeration and the independent hub observer verified the 215-byte normal configuration. All three observers stopped. The archived guest, experimental package and both official recovery copies passed local digest checks before the test. The traffic monitor excluded the firmware data.
+
+| Observation | RF05 repeat | Official recovery |
+| --- | ---: | ---: |
+| DFU busy / idle pairs | 89 | 3,023 |
+| Final GETSTATUS | 00 01 00 00 07 00 | 00 01 00 00 07 00 |
+| Completed application-mode request | 499.951 ms | 499.391 ms |
+| Port detached | 104.498 ms | 125.215 ms |
+| First returning profile | Update | Normal |
+| Control transactions after profile | 11 | 21 |
+
+Each transfer produced one successful USB enumeration. No intermediate profile or matched failed-enumeration identity appeared. The two USBHUB3 sessions reported zero lost events. The hub observer recorded 22,127 samples across both transfers, with a maximum sampling gap of 32 ms. The three expected Kernel-PnP removals matched, the shared lab ID had no removal and the RF05 revision cache key remained absent.
+
+Both sequences matched their [manual controls](boot-enumeration.md) in request categories, order, lengths and completion codes. The second request in each was a Device Qualifier STALL. This time the request was recorded directly. No RF05 live marker appeared. The difference of 20.717 ms between detached intervals cannot establish where execution stopped. A reset before a visible response and rejection before entry remain compatible. There is no reason to repeat this installation with the same observers.
+
+The [portable record](../tests/fixtures/usb-entry-repeat.json) preserves the comparison. Run `python -m unittest tools.test_usb_entry_repeat` for offline checks. On the capture PC, `python tools/usb_entry_repeat.py` verifies the private logs. The optional `--windows-history` reads the current cache and retained removal events. It never opens the keyboard.
+
 This trial asks whether the independent reset handler can answer the PC after the updater finishes. It has no LCD, pad, MIDI, storage or update service. A control endpoint is the only application output. Recovery depends on the original loader remaining available.
 
 ## Entry and recognition

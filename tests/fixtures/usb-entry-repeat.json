@@ -1,0 +1,115 @@
+{
+  "trial": {
+    "timing": {
+      "stage": "update",
+      "manifest_to_disconnect_us": 516854,
+      "detached_us": 104498,
+      "connect_to_profile_us": 317009,
+      "profile_to_language_us": 6640,
+      "application_entered": null
+    },
+    "controls": {
+      "mode_duration_us": 499951,
+      "control_count": 11,
+      "matches_manual_metadata": true,
+      "failed_controls": [
+        {
+          "request": "qualifier",
+          "requested": 10,
+          "returned": 0,
+          "usb_status": "0xc0000004"
+        }
+      ]
+    },
+    "pairs": 89,
+    "final_status": "000100000700",
+    "reply_counts": {
+      "000000000400": 89,
+      "000000000500": 89,
+      "000100000700": 1
+    },
+    "max_skew_us": 77,
+    "hashes": [
+      "fdf83c2a1b2ca4e66689d81ff9c8bd6607a6fd8d32c3fbb0592b672af5e10203",
+      "a30a70bcd42fa60d27812cf04abe8a1d1900da07011d9846f211569bf09142e4"
+    ]
+  },
+  "recovery": {
+    "timing": {
+      "stage": "normal",
+      "manifest_to_disconnect_us": 515701,
+      "detached_us": 125215,
+      "connect_to_profile_us": 319686,
+      "profile_to_language_us": 6404,
+      "application_entered": null
+    },
+    "controls": {
+      "mode_duration_us": 499391,
+      "control_count": 21,
+      "matches_manual_metadata": true,
+      "failed_controls": [
+        {
+          "request": "qualifier",
+          "requested": 10,
+          "returned": 0,
+          "usb_status": "0xc0000004"
+        }
+      ]
+    },
+    "pairs": 3023,
+    "final_status": "000100000700",
+    "reply_counts": {
+      "000000000400": 3023,
+      "000000000500": 3023,
+      "000100000700": 1
+    },
+    "max_skew_us": 21,
+    "hashes": [
+      "56f7bbc8cf8dd0d0cac074f1741008712d3da19dd31f368de3b32d80d645b4d7",
+      "99020d20e6db16deafdfd01a492cca589a9fd632e783a011b02f254c40d59a63"
+    ]
+  },
+  "hub_sha256": "1d84aa8e4b19ce8c3845d3a3d3fde1e46208d0aaf92e46ab658b751e9da81c3b",
+  "hub_samples": 22127,
+  "package_sha256": "9f495a86ae6be4c738848d57a2582941d93fd0cc9c7054f2b6f7cad0e2623516",
+  "verified_stages": [
+    "normal",
+    "update",
+    "update",
+    "normal"
+  ],
+  "max_gap_ms": 32.0,
+  "live_marker_observed": false,
+  "failed_identity_observed": false,
+  "application_entry": null,
+  "bootloader_rejection": null,
+  "processor_reset": null,
+  "windows": {
+    "removals": [
+      {
+        "previous": "normal",
+        "returning": "update",
+        "delta_us": -15662,
+        "device_count": 11
+      },
+      {
+        "previous": "update",
+        "returning": "update",
+        "delta_us": -22019,
+        "device_count": 1
+      },
+      {
+        "previous": "update",
+        "returning": "normal",
+        "delta_us": -19134,
+        "device_count": 1
+      }
+    ],
+    "shared_lab_removals": 0,
+    "osvc": {
+      "normal": "no_valid_response",
+      "update": "no_valid_response",
+      "rf05": "no_key"
+    }
+  }
+}

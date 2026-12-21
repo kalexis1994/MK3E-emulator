@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [RF05 repeat](docs/usb-entry-trial.md#repeat-with-failed-enumeration-monitoring) returned directly to Update in the observations. Official 1.2.1 restored normal mode. No RF05 marker or matched failed-enumeration identity appeared. Both post-transfer USB sequences matched their manual controls including the qualifier STALL. Entry and rejection remain unresolved. The monitors stopped.
+
 The [Windows history study](docs/usb-boot-history.md) aligned 21 Kernel-PnP removals across nine observation windows. The PC had a revision-specific OS descriptor cache entry for each official profile and none for RF05. The simulated guest preserved its live counter across a USB reset and restarted it on fresh entry. Physical entry is unresolved. The new event 197 failure filter has synthetic coverage only.
 
 The [manual enumeration comparison](docs/boot-enumeration.md) identified a Device Qualifier STALL in both Update and normal boots with MCC closed. Five older post-DFU windows match the failure position and language sequence. Their second request type remains unknown. This failure position cannot distinguish application entry from rejection.
