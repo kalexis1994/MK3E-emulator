@@ -1,4 +1,6 @@
 //! Trace the independent LCD from reset with no stock code hooks, SVC or mailbox.
+mod boot_diagnostics;
+pub use boot_diagnostics::diagnose_boot;
 mod interrupt;
 mod led_bus;
 mod music;

@@ -4,6 +4,12 @@
 
 Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. The sibling RackForge checkout is at `62d40c35`. The Cargo package and build cache still use `keylab61-lab`.
 
+## Boot diagnostics on the second PC
+
+The [follow-up](docs/boot-diagnostics.md) adds an offline `diagnose-boot` command and a separate read-only Windows hub monitor. The owner confirmed the Arturia logo and program on a normal power cycle. A second coordinated check verified normal → MCU Flash → normal on one physical port. No update was installed. USBPcap is absent here and UCX could not start with the current privileges. The hub monitor can identify the two modes but cannot read DFU transactions or prove loader handoff.
+
+The display rebuild is 12,116 bytes. Its digest differs from both preserved trial digests, so do not treat it as a replay of 0.0.2. The owner has no additional recordings. In the display model, an isolated USB clock timeout still leaves RF / FLASH on screen. Both clock timeouts can leave the guest at idle without either observable. The two previous physical failures remain unexplained.
+
 ## Resume on a different PC
 
 Use branch `codex/small-keylab-integration` in the sibling RackForge checkout. On a clean Windows checkout run `python -m unittest -q tools.test_keylab_status tools.test_keylab_ucx` first. This ran 14 checks and skipped one private replay. The [curated four-session evidence](tests/fixtures/display-trials.json) travels with the checkout. For Rust, follow the baseline below. The development PC passed the locked suite, the private USB library and board tests and both ignored display checks. Its local LLVM wrapper is machine-specific. The tracked Windows build script uses the MSVC setup described below.

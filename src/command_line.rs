@@ -68,6 +68,8 @@ enum Command {
     LcdTrace,
     /// Run the independent ARM display driver and simulated diagnostic request.
     NativeLcd,
+    /// Compare native ARM startup observations under controlled faults, offline.
+    DiagnoseBoot,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -153,6 +155,14 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::DiagnoseBoot => {
+            let (report, screens) = keylab61_lab::emulation::diagnose_boot(&image)?;
+            output_files::write_json(&output, "boot-diagnostics.json", &report)?;
+            for (name, frame) in screens {
+                frame.save_preview(&output.join(name))?;
+            }
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::NativeLcd => {

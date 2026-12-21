@@ -41,7 +41,9 @@ pub use gesture::Gesture;
 pub use instrument::{Instrument, SCAN_INTERVAL_MS};
 pub use lcd_trace::trace_display;
 pub use midi_output::SerialTransfer;
-pub use native_lcd::{NativeTerminal, local_bank_previews, native_display, rehearse_install};
+pub use native_lcd::{
+    NativeTerminal, diagnose_boot, local_bank_previews, native_display, rehearse_install,
+};
 pub use panel_events::{PanelAction, PanelEvent};
 pub use panel_inputs::PanelButton;
 pub use panel_lights::{PanelLights, Rgb};

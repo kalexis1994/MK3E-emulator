@@ -1,5 +1,6 @@
 """Read selected USB descriptors via the Windows hub. No firmware transfers."""
 import argparse
+from contextlib import contextmanager
 import ctypes as ct
 from ctypes import wintypes as wt
 import hashlib
@@ -69,8 +70,8 @@ def hub_path(parent):
     return names.value
 
 
-def capture(row, stage, *, probe_language=False, include_address=False):
-    private = stage == "private-test"
+@contextmanager
+def hub_reader(row):
     k = ct.WinDLL("kernel32", use_last_error=True)
     k.CreateFileW.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, ct.c_void_p,
                               wt.DWORD, wt.DWORD, wt.HANDLE]
@@ -82,7 +83,6 @@ def capture(row, stage, *, probe_language=False, include_address=False):
     hub = k.CreateFileW(hub_path(row["parent"]), 0, 3, None, 3, 0, None)
     if hub == wt.HANDLE(-1).value:
         raise ct.WinError(ct.get_last_error())
-    port = row["port"]
 
     def query(code, request, capacity):
         if code not in (GET_CONNECTION, GET_DESCRIPTOR):
@@ -93,6 +93,15 @@ def capture(row, stage, *, probe_language=False, include_address=False):
             raise ct.WinError(ct.get_last_error())
         return buf.raw[:returned.value]
 
+    try:
+        yield query
+    finally:
+        k.CloseHandle(hub)
+
+
+def capture(row, stage, *, probe_language=False, include_address=False):
+    private = stage == "private-test"
+    port = row["port"]
     address = None
 
     def device():
@@ -128,7 +137,7 @@ def capture(row, stage, *, probe_language=False, include_address=False):
             raise ValueError("Malformed string descriptor")
         return data[2:data[0]]
 
-    try:
+    with hub_reader(row) as query:
         first = device()
         header = config(9)
         total = int.from_bytes(header[2:4], "little")
@@ -159,8 +168,6 @@ def capture(row, stage, *, probe_language=False, include_address=False):
             if first != device():
                 raise ValueError("USB device changed while reading label")
         return result
-    finally:
-        k.CloseHandle(hub)
 
 
 def validate(stage, result):
