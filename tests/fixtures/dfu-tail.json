@@ -1,0 +1,116 @@
+{
+  "calibration": {
+    "clock": "system-relative-us",
+    "max_skew_us": 11,
+    "errors": [],
+    "edges_sha256": "a3de0f5cdf1532718bfc82826938f37c99fc95bf68ff7ee697b0193244ad7128",
+    "status_sha256": "c1f524ae0ab5a831b63d03b77037ceb222487a96cc83b377a9acd8c9a8cfffb2",
+    "boots": [
+      {
+        "stage": "update",
+        "connect_to_profile_us": 317097,
+        "language_after_profile_us": [
+          6493
+        ]
+      },
+      {
+        "stage": "normal",
+        "connect_to_profile_us": 324503,
+        "language_after_profile_us": [
+          6828,
+          32826,
+          35827
+        ]
+      }
+    ]
+  },
+  "transfers": [
+    {
+      "label": "stock-2",
+      "verified_mode": "normal",
+      "after_manifest_us": [
+        967999,
+        993999,
+        996998
+      ],
+      "trace_sha256": "884dadfbd29043baae297c5124d8302fa77904f8628ba555a5725776b34cb77f"
+    },
+    {
+      "label": "0.0.4",
+      "verified_mode": "update",
+      "after_manifest_us": [
+        951023
+      ],
+      "trace_sha256": "e0f5b581a7d49d46bbb784a0b47e743bac12e62ea1fe5c6c00f2e308eef59315"
+    },
+    {
+      "label": "0.0.4-recovery",
+      "verified_mode": "normal",
+      "after_manifest_us": [
+        968006,
+        994003,
+        997000
+      ],
+      "trace_sha256": "4398eec091b892566635c31254a16e4d5e1621f32c22bd9a3659722b0d99d902"
+    },
+    {
+      "label": "0.0.5",
+      "verified_mode": "update",
+      "after_manifest_us": [
+        958046
+      ],
+      "trace_sha256": "9597d80869aa9039f78ba2885d3ca1cc4f4ccfc13e9aa71fd3ee19c691156396"
+    },
+    {
+      "label": "0.0.5-recovery",
+      "verified_mode": "normal",
+      "after_manifest_us": [
+        971017,
+        997001,
+        1000006
+      ],
+      "trace_sha256": "f358735202c045486b43a8a6800d499bdbc31f1326632af2bb2eac029b26e499"
+    },
+    {
+      "label": "0.0.7",
+      "verified_mode": "update",
+      "after_manifest_us": [
+        950991
+      ],
+      "trace_sha256": "5a46b8f6ff3f0edaa9a1d2bce9e2256387f9502208cc619d7b9828aa5044a864"
+    },
+    {
+      "label": "0.0.7-recovery",
+      "verified_mode": "normal",
+      "after_manifest_us": [
+        979007,
+        1005011,
+        1008004
+      ],
+      "trace_sha256": "e8ae0cea8e9d6d671f05b659fec37688413ad7935693016401d3a2360f4af121"
+    }
+  ],
+  "analysis": {
+    "max_language_gap_difference_us": 14,
+    "rf07": [
+      {
+        "label": "0.0.7",
+        "manifest_to_language_us": 950991,
+        "disconnect_to_profile_us": 427343,
+        "remaining_us": 523648,
+        "assumed_profile_to_language_us": 6493,
+        "estimated_manifest_to_disconnect_us": 517155
+      },
+      {
+        "label": "0.0.7-recovery",
+        "manifest_to_language_us": 979007,
+        "disconnect_to_profile_us": 456027,
+        "remaining_us": 522980,
+        "assumed_profile_to_language_us": 6828,
+        "estimated_manifest_to_disconnect_us": 516152
+      }
+    ],
+    "historical_clocks_synchronized": false,
+    "application_entered": null
+  }
+}

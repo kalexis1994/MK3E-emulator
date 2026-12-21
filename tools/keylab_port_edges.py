@@ -30,7 +30,10 @@ def device_stage(data):
 
 
 class PortMonitor:
-    def __init__(self, port, write):
+    def __init__(self, port, write, baseline="normal"):
+        if baseline not in ("normal", "update"):
+            raise ValueError("Unknown initial mode")
+        self.baseline = baseline
         self.port = port
         self.write = write
         self.hub = None
@@ -58,7 +61,7 @@ class PortMonitor:
             if not hub or port != self.port:
                 return
             stage = device_stage(data)
-            if event == 6 and stage == "normal":
+            if event == 6 and stage == self.baseline:
                 if self.hub is not None and self.hub != hub:
                     self.ambiguous = True
                     self.bad += 1
@@ -94,7 +97,7 @@ class PortMonitor:
                             descriptor="device" if event == 160 else "configuration"))
 
 
-def run(port, tag):
+def run(port, tag, *, origin_us=None, baseline="normal"):
     if sys.platform != "win32" or c.sizeof(c.c_void_p) != 8 or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Use Windows x64 Python with -I -S")
     capture = runpy.run_path(str(Path(__file__).with_name("windows_etw.py")))["capture"]
@@ -105,10 +108,10 @@ def run(port, tag):
             log.write(json.dumps(row, separators=(",", ":")) + "\n")
 
         write(dict(event="starting", time_unit="us", limit_seconds=LIMIT))
-        monitor = PortMonitor(port, write)
+        monitor = PortMonitor(port, write, baseline)
         return capture(monitor=monitor, write=write, stop=directory / "stop", limit=LIMIT,
                        session="Port-" + tag, provider=PROVIDER, keywords=0x8001,
-                       events=EVENTS, ids=EVENTS)
+                       events=EVENTS, ids=EVENTS, origin_us=origin_us)
 
 
 if __name__ == "__main__":

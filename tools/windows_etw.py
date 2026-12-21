@@ -21,7 +21,7 @@ def enable_filtered(api, handle, guid, keywords, ids):
                               c.c_uint64(0), 0, params)
 
 
-def capture(*, monitor, write, stop, limit, session, provider, keywords, events, ids):
+def capture(*, monitor, write, stop, limit, session, provider, keywords, events, ids, origin_us=None):
     api = c.WinDLL("advapi32", use_last_error=True)
     handle = c.c_uint64()
     props = (c.c_uint32 * 512)()
@@ -34,7 +34,8 @@ def capture(*, monitor, write, stop, limit, session, provider, keywords, events,
     logger = c.create_unicode_buffer(name)
     c.c_void_p.from_buffer(logfile, 8).value = c.addressof(logger)
     c.c_uint32.from_buffer(logfile, 28).value = 0x10000100
-    first = [None]
+    # ClientContext 2 timestamps are FILETIME. Paired observers share one origin.
+    first = [None if origin_us is None else (origin_us + 11_644_473_600_000_000) * 10]
     errors = []
 
     @c.WINFUNCTYPE(None, c.c_void_p)

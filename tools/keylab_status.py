@@ -44,7 +44,8 @@ def read_exact(stream, count):
     return data
 
 
-def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None, public_reads=False):
+def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None, public_reads=False,
+            origin_us=None):
     if not (1 <= bus <= 65535 and 1 <= device <= 127):
         raise ValueError("Invalid USB address")
     magic, major, minor, _, _, snap, link = GLOBAL.unpack(read_exact(stream, GLOBAL.size))
@@ -55,7 +56,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
     matched_labels = set()
     labels = {0x301: "Arturia", 0x302: "Keylab Essential 3 DFU", 0x306: "MCU Flash"}
     calibrated = False
-    initial = None
+    initial = origin_us
     while head := stream.read(PACKET.size):
         if len(head) != PACKET.size:
             raise ValueError("Short record header")
@@ -125,7 +126,10 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
                 if payload[:2] != b"\x04\x03":
                     raise ValueError("Invalid language-list response")
                 calibrated = True
-                yield {"event": "calibrated", "time_us": now - initial}
+                if origin_us is None:
+                    yield {"event": "calibrated", "time_us": now - initial}
+                else:
+                    yield dict(event="language", time_us=now-initial, duration_us=now-sent)
             else:
                 if not calibrated and verified_update and req == 5 and payload[0] <= 10:
                     calibrated = True
@@ -146,7 +150,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         raise ValueError("No calibration response")
 
 
-def listen(bus, device, tag, calibration, public_reads=False):
+def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None):
     """Run a single bounded device-filtered session with the installed Windows tool."""
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Run with Windows python -I -S")
@@ -184,7 +188,8 @@ def listen(bus, device, tag, calibration, public_reads=False):
             try:
                 write(dict(event="listening"))
                 for event in replies(proc.stdout, bus, device, midi_probe=calibration,
-                                     verified_update=not calibration, metrics=metrics, public_reads=public_reads):
+                                     verified_update=not calibration, metrics=metrics,
+                                     public_reads=public_reads, origin_us=origin_us):
                     if calibration and event["event"] != "calibrated":
                         raise ValueError("Unexpected status during calibration")
                     write(event)

@@ -33,6 +33,8 @@ The [RF 07 and recovery record](../tests/fixtures/port-pulse-trial.json) shows t
 
 Both end with status zero in state 7. The next observed USB profiles diverge. RF 07 returned to MCU Flash and recovery returned to normal operation. There is no captured completion result after state 7 and no physical application-entry marker.
 
+The [post-transfer study](after-manifestation.md) recovers the language descriptors omitted by the DFU summary and compares them with passive boots.
+
 ## Timing across twelve historical captures
 
 Run `python tools/dfu_timing.py` offline. The first GETSTATUS duration is the measured request-to-reply interval, distinct from the poll timeout encoded in the reply. Seven official captures include five paired recoveries. RF 03 has no comparable trace and RF 06 was offline only.

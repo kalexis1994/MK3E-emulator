@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+[After manifestation](docs/after-manifestation.md) matches seven historical tails to two passive boots. RF 07 and stock both appear to wait roughly 0.52 s before disconnect. This is an estimate. The paired observer was calibrated without writing firmware. The keyboard returned to normal.
+
 See the [DFU read map](docs/dfu-read-map.md) for two verified read-only rounds without MCC and the first status timing across twelve captures. Application entry remains unknown.
 
 [RF 07](docs/port-pulse-trial.md) was tried once after the calibration. The owner saw an MCC error. USBHUB3 recorded a single 104.494 ms disconnect followed by MCU Flash. The expected five pulses were absent. Recovery with stock 1.2.1 produced a 125.228 ms disconnect and a verified normal profile. All observers stopped. Run `python tools/port_pulse_evidence.py` on the original PC or read the [portable result](tests/fixtures/port-pulse-trial.json). Do not repeat the installation. The decision to enter the application is still unknown.

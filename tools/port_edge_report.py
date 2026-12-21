@@ -10,7 +10,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_session(rows):
+def validate_session(rows, baseline="normal"):
     require(rows and rows[0].get("event") == "starting" and rows[0].get("time_unit") == "us",
             "Missing microsecond session header")
     end = rows[-1]
@@ -21,7 +21,7 @@ def validate_session(rows):
     require(lifecycle in (["starting", "ready", "bound", "stopped"],
                           ["starting", "bound", "ready", "stopped"]), "Ambiguous capture lifecycle")
     events = [r for r in rows if r["event"] not in {"starting", "ready", "health", "stopped"}]
-    require(events[0]["event"] == "bound" and events[0]["stage"] == "normal", "Missing normal baseline")
+    require(events[0]["event"] == "bound" and events[0]["stage"] == baseline, "Missing expected baseline")
     times = [r["time"] for r in events]
     require(all(type(t) is int and t >= 0 for t in times) and times == sorted(times),
             "Invalid event timestamps")
