@@ -1,5 +1,7 @@
 # KeyLab Essential 61 mk3 in Update mode
 
+The [STM32G0 comparison](stm32g0-dfu-comparison.md) distinguishes the system-memory bootloader, two CubeG0 examples and the observed Arturia transition.
+
 ## Direct observation with MCC closed
 
 Two independent calls to `python tools/driver_readback.py update` agreed on the [public profile](../tests/fixtures/dfu-public-reads.json). The reader checks the hub before and after opening the installed Arturia driver. The x64 DLL is pinned to the locally tested binary and API 5.13. Both calls saw driver mode 1, a matching 27-byte configuration and the same three strings. No update operation was started. The serial string was excluded.
@@ -18,7 +20,7 @@ The 36-byte snapshot includes only eight response bytes after the USBPcap header
 
 ## What the keyboard advertises
 
-The [Update profile](../tests/fixtures/physical-update-usb.json) has one interface, number 0, alternate 0, class/subclass/protocol FE/01/02 and no additional endpoints. The DFU functional descriptor reports 0x011A, a 255 ms detach timeout and 64-byte transfers. Per the [DFU functional descriptor](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=13), attributes 0x0B advertise download, upload and self-detach with manifestation tolerance clear. The [normal profile](../tests/fixtures/physical-usb.json) has the same attributes but revision 0x0110 and a 215-byte configuration. The interface label supplies no memory map. Readable regions and extension support remain unknown.
+The [Update profile](../tests/fixtures/physical-update-usb.json) has one interface, number 0, alternate 0, class/subclass/protocol FE/01/02 and no additional endpoints. The DFU functional descriptor reports 0x011A, a 255 ms detach timeout and 64-byte transfers. Per the [DFU functional descriptor](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=13), attributes 0x0B advertise download, upload and self-detach with manifestation tolerance clear. The [normal profile](../tests/fixtures/physical-usb.json) has the same attributes but revision 0x0110 and a 215-byte configuration. The interface label supplies no memory map. The subsequent [first upload test](dfu-upload-probe.md) returned a USB STALL and no file data. Readable regions and extension support remain unknown.
 
 ## Status replies observed during previous MCC transfers
 

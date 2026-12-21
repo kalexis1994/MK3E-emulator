@@ -1,0 +1,111 @@
+{
+  "api": {
+    "checks": [
+      {
+        "event": "GETSTATE",
+        "reply_hex": "02",
+        "state": 2
+      },
+      {
+        "event": "GETSTATUS",
+        "reply_hex": "000000000200",
+        "state": 2,
+        "status": 0,
+        "poll_ms": 0,
+        "string_index": 0
+      },
+      {
+        "event": "GETSTATE",
+        "reply_hex": "02",
+        "state": 2
+      }
+    ],
+    "request": "DFU_UPLOAD",
+    "block": 0,
+    "requested": 64,
+    "driver_status": "0xef000004",
+    "reported_bytes": 0,
+    "result": "driver_error",
+    "profile_stable": true
+  },
+  "trace_sha256": "a42114484d1ddcc43357ddb170140267d284535594093a76f3f1cd36d27124bb",
+  "events": [
+    {
+      "event": "starting",
+      "limit_seconds": 180,
+      "calibration_only": false
+    },
+    {
+      "event": "listening"
+    },
+    {
+      "event": "calibrated",
+      "source": "DFU state on verified update port"
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 2077,
+      "duration_us": 2077,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "time_us": 5073,
+      "duration_us": 2921,
+      "reply_hex": "000000000200",
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 8075,
+      "duration_us": 2955,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "DFU_UPLOAD",
+      "block": 0,
+      "requested": 64,
+      "returned": 0,
+      "usb_status": "0xc0000004",
+      "time_us": 10139,
+      "duration_us": 1999
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 13738053,
+      "duration_us": 1753,
+      "reply_hex": "0a",
+      "state": 10
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 21452039,
+      "duration_us": 1348,
+      "reply_hex": "0a",
+      "state": 10
+    },
+    {
+      "event": "GETSTATUS",
+      "time_us": 21455038,
+      "duration_us": 2935,
+      "reply_hex": "0f0000000a00",
+      "state": 10,
+      "status": 15,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "stopped",
+      "replies": 7,
+      "frames": 14
+    }
+  ],
+  "dump_obtained": false,
+  "read_protection": null,
+  "bootloader_access": null
+}

@@ -45,7 +45,7 @@ def read_exact(stream, count):
 
 
 def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None, public_reads=False,
-            origin_us=None, activity=None):
+            origin_us=None, activity=None, upload_probe=False):
     if not (1 <= bus <= 65535 and 1 <= device <= 127):
         raise ValueError("Invalid USB address")
     magic, major, minor, _, _, snap, link = GLOBAL.unpack(read_exact(stream, GLOBAL.size))
@@ -102,6 +102,10 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
                 continue
             if (bm, req, value, index) == (128, 6, 0x300, 0) and length >= 4:
                 expected = 4
+            elif upload_probe and (bm, req, value, index, length) == (161, 2, 0, 0, 64):
+                if not verified_update or not calibrated:
+                    raise ValueError("Unexpected upload before Update calibration")
+                expected = length
             elif (bm, value, index) == (161, 0, 0) and (req, length) in ((3, 6), (5, 1)):
                 expected = length
             else:
@@ -132,6 +136,13 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
                        time_us=now-initial, duration_us=now-sent)
         elif stage == 3 and info == 1 and token in active:
             sent, req, expected = active.pop(token)
+            if req == 2:
+                # The trace records transport evidence only. A short packet can end an upload.
+                if now < sent or size > expected or wirelen != hdr + size or caplen != min(wirelen, SNAP):
+                    raise ValueError("Bad upload completion length")
+                yield dict(event="DFU_UPLOAD", block=0, requested=expected, returned=size,
+                           usb_status=f"0x{status:08x}", time_us=now-initial, duration_us=now-sent)
+                continue
             if now < sent or status or size != expected or caplen != hdr + size or wirelen != caplen:
                 raise ValueError("Incomplete or failed USB response")
             payload = packet[hdr:]
@@ -165,7 +176,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         raise ValueError("No calibration response")
 
 
-def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None, activity=None):
+def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None, activity=None, upload_probe=False):
     """Run a single bounded device-filtered session with the installed Windows tool."""
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Run with Windows python -I -S")
@@ -176,7 +187,7 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None,
         raise ValueError("Expected the verified local USBPcapCMD 1.5.4.0")
     folder = Path(__file__).resolve().parents[1] / "out" / ("status-" + tag)
     folder.mkdir(exist_ok=False)
-    limit = 60 if calibration else (180 if public_reads else 600)
+    limit = 60 if calibration else (180 if public_reads or upload_probe else 600)
     finished = threading.Event()
     with (folder / "events.jsonl").open("x", encoding="ascii", buffering=1) as log:
         def write(event):
@@ -204,7 +215,8 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None,
                 write(dict(event="listening"))
                 for event in replies(proc.stdout, bus, device, midi_probe=calibration,
                                      verified_update=not calibration, metrics=metrics,
-                                     public_reads=public_reads, origin_us=origin_us, activity=activity):
+                                     public_reads=public_reads, origin_us=origin_us, activity=activity,
+                                     upload_probe=upload_probe):
                     if calibration and event["event"] != "calibrated":
                         raise ValueError("Unexpected status during calibration")
                     write(event)
@@ -229,11 +241,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--calibrate", action="store_true")
     mode.add_argument("--public-reads", action="store_true")
+    mode.add_argument("--upload-probe", action="store_true", help="Record first upload length and USB status only")
     args = parser.parse_args()
     if args.session:
-        listen(args.bus, args.device, args.session, args.calibrate, args.public_reads)
+        listen(args.bus, args.device, args.session, args.calibrate, args.public_reads,
+               upload_probe=args.upload_probe)
         raise SystemExit(0)
-    if args.calibrate or args.public_reads:
+    if args.calibrate or args.public_reads or args.upload_probe:
         parser.error("Live capture requires --session")
     for event in replies(sys.stdin.buffer, args.bus, args.device):
         print(json.dumps(event), flush=True)

@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [DFU upload probe](docs/dfu-upload-probe.md) saw a USB STALL and then dfuERROR with errSTALLEDPKT on the first device-selected upload request. Zero bytes were received. No firmware was written. The monitor stopped and the same port matched normal mode after the operator power-cycled the keyboard. The reason for rejection and the protection state are unknown.
+
 The [61-key logo trial](docs/logo-trial.md) changed 99 display data bytes and only the corresponding ZIP CRC fields. The original instruction stream remained identical. The physical attempt ended in Update with an MCC error. The official recovery returned to normal. Both transfers completed the application-mode USB request. The paired observation leaves loader rejection and application entry unresolved. Do not reinstall the experimental archive.
 
 The [display execution marker](docs/display-execution-marker.md) compares stock startup with a temporary host-side intervention in emulated RAM. Only logo transfer 37 changes. A separate ARM guest reproduces the same marker on modeled pins with USB unmapped. These are offline controls. No physical handoff or Update display state was established.
