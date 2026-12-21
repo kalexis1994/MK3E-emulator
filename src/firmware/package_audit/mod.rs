@@ -1,6 +1,8 @@
-//! Read-only, build-specific packaging study. No device access or firmware output.
+//! Offline build-specific package inspection and a separate fixed logo trial.
 mod archive;
 mod header;
+mod logo_trial;
+pub use logo_trial::build_logo_trial;
 pub(crate) mod startup;
 pub(crate) mod stock_capture;
 #[cfg(test)]

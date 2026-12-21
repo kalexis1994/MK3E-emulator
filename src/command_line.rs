@@ -80,6 +80,8 @@ enum Command {
     WarmDisplay,
     /// Compare unmodified stock startup with a temporary first-page RAM marker in Unicorn.
     StockMarker,
+    /// Build and replay the fixed experimental 61-key logo archive, offline.
+    LogoTrial,
     /// Exercise the RF 05 entry marker over a simulated control endpoint.
     UsbEntry,
     /// Trace RF 06 from its first instruction with only flash and SRAM mapped.
@@ -193,6 +195,13 @@ pub fn run() -> Result<()> {
         Command::UsbEntry => {
             let report = keylab61_lab::emulation::check_usb_entry(&image)?;
             output_files::write_json(&output, "usb-entry.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::LogoTrial => {
+            let (preview, report) =
+                keylab61_lab::firmware::package_audit::build_logo_trial(&args.firmware, &output)?;
+            preview.save_preview(&output.join("logo-trial.png"))?;
+            output_files::write_json(&output, "logo-trial.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::StockMarker => {

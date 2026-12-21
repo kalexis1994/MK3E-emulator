@@ -10,8 +10,8 @@ pub(super) struct Entry {
     pub data: Vec<u8>,
     pub data_offset: u64,
     pub zip_crc32: u32,
-    local_header: usize,
-    directory_header: usize,
+    pub(super) local_header: usize,
+    pub(super) directory_header: usize,
     options: SimpleFileOptions,
 }
 
@@ -124,4 +124,18 @@ fn apply_stock_zip_metadata(bytes: &mut [u8], entry: &Entry) {
     bytes[directory + 4..directory + 6].copy_from_slice(&version);
     bytes[directory + 6..directory + 8].copy_from_slice(&version);
     bytes[directory + 38..directory + 42].copy_from_slice(&0x81B6_0000u32.to_le_bytes());
+}
+
+// Keep original ZIP metadata and let the ZIP writer calculate standard CRC32 fields.
+pub(super) fn encode_stored(entries: &[Entry]) -> Result<Vec<u8>> {
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for entry in entries {
+        writer.start_file(&entry.name, entry.options)?;
+        writer.write_all(&entry.data)?;
+    }
+    let mut bytes = writer.finish()?.into_inner();
+    for entry in read(&bytes)? {
+        apply_stock_zip_metadata(&mut bytes, &entry);
+    }
+    Ok(bytes)
 }

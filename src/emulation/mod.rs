@@ -44,6 +44,7 @@ pub use encoder_history::{EncoderRejection, EncoderSlot};
 pub use execution_trace::ExecutionTrace;
 pub use gesture::Gesture;
 pub use instrument::{Instrument, SCAN_INTERVAL_MS};
+pub(crate) use lcd_trace::compare_logo_images;
 pub use lcd_trace::{check_stock_marker, trace_display};
 pub use midi_output::SerialTransfer;
 pub use native_lcd::{

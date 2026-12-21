@@ -16,6 +16,7 @@ use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 pub use stock_marker::check_stock_marker;
+pub(crate) use stock_marker::compare_logo_images;
 use unicorn_engine::{HookType, MemType, RegisterARM, Unicorn};
 
 const USB_CONTROL: u64 = 0x4000_5c40;

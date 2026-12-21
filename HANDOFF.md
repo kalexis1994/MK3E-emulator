@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [61-key logo trial](docs/logo-trial.md) changed 99 display data bytes and only the corresponding ZIP CRC fields. The original instruction stream remained identical. The physical attempt ended in Update with an MCC error. The official recovery returned to normal. Both transfers completed the application-mode USB request. The paired observation leaves loader rejection and application entry unresolved. Do not reinstall the experimental archive.
+
 The [display execution marker](docs/display-execution-marker.md) compares stock startup with a temporary host-side intervention in emulated RAM. Only logo transfer 37 changes. A separate ARM guest reproduces the same marker on modeled pins with USB unmapped. These are offline controls. No physical handoff or Update display state was established.
 
 The [offline reset-to-USB replay](docs/boot-timeline.md) counts 321,158 stock instruction entries through D+ and exercises both PLL configurations. A single timeout recovers and a double timeout traps before LCD or USB. The RF 08 prefix can run silently in the emulator. Both physical trials returned too early for a completed countdown under the model. Application entry remains unresolved. No new installation was performed.

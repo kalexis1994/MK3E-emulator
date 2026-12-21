@@ -136,13 +136,26 @@ pub fn check_stock_marker(image: &ApplicationImage) -> Result<(Framebuffer, Fram
         bail!("Marker did not run")
     };
     ensure!(
-        trial.path == stock.path && trial.path.last() == Some(&0x08014814),
-        "Control flow changed before USB"
-    );
-    ensure!(
         trial.frame.bytes()[..WIDTH] == stripe::render(mask as u32, control as u32)
             && trial.frame.bytes()[WIDTH..] == stock.frame.bytes()[WIDTH..],
         "Logo overlay mismatch"
+    );
+    let (changed, groups) = compare_replays(&stock, &trial)?;
+    let report = json!({
+        "source":"unicorn_host_callback","application_modified_on_disk":false,
+        "loader_present":false,"physical_application_entry":null,"flash_ready":false,
+        "primask_at_logo":mask,"control_at_logo":control,"ram_restored":true,
+        "same_instruction_path_until_pullup":true,"instruction_entries":trial.path.len(),
+        "changed_spi_transfers":groups,"changed_data_bytes":changed,
+        "stock":stock.trace.attachment,"with_marker":trial.trace.attachment
+    });
+    Ok((stock.frame, trial.frame, report))
+}
+
+fn compare_replays(stock: &Replay, trial: &Replay) -> Result<(usize, Vec<usize>)> {
+    ensure!(
+        trial.path == stock.path && trial.path.last() == Some(&0x08014814),
+        "Control flow changed before USB"
     );
     let changed = compare_events(&stock.trace.events, &trial.trace.events)?;
     let groups: Vec<_> = stock
@@ -156,13 +169,28 @@ pub fn check_stock_marker(image: &ApplicationImage) -> Result<(Framebuffer, Fram
         .map(|(index, _)| index + 1)
         .collect();
     ensure!(groups == [37], "Additional SPI changes");
+    Ok((changed, groups))
+}
+
+/// Both CPUs start from the images as supplied. No logo callbacks are installed.
+pub(crate) fn compare_logo_images(
+    original: &ApplicationImage,
+    candidate: &ApplicationImage,
+    expected: &[u8],
+) -> Result<(Framebuffer, Value)> {
+    let stock = replay(original, None)?;
+    let trial = replay(candidate, None)?;
+    let (changed, groups) = compare_replays(&stock, &trial)?;
+    ensure!(
+        trial.frame.bytes() == expected
+            && stock.frame.bytes()[WIDTH..] == trial.frame.bytes()[WIDTH..],
+        "Unexpected display image"
+    );
     let report = json!({
-        "source":"unicorn_host_callback","application_modified_on_disk":false,
-        "loader_present":false,"physical_application_entry":null,"flash_ready":false,
-        "primask_at_logo":mask,"control_at_logo":control,"ram_restored":true,
+        "source":"unicorn_package_replay","ram_overlay":false,
         "same_instruction_path_until_pullup":true,"instruction_entries":trial.path.len(),
         "changed_spi_transfers":groups,"changed_data_bytes":changed,
         "stock":stock.trace.attachment,"with_marker":trial.trace.attachment
     });
-    Ok((stock.frame, trial.frame, report))
+    Ok((trial.frame, report))
 }
