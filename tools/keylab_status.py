@@ -2,7 +2,9 @@
 
 Call only after checking the KeyLab update descriptors on the selected port.
 The capture source must be restricted to its current USB address with a
-36-byte snapshot limit. The live reader requires a verified update device
+36-byte snapshot limit by default. Opt-in download comparison reads 64 more
+bytes in memory and passes only the original prefix to other observers.
+The live reader requires a verified update device
 and a matching public state response or language descriptor. The stdin
 reader requires a language descriptor. Public-read mode separately recognizes
 the three public label prefixes on an already verified Update port. It never
@@ -27,6 +29,35 @@ SNAP = CONTROL.size + SETUP.size
 USBPCAP = 249
 
 
+def snapshot_size(comparison):
+    return SNAP if comparison is None else SNAP + 64
+
+
+def observe_download_control(comparison, packet, wirelen, bus, device):
+    """The only consumer of the extended snapshot. Address filtering also applies here."""
+    if len(packet) < CONTROL.size:
+        # A non-control URB can have a 27-byte base header and no data.
+        if len(packet) == 27 and packet[22] != 2:
+            return
+        comparison.invalidate("short_header")
+        return
+    hdr, token, status, _, info, root, address, ep, kind, size, stage = CONTROL.unpack_from(packet)
+    if (root, address) != (bus, device):
+        raise ValueError("Unexpected USB address. Check the device filter")
+    if kind != 2 or ep & 127:
+        return
+    if hdr != CONTROL.size or wirelen != hdr + size:
+        comparison.invalidate("invalid_control_extent")
+    elif (stage, info) == (0, 0) and len(packet) >= SNAP:
+        # USBPcap only defines the status field on completion.
+        comparison.observe_setup(token, SETUP.unpack_from(packet, hdr), packet[SNAP:],
+                                 len(packet) == wirelen)
+    elif (stage, info) == (3, 1):
+        comparison.observe_completion(token, status == 0 and size == 0)
+    else:
+        comparison.invalidate("invalid_control_stage")
+
+
 def decode_reply(event, payload):
     """Decode just the public status fields, also used to check saved traces."""
     if event == "GETSTATE" and len(payload) == 1:
@@ -45,12 +76,13 @@ def read_exact(stream, count):
 
 
 def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None, public_reads=False,
-            origin_us=None, activity=None, upload_probe=False):
+            origin_us=None, activity=None, upload_probe=False, comparison=None):
     if not (1 <= bus <= 65535 and 1 <= device <= 127):
         raise ValueError("Invalid USB address")
     magic, major, minor, _, _, snap, link = GLOBAL.unpack(read_exact(stream, GLOBAL.size))
-    if (magic, major, minor, snap, link) != (0xa1b2c3d4, 2, 4, SNAP, USBPCAP):
-        raise ValueError("Expected a 36-byte USBPcap stream")
+    limit = snapshot_size(comparison)
+    if (magic, major, minor, snap, link) != (0xa1b2c3d4, 2, 4, limit, USBPCAP):
+        raise ValueError(f"Expected a {limit}-byte USBPcap stream")
     active = {}
     descriptors = {}
     matched_labels = set()
@@ -62,9 +94,13 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         if len(head) != PACKET.size:
             raise ValueError("Short record header")
         sec, usec, caplen, wirelen = PACKET.unpack(head)
-        if not 0 < caplen <= min(SNAP, wirelen) or usec >= 1_000_000:
+        if not 0 < caplen <= min(limit, wirelen) or usec >= 1_000_000:
             raise ValueError("Invalid packet extent")
         packet = read_exact(stream, caplen)
+        if comparison is not None:
+            observe_download_control(comparison, packet, wirelen, bus, device)
+            packet = packet[:SNAP]
+            caplen = len(packet)
         if activity is not None:
             if origin_us is None:
                 raise ValueError("Activity window requires the shared clock")
@@ -86,7 +122,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         if initial is None:
             initial = now
         if stage == 0 and info == 0:
-            # OUT data follows the eight setup bytes and falls outside SNAP.
+            # Only the optional download observer above sees bytes beyond SETUP.
             if token in active or token in descriptors:
                 raise ValueError("Ambiguous pending request")
             if size != SETUP.size or caplen != SNAP:
@@ -161,6 +197,8 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
                 if not calibrated:
                     raise ValueError("Status received before calibration")
                 event = "GETSTATUS" if req == 3 else "GETSTATE"
+                if comparison is not None:
+                    comparison.observe_reply(event, payload)
                 if activity is not None and event == "GETSTATUS":
                     activity.observe_status(now - initial, payload)
                 yield {"event": event,
@@ -176,12 +214,15 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         raise ValueError("No calibration response")
 
 
-def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None, activity=None, upload_probe=False):
+def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None, activity=None, upload_probe=False,
+           comparison=None):
     """Run a single bounded device-filtered session with the installed Windows tool."""
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Run with Windows python -I -S")
     if not re.fullmatch("[a-f0-9]{12}", tag) or not (1 <= bus <= 65535 and 1 <= device <= 127):
         raise ValueError("Check session name and USB address")
+    if comparison is not None and (calibration or public_reads or upload_probe):
+        raise ValueError("Download comparison requires a dedicated Update capture")
     exe = Path(r"C:\Program Files\USBPcap\USBPcapCMD.exe")
     if sha256(exe.read_bytes()).hexdigest() != "8b13173e9453fda9914d707c732880de44081e20e1113b3a2c827abd7a28b15d":
         raise ValueError("Expected the verified local USBPcapCMD 1.5.4.0")
@@ -196,7 +237,7 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None,
         if public_reads:
             write(dict(event="public_reads"))
         command = [str(exe), "-d", rf"\\.\USBPcap{bus}", "--devices", str(device),
-                   "-s", str(SNAP), "-o", "-"]
+                   "-s", str(snapshot_size(comparison)), "-o", "-"]
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, cwd=exe.parent,
                               creationflags=subprocess.CREATE_NO_WINDOW) as proc:
@@ -216,7 +257,7 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None,
                 for event in replies(proc.stdout, bus, device, midi_probe=calibration,
                                      verified_update=not calibration, metrics=metrics,
                                      public_reads=public_reads, origin_us=origin_us, activity=activity,
-                                     upload_probe=upload_probe):
+                                     upload_probe=upload_probe, comparison=comparison):
                     if calibration and event["event"] != "calibrated":
                         raise ValueError("Unexpected status during calibration")
                     write(event)
@@ -224,12 +265,16 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None,
                         break
                     count += event["event"] not in ("calibrated", "labels_checked")
             except (OSError, ValueError) as exc:
+                if comparison is not None:
+                    comparison.invalidate("capture_error")
                 write(dict(event="error", detail=str(exc)))
             finally:
                 finished.set()
                 watcher.join(3)
                 if activity is not None:
                     metrics["activity"] = activity.result
+                if comparison is not None:
+                    metrics["download_comparison"] = comparison.result()
                 write(dict(event="stopped", replies=count, **metrics))
 
 

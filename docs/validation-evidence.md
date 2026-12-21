@@ -4,6 +4,8 @@ The most informative control is [the logo trial](logo-trial.md). The executable,
 
 ## What the observations distinguish
 
+The [OpenLab comparison](community-firmware.md) identifies one concrete file-level difference between all sampled official and experimental 61-key images. The application checksum in the logo trial is inconsistent with the changed application. The original header still passes the separate header check. No captured response identifies the enforcing component.
+
 | Prediction | Observation | Consequence |
 | --- | --- | --- |
 | A failed trial must report a DFU error or stop status polling early | The logo transfer and nine official transfers of the same size have identical ordered reply bytes through manifestation | This prediction fails. A check whose result stays internal is still possible. |
@@ -44,9 +46,22 @@ Both the trial and recovery explicitly sampled 189,568 bytes, corresponding to 2
 
 In the logo trial the nominal MCC "Entering App Mode" window falls 35.397–44.396 ms after the last status. The mode request was pending from 16.661 to 516.455 ms. Both official runs show the same ordering. MCC's poll exit code 5 belongs to its own state machine. The device's last GETSTATUS reported state 7, with no later verdict captured.
 
-### Remaining evidence gap
+### Passive outbound comparison
 
-For a future authorized capture, the first useful measurement would be whether the outbound transfer matches the selected local member byte for byte. A passive monitor could compare in memory and retain only the number of bytes compared, whether coverage was complete and whether the bytes matched. Missing or dropped data must leave the comparison unresolved. The current monitor cannot do this retrospectively. A mismatch would direct the investigation toward MCC or transport. A match would narrow the question to device-side handling, where these USB records cannot distinguish rejection, storage failure and an early reset. Repeating the same transfer with the current monitor would still leave those alternatives open.
+The [paired monitor](../tools/paired_usb_monitor.py) accepts `--compare-kle3 <reference.kle3>` only in the Update manifestation mode. Supply the same archive selected in MCC. It resolves the unique product 652 image from the manifest before starting the workers. An archive digest binds the report to that local reference. The monitor cannot see which file was selected in the MCC dialog.
+
+The default USBPcap snapshot remains 36 bytes. The option increases the single-address snapshot to 100 bytes in memory. Under the [USBPcap 1.5 format](https://desowin.org/usbpcap/captureformat.html), this accommodates a 28-byte control header, 8 setup bytes and 64 bytes of outbound data. Other observers receive only the original prefix. The [comparison](../tools/dfu_download_comparison.py) checks the complete member in submission order, including the header and any short tail. It pairs the USB completions by transaction ID and requires initial idle, one busy/idle sequence per block, a zero-length download and manifestation. It makes no assumption about physical flash placement. Only comparison metadata goes into the stopped record. No submitted bytes, local paths or transaction IDs are logged.
+
+For a separately authorized update session with the current hub port and USB address verified, the command forms are
+
+```powershell
+python -I -S tools/paired_usb_monitor.py --port $port --bus $bus --device $device --session $tag --mcc-clock --compare-kle3 $reference
+python tools/paired_usb_report.py "out/paired-$tag" --compare-kle3 $reference
+```
+
+The first command is passive and requires the usual elevated monitor session. The second runs offline after capture, checks log digests and source identity, then checks a complete verdict against the status sequence. Raw bytes cannot be replayed. A result of `bytes_match: true` means the observed host submissions equal the local member. A complete `false` means they differ. A null result, capture failure or missing comparison leaves the question open. The monitor can detect gaps in the expected sequence but cannot rule out completely invisible traffic. No outcome proves flash contents, validation or execution.
+
+This option has synthetic stream coverage only. Older 36-byte captures cannot be upgraded retrospectively.
 
 ### What follows the last status
 
@@ -63,7 +78,7 @@ This experiment begins at each application reset vector. It cannot show whether 
 ## Offline reproduction
 
 ```powershell
-python -m unittest -q tools.test_logo_transfer_comparison tools.test_usb_entry_repeat tools.test_mcc_progress_alignment
+python -m unittest -q tools.test_logo_transfer_comparison tools.test_usb_entry_repeat tools.test_mcc_progress_alignment tools.test_dfu_download_comparison tools.test_arturia_member_checks
 python tools/logo_transfer_comparison.py
 python tools/mcc_progress_alignment.py
 ./build.ps1 run --locked -- replay-update --captures out --output out/validation-study

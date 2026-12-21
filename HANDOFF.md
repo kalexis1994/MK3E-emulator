@@ -6,9 +6,11 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+Start with the [OpenLab comparison](docs/community-firmware.md). A published MiniLab 3 application checksum at 0x0A matches 15 official KeyLab members across five releases. All six archived experimental 61 members fail that check, including the logo trial. This is file evidence. Loader enforcement is unresolved. The [opt-in monitor](docs/validation-evidence.md#passive-outbound-comparison) now compares USB OUT data with a selected archive in memory. Only synthetic transfers have exercised this option.
+
 The [MCC counter replay](docs/validation-evidence.md#what-the-mcc-byte-counter-measures) aligns 3,365 progress samples with the three complete MCC and USB recordings. All three runs target PID 652 and reach 193,412 bytes. MCC reports "Entering App Mode" while the mode request is pending even when the keyboard returns to Update. The earlier captures cannot verify outbound content or identify the internal validation rule.
 
-Start with the [validation evidence](docs/validation-evidence.md). The logo trial and nine same-size normal transfers have identical DFU replies. Five identified mode changes have no additional captured transaction before reconnect. Both archived application variants reach normal MIDI identity when started directly in Unicorn. The observable differences do not establish loader rejection or physical execution.
+The [validation evidence](docs/validation-evidence.md) covers the logo trial and nine same-size normal transfers with identical DFU replies. Five identified mode changes have no additional captured transaction before reconnect. Both archived application variants reach normal MIDI identity when started directly in Unicorn. The observable differences do not establish loader rejection or physical execution.
 
 The [RF05 repeat](docs/usb-entry-trial.md#repeat-with-failed-enumeration-monitoring) returned directly to Update in the observations. Official 1.2.1 restored normal mode. No RF05 marker or matched failed-enumeration identity appeared. Both post-transfer USB sequences matched their manual controls including the qualifier STALL. Entry and rejection remain unresolved. The monitors stopped.
 

@@ -14,13 +14,24 @@ OUT = Path(__file__).resolve().parents[1] / "out"
 LIMIT = 300
 
 
-def monitor(port, bus, device, tag, baseline="update", trigger="manifest", *, mcc_clock=False):
+def prepare_comparison(reference, baseline, trigger):
+    if reference is None:
+        return None
+    if baseline != "update" or trigger != "manifest":
+        raise ValueError("Download comparison requires the Update manifestation monitor")
+    module = runpy.run_path(str(Path(__file__).with_name("dfu_download_comparison.py")))
+    return module["load_comparison"](reference)
+
+
+def monitor(port, bus, device, tag, baseline="update", trigger="manifest", *, mcc_clock=False,
+            compare_kle3=None):
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Use isolated Windows Python with -I -S")
     if not re.fullmatch("[a-f0-9]{12}", tag) or not 1 <= port <= 255:
         raise ValueError("Invalid port or session")
     if not 1 <= bus <= 65535 or not 1 <= device <= 127:
         raise ValueError("Invalid capture filter")
+    comparison = prepare_comparison(compare_kle3, baseline, trigger)
     traces = [OUT / (prefix + tag) for prefix in ("edges-", "status-")]
     if any(folder.exists() for folder in traces):
         raise ValueError("Use a fresh session")
@@ -56,7 +67,8 @@ def monitor(port, bus, device, tag, baseline="update", trigger="manifest", *, mc
             errors.append(type(exc).__name__)
 
     workers = [threading.Thread(target=observe, args=(run, (port, tag), dict(baseline=baseline))),
-               threading.Thread(target=observe, args=(listen, (bus, device, tag, False), dict(activity=activity)))]
+               threading.Thread(target=observe, args=(listen, (bus, device, tag, False),
+                                                      dict(activity=activity, comparison=comparison)))]
     maximum_skew = 0
     try:
         for worker in workers:
@@ -94,6 +106,7 @@ if __name__ == "__main__":
     parser.add_argument("--session", required=True)
     parser.add_argument("--mcc-clock", action="store_true", help="Keep a private clock reference for MCC")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--compare-kle3", type=Path, help="Compare observed DFU OUT bytes with a local 61-key member")
     mode.add_argument("--from-normal", action="store_true")
     mode.add_argument("--idle-window", action="store_true", help="Calibrate timing after the first idle status")
     mode.add_argument("--enumeration", action="store_true", help="Observe EP0 metadata on manual power cycles")
@@ -101,4 +114,4 @@ if __name__ == "__main__":
     baseline = "normal" if args.from_normal or args.enumeration else "update"
     trigger = "enumeration" if args.enumeration else "idle" if args.idle_window else "manifest"
     raise SystemExit(monitor(args.port, args.bus, args.device, args.session, baseline,
-                             trigger, mcc_clock=args.mcc_clock))
+                             trigger, mcc_clock=args.mcc_clock, compare_kle3=args.compare_kle3))

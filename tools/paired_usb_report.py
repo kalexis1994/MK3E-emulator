@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 
 if __package__:
+    from .dfu_download_comparison import BLOCK_BYTES, load_comparison
     from .keylab_status_report import summarize
     from .port_edge_report import cycles, require, validate_session
 else:
+    from dfu_download_comparison import BLOCK_BYTES, load_comparison
     from keylab_status_report import summarize
     from port_edge_report import cycles, require, validate_session
 
@@ -92,6 +94,34 @@ def transfer(metadata, edges, usb):
                 profile_to_language_us=languages[0]["time_us"]-profile, application_entered=None)
 
 
+def download_report(folder, reference):
+    """Check the saved live verdict against its reference, capture digests and DFU sequence."""
+    expected = load_comparison(reference).result()
+
+    def analyze(metadata, edges, rows):
+        checked_events(metadata, edges)
+        require(rows and rows[-1]["event"] == "stopped", "Missing capture footer")
+        result = rows[-1].get("download_comparison")
+        require(isinstance(result, dict) and result.keys() == expected.keys(),
+                "No download comparison in this capture")
+        require(all(result[key] == expected[key] for key in ("archive_sha256", "product_id", "expected_bytes")),
+                "Different KLE3 reference")
+        size = expected["expected_bytes"]
+        count = result["compared_bytes"]
+        require(type(count) is int and 0 <= count <= size and type(result["coverage_complete"]) is bool,
+                "Invalid comparison counts")
+        if result["coverage_complete"]:
+            status, _ = manifestation(rows)
+            require(count == size and type(result["bytes_match"]) is bool and result["reason"] is None
+                    and status["leading_busy_idle_pairs"] == (size + BLOCK_BYTES - 1) // BLOCK_BYTES,
+                    "Complete comparison conflicts with DFU status trace")
+        else:
+            require(result["bytes_match"] is None and result["reason"], "Invalid partial comparison")
+        return dict(download_comparison=result, flash_contents_verified=False, application_entry=None)
+
+    return replay(folder, analyze=analyze)
+
+
 def replay(folder, *, analyze=calibration):
     tag = folder.name.removeprefix("paired-")
     metadata = json.loads((folder / "result.json").read_bytes())
@@ -107,6 +137,10 @@ def replay(folder, *, analyze=calibration):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--transfer", action="store_true", help="Check one paired transfer instead of two boots")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--transfer", action="store_true", help="Check one paired transfer instead of two boots")
+    mode.add_argument("--compare-kle3", type=Path, help="Check a live comparison against its original archive")
     args = parser.parse_args()
-    print(json.dumps(replay(args.folder, analyze=transfer if args.transfer else calibration), indent=2))
+    result = (download_report(args.folder, args.compare_kle3) if args.compare_kle3
+              else replay(args.folder, analyze=transfer if args.transfer else calibration))
+    print(json.dumps(result, indent=2))

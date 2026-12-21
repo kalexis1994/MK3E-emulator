@@ -1,0 +1,243 @@
+{
+  "minilab": {
+    "archive_sha256": "affa24354497f2c42b6418446b83a156fc9aed4ba4b939e9e6026e74d07bd760",
+    "members": [
+      {
+        "product": 523,
+        "application_bytes": 190844,
+        "application_base": "0x8008800",
+        "header_sum_ok": true,
+        "body_sum_ok": true
+      },
+      {
+        "product": 8715,
+        "application_bytes": 173344,
+        "application_base": "0x8008800",
+        "header_sum_ok": true,
+        "body_sum_ok": true
+      }
+    ]
+  },
+  "keylab": {
+    "1.0.9": {
+      "archive_sha256": "16d3339b696f843eb4e239d9d7cd7a0edc67ef03bd26c085380621ae8cc0d674",
+      "members": [
+        {
+          "product": 588,
+          "application_bytes": 189424,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 652,
+          "application_bytes": 189424,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 716,
+          "application_bytes": 189424,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        }
+      ]
+    },
+    "1.0.17": {
+      "archive_sha256": "1b21324fc83c2a67d166193e2e119eb73e675685ac8798bbc8a330106ecceb63",
+      "members": [
+        {
+          "product": 588,
+          "application_bytes": 191708,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 652,
+          "application_bytes": 191708,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 716,
+          "application_bytes": 191708,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        }
+      ]
+    },
+    "1.1.6": {
+      "archive_sha256": "57437d50e3a8707aa568cb3712926b2ddcc2edeee45d8fd3509a700739a37e18",
+      "members": [
+        {
+          "product": 588,
+          "application_bytes": 192808,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 652,
+          "application_bytes": 192808,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 716,
+          "application_bytes": 192808,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        }
+      ]
+    },
+    "1.1.9": {
+      "archive_sha256": "eb4481a45e2df2776ccddb6c43251e51f10a314e5cfed7ed38a38619abb55807",
+      "members": [
+        {
+          "product": 588,
+          "application_bytes": 193240,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 652,
+          "application_bytes": 193240,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 716,
+          "application_bytes": 193240,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        }
+      ]
+    },
+    "1.2.1": {
+      "archive_sha256": "c57604bebb688f3c03d508ff5a24171fb142331edd64a1cdde815aad06dbfc93",
+      "members": [
+        {
+          "product": 588,
+          "application_bytes": 193348,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 652,
+          "application_bytes": 193348,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 716,
+          "application_bytes": 193348,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        }
+      ]
+    }
+  },
+  "trials": {
+    "entry-signal-003": {
+      "archive_sha256": "50ff73baad4644a58209d75b45763e3957039b6ed7a279a4a1e06cde9391c5cf",
+      "members": [
+        {
+          "product": 652,
+          "application_bytes": 4300,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": false
+        }
+      ]
+    },
+    "gpio-display-004": {
+      "archive_sha256": "fa0ffd06af5cae525e2ecdf83110906f016f3fa6a4cbba9dbae6813542a76b63",
+      "members": [
+        {
+          "product": 652,
+          "application_bytes": 2884,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": false
+        }
+      ]
+    },
+    "usb-entry-005": {
+      "archive_sha256": "9f495a86ae6be4c738848d57a2582941d93fd0cc9c7054f2b6f7cad0e2623516",
+      "members": [
+        {
+          "product": 652,
+          "application_bytes": 5608,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": false
+        }
+      ]
+    },
+    "port-pulse-007": {
+      "archive_sha256": "f3e2412e784c73c2bc2ea1b0b75a811b541358bf10047d193829d97017ac522f",
+      "members": [
+        {
+          "product": 652,
+          "application_bytes": 832,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": false
+        }
+      ]
+    },
+    "entry-delay-008": {
+      "archive_sha256": "d3c6fd6f1d208b41eabf1b57156a9620ddb73fcc3641fb8088f847e1b20ce6d3",
+      "members": [
+        {
+          "product": 652,
+          "application_bytes": 840,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": false
+        }
+      ]
+    },
+    "logo-trial-61": {
+      "archive_sha256": "f1acbafb68b04676435c04af6e49d46f6413d274bb413673eb7051ec287ec4c7",
+      "members": [
+        {
+          "product": 588,
+          "application_bytes": 193348,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        },
+        {
+          "product": 652,
+          "application_bytes": 193348,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": false
+        },
+        {
+          "product": 716,
+          "application_bytes": 193348,
+          "application_base": "0x8007800",
+          "header_sum_ok": true,
+          "body_sum_ok": true
+        }
+      ]
+    }
+  },
+  "loader_enforcement": null,
+  "physical_execution": null
+}

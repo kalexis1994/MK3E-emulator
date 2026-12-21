@@ -29,7 +29,7 @@ Each member comprises 64 header bytes followed by 193,348 bytes of the same appl
 
 ### Member fields
 
-Offsets are relative to the start of a binary member. The identified numeric fields use little-endian byte order. The width of the opaque data at 0x0A is unresolved.
+Offsets are relative to the start of a binary member. The identified numeric fields use little-endian byte order. The [MiniLab comparison](community-firmware.md) explains the varying byte at 0x0A independently of the following constant byte.
 
 | Offset | Bytes | Observed value or relationship |
 | --- | ---: | --- |
@@ -37,8 +37,8 @@ Offsets are relative to the start of a binary member. The identified numeric fie
 | 0x02 | 2 | Product ID from the manifest |
 | 0x04 | 2 | Zero, consistent with image number |
 | 0x06 | 4 | Application byte count excluding the header |
-| 0x0A | 1 | 0xD9 in 1.2.1, varies by release |
-| 0x0B | 1 | 0x01 in every sample, possibly part of the preceding field |
+| 0x0A | 1 | Application checksum, 0xD9 in 1.2.1. Loader enforcement unknown |
+| 0x0B | 1 | 0x01 in every sample. OpenLab calls this the format byte on MiniLab 3 |
 | 0x0C | 4 | Application base 0x08007800 |
 | 0x10 | 4 | Declared limit 0x0803FFF7, erase semantics unknown |
 | 0x14 | 43 | Zero in every member |
@@ -83,7 +83,7 @@ Run `python tools/stock_history.py --fetch` once to cache the five published arc
 
 The local MIDI Control Center resource `Resources/Keylab3_Essential.json` associates the 61-key SKU with product 652 in normal and update mode, the `*.kle3` file filter and a model-specific update handler. This identifies the target. The resource provides no page ranges or erase guarantees. No updater parameters are reproduced here.
 
-Each application starts at 0x08007800 and has an initial stack of 0x20024000. Every header contains 0x0803FFF7 as the upper field. The 30 KiB before the start are absent from the images. Neither their contents nor their protection are established. The upper field is constant despite the varying application lengths. Its relationship to erase operations is unknown. The field at 0x0A varies with the release. There is no basis here for assigning it a meaning or copying its value into a new application.
+Each application starts at 0x08007800 and has an initial stack of 0x20024000. Every header contains 0x0803FFF7 as the upper field. The 30 KiB before the start are absent from the images. Neither their contents nor their protection are established. The upper field is constant despite the varying application lengths. Its relationship to erase operations is unknown. The field at 0x0A varies with application contents in the sampled releases.
 
 None of the members has the signature and length marker of a [standard USB DFU file suffix](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=41). The ZIP file, the member format and the actual data sent by MCC are three separate questions. This archive comparison predates the [official reinstall trace](#official-121-reinstallation).
 
