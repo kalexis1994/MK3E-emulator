@@ -53,6 +53,7 @@ def analyze(metadata, edges, rows):
     window = activity.window(rows, "manifest")
     controls = compare_controls(window, timing)
     return dict(timing=timing, controls=controls, pairs=status["leading_busy_idle_pairs"],
+                mode_request=window["first_control"], dfu_replies=status["total_replies"],
                 final_status=status["last_getstatus"]["reply_hex"],
                 reply_counts=status["reply_counts"], max_skew_us=metadata["max_skew_us"],
                 hashes=[metadata["edges_sha256"], metadata["status_sha256"]])

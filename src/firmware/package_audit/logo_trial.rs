@@ -14,6 +14,7 @@ mod font;
 
 const SOURCE: &str = "c57604bebb688f3c03d508ff5a24171fb142331edd64a1cdde815aad06dbfc93";
 const LOGO: &str = "a6b0748d1480ae6745a905cdcc7669795aae3006186776389e6d1c3f64374309";
+const TRIAL_PAYLOAD: &str = "5ba40287a7f3626f84c48685c3299eb3a8ca55ef12a484593ce2b3b8842ba340";
 const FILENAME: &str = "RackForge-61-LOGO-TEST-1.2.1-experimental.kle3";
 const OFFSET: usize = (INITIAL_DATA_SOURCE - APPLICATION_START + STARTUP_BUFFER as u64
     - INITIALIZED_DATA.start) as usize;
@@ -30,6 +31,21 @@ fn label() -> [u8; WIDTH] {
         row[64 + i] = !row[i];
     }
     row
+}
+
+/// Reproduce only the archived application for direct boot, without writing a package.
+pub(crate) fn logo_control_image(original: &ApplicationImage) -> Result<ApplicationImage> {
+    let mut trial = original.clone();
+    ensure!(
+        digest(&trial.payload[OFFSET..OFFSET + 1024]) == LOGO,
+        "Unexpected startup logo"
+    );
+    trial.payload[OFFSET..OFFSET + WIDTH].copy_from_slice(&label());
+    ensure!(
+        digest(trial.bytes()) == TRIAL_PAYLOAD,
+        "Different logo trial payload"
+    );
+    Ok(trial)
 }
 
 fn verify_difference(source: &[u8], candidate: &[u8], item: &archive::Entry) -> Result<usize> {
@@ -74,10 +90,11 @@ fn prepare(path: &Path) -> Result<(Vec<u8>, Framebuffer, Value)> {
         .context("61-key member missing")?;
     let payload = &mut member.data[HEADER_SIZE..];
     ensure!(
-        payload == original.bytes() && digest(&payload[OFFSET..OFFSET + 1024]) == LOGO,
+        payload == original.bytes(),
         "Expected build 746 startup image"
     );
-    payload[OFFSET..OFFSET + WIDTH].copy_from_slice(&label());
+    let control = logo_control_image(&original)?;
+    payload.copy_from_slice(control.bytes());
     let bytes = archive::encode_stored(&entries)?;
     let rebuilt = archive::read(&bytes)?;
     for (expected, actual) in entries.iter().zip(&rebuilt) {

@@ -1,0 +1,107 @@
+{
+  "layout": {
+    "member_bytes": 193412,
+    "pairs": 3023,
+    "changed_blocks": [
+      {
+        "ordinal": 2962,
+        "changed_bytes": 50
+      },
+      {
+        "ordinal": 2963,
+        "changed_bytes": 44
+      },
+      {
+        "ordinal": 2964,
+        "changed_bytes": 5
+      }
+    ]
+  },
+  "captures": {
+    "stock-2": {
+      "profile": "normal",
+      "status_sha256": "884dadfbd29043baae297c5124d8302fa77904f8628ba555a5725776b34cb77f",
+      "first_busy_duration_us": 2113965,
+      "first_busy_to_previous_idle_us": 26642956,
+      "changed_span_us": 26997,
+      "last_changed_idle_to_manifest_us": 536000
+    },
+    "0.0.4-recovery": {
+      "profile": "normal",
+      "status_sha256": "4398eec091b892566635c31254a16e4d5e1621f32c22bd9a3659722b0d99d902",
+      "first_busy_duration_us": 2113979,
+      "first_busy_to_previous_idle_us": 26643953,
+      "changed_span_us": 27002,
+      "last_changed_idle_to_manifest_us": 535998
+    },
+    "0.0.5-recovery": {
+      "profile": "normal",
+      "status_sha256": "f358735202c045486b43a8a6800d499bdbc31f1326632af2bb2eac029b26e499",
+      "first_busy_duration_us": 2113982,
+      "first_busy_to_previous_idle_us": 26646948,
+      "changed_span_us": 27011,
+      "last_changed_idle_to_manifest_us": 535986
+    },
+    "0.0.7-recovery": {
+      "profile": "normal",
+      "status_sha256": "e8ae0cea8e9d6d671f05b659fec37688413ad7935693016401d3a2360f4af121",
+      "first_busy_duration_us": 2113966,
+      "first_busy_to_previous_idle_us": 26781951,
+      "changed_span_us": 26995,
+      "last_changed_idle_to_manifest_us": 535995
+    },
+    "0.0.8-recovery": {
+      "profile": "normal",
+      "status_sha256": "1616cec07a6054207598b8b4c2e051248a4ce4915d798e68e0d20c0679e5e59e",
+      "first_busy_duration_us": 2114980,
+      "first_busy_to_previous_idle_us": 26642953,
+      "changed_span_us": 26999,
+      "last_changed_idle_to_manifest_us": 535999
+    },
+    "rf08-repeat-recovery": {
+      "profile": "normal",
+      "status_sha256": "7e28aac2558cedcb44958eb637736bfe1f42fa2636a6912a94ed35d1c9fdf0a9",
+      "first_busy_duration_us": 2113979,
+      "first_busy_to_previous_idle_us": 26724950,
+      "changed_span_us": 26996,
+      "last_changed_idle_to_manifest_us": 536014
+    },
+    "official": {
+      "profile": "normal",
+      "status_sha256": "f1dc66b6b4fe2640fd90733e84f178e7643a9fd6c5574034ef9bf62a2ec3bb43",
+      "first_busy_duration_us": 2114982,
+      "first_busy_to_previous_idle_us": 26642950,
+      "changed_span_us": 27000,
+      "last_changed_idle_to_manifest_us": 536002
+    },
+    "logo-trial": {
+      "profile": "update",
+      "status_sha256": "eab1e1d608580dcfaa41231cfa2534c1336dae2c9898ba9b9cac7b44c4b9a405",
+      "first_busy_duration_us": 2114978,
+      "first_busy_to_previous_idle_us": 26642952,
+      "changed_span_us": 27000,
+      "last_changed_idle_to_manifest_us": 536001
+    },
+    "logo-recovery": {
+      "profile": "normal",
+      "status_sha256": "b4a137393e56858e9190f880e1166caa3290fdc5d77a78288dec0cb08cdffaa2",
+      "first_busy_duration_us": 2113981,
+      "first_busy_to_previous_idle_us": 26644950,
+      "changed_span_us": 27001,
+      "last_changed_idle_to_manifest_us": 536000
+    },
+    "rf05-repeat-recovery": {
+      "profile": "normal",
+      "status_sha256": "99020d20e6db16deafdfd01a492cca589a9fd632e783a011b02f254c40d59a63",
+      "first_busy_duration_us": 2114981,
+      "first_busy_to_previous_idle_us": 26642952,
+      "changed_span_us": 27001,
+      "last_changed_idle_to_manifest_us": 535997
+    }
+  },
+  "matching_replies_per_transfer": 6048,
+  "following_pairs": 59,
+  "member_order_observed": false,
+  "validation_result": null,
+  "application_entry": null
+}

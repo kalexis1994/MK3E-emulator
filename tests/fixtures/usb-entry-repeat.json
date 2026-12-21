@@ -22,6 +22,15 @@
       ]
     },
     "pairs": 89,
+    "mode_request": {
+      "request": "ARTURIA_APP_MODE_CANDIDATE",
+      "submitted_us": 17058,
+      "family": "class",
+      "direction": "out",
+      "completed_us": 517009,
+      "phase": "complete"
+    },
+    "dfu_replies": 180,
     "final_status": "000100000700",
     "reply_counts": {
       "000000000400": 89,
@@ -57,6 +66,15 @@
       ]
     },
     "pairs": 3023,
+    "mode_request": {
+      "request": "ARTURIA_APP_MODE_CANDIDATE",
+      "submitted_us": 16466,
+      "family": "class",
+      "direction": "out",
+      "completed_us": 515857,
+      "phase": "complete"
+    },
+    "dfu_replies": 6048,
     "final_status": "000100000700",
     "reply_counts": {
       "000000000400": 3023,

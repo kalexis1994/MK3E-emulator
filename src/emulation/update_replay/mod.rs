@@ -4,11 +4,13 @@ mod boot_paths;
 mod profile_timing;
 mod public_descriptors;
 mod recordings;
+mod repeat_transfers;
 mod stm32g0_usb;
 #[cfg(test)]
 mod tests;
 mod transfer_model;
 mod usb_dfu;
+mod validation_evidence;
 
 use anyhow::{Context, Result, ensure};
 use recordings::{Recordings, Reply};
@@ -111,7 +113,7 @@ fn historical_endings(logs: Option<&Recordings>) -> Result<Vec<Value>> {
         let profile: stm32g0_usb::Profile = serde_json::from_value(row["profile"].clone())?;
         reports.push(
             json!({"label":label,"bytes":bytes,"pairs":pairs,"ending":ending,
-            "observed_profile":profile}),
+            "observed_profile":profile,"status_sha256":row["sha256"]}),
         );
     }
     ensure!(
@@ -129,7 +131,7 @@ fn paired_transition(
     measured_duration: &Value,
     logs: Option<&Recordings>,
 ) -> Result<Value> {
-    let bytes = byte_count.as_u64().context("Missing MCC byte count")?;
+    let bytes = byte_count.as_u64().context("Missing transfer size")?;
     let (keyboard, replies) = transfer_model::download(usize::try_from(bytes)?)?;
     let pairs = (replies.len() - 2) / 2;
     let terminal = status_hex(replies.last().context("Missing terminal status")?)?;
@@ -159,11 +161,14 @@ fn paired_transition(
                 .as_str()
                 .context("Missing status digest")?,
             &replies,
-            Some(request),
+            Some((request, timeline.reconnect_us)),
         )
         .with_context(|| format!("Transition {label}"))?;
     }
-    Ok(json!({"label":label,"bytes":bytes,"pairs":pairs,"terminal":terminal,"timeline":timeline}))
+    Ok(
+        json!({"label":label,"bytes":bytes,"pairs":pairs,"terminal":terminal,
+        "status_sha256":transfer["hashes"][1],"timeline":timeline}),
+    )
 }
 
 pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
@@ -177,7 +182,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
     )?;
     let (idle_count, upload_count) = verify_reads(logs)?;
     let enumeration = public_descriptors::verify_enumeration(&fixture!("boot-enumeration"))?;
-    let endings = historical_endings(logs)?;
+    let mut endings = historical_endings(logs)?;
     let official = fixture!("official-update-timeline");
     let usb = &official["usb"];
     let mut transitions = vec![paired_transition(
@@ -202,8 +207,28 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
             logs,
         )?);
     }
+    let rf05 = fixture!("usb-entry-repeat");
+    let stock_size = &official["mcc"]["progress"]["total_bytes"];
+    endings.extend(repeat_transfers::rf08(
+        &fixture!("entry-delay-activity"),
+        &fixture!("entry-delay-trial"),
+        stock_size,
+        logs,
+    )?);
+    transitions.extend(repeat_transfers::rf05(
+        &rf05,
+        &fixture!("usb-entry-trial"),
+        stock_size,
+        logs,
+    )?);
     let downloads = endings.len() + transitions.len();
     let controls = boot_paths::check_controls(&transitions, &fixture!("usb-entry-trial"))?;
+    let validation = validation_evidence::compare(
+        &fixture!("logo-transfer-comparison"),
+        &endings,
+        &transitions,
+        logs.is_some(),
+    )?;
     let mut status_count = 0;
     for report in endings.iter().chain(&transitions) {
         status_count += report["pairs"].as_u64().context("Missing pair count")? * 2 + 1;
@@ -218,6 +243,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
         "historical_endings":endings,"transitions":transitions,
         "boot_controls":controls,"detach_comparison":profile_comparison,
         "manual_enumeration":enumeration,
+        "validation_evidence":validation,
         "timing_and_profiles":"observed_inputs","bootloader_binary_executed":false,
         "application_entry":null,"bootloader_rejection":null,"processor_reset":null
     }))

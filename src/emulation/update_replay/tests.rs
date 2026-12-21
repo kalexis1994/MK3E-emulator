@@ -24,13 +24,29 @@ fn qualifier_stall_recovers_on_setup_without_latching_dfu_error() -> Result<()> 
 fn every_portable_capture_replays_without_a_firmware_file() -> Result<()> {
     let report = replay_update(None)?;
     let summary = &report["summary"];
-    assert_eq!(summary["downloads"], 12);
-    assert_eq!(summary["modeled_download_statuses"], 48710);
-    assert_eq!(summary["mode_requests"], 3);
+    assert_eq!(summary["downloads"], 16);
+    assert_eq!(summary["modeled_download_statuses"], 61014);
+    assert_eq!(summary["mode_requests"], 5);
     assert!(summary["raw_events_compared"].is_null());
+    let evidence = &report["validation_evidence"];
+    assert_eq!(evidence["equal_length_transfers"]["normal"], 9);
+    assert_eq!(evidence["equal_length_transfers"]["update"], 1);
+    assert_eq!(
+        evidence["assuming_sequential_member"]["subsequent_busy_idle_pairs"],
+        59
+    );
+    assert!(evidence["matching_raw_reply_streams"].is_null());
+    assert!(evidence["validation_result"].is_null());
     let transitions = report["transitions"].as_array().unwrap();
-    for (transition, profile) in transitions.iter().zip(["normal", "update", "normal"]) {
-        assert_eq!(transition["pairs"], 3023);
+    assert_eq!(transitions.len(), 5);
+    for (transition, (profile, pairs)) in transitions.iter().zip([
+        ("normal", 3023),
+        ("update", 3023),
+        ("normal", 3023),
+        ("update", 89),
+        ("normal", 3023),
+    ]) {
+        assert_eq!(transition["pairs"], pairs);
         assert_eq!(transition["terminal"], "000100000700");
         assert_eq!(transition["timeline"]["observed_profile"], profile);
     }
@@ -42,6 +58,27 @@ fn every_portable_capture_replays_without_a_firmware_file() -> Result<()> {
     ] {
         assert!(report.get(inference).unwrap().is_null());
     }
+    Ok(())
+}
+
+#[test]
+fn extra_control_before_reconnect_invalidates_the_observation() -> Result<()> {
+    use super::validation_evidence::verify_control_window;
+    use serde_json::json;
+    let mode = json!({"submitted_us":20,"completed_us":500});
+    let mut window = json!({
+        "origin_us":100,"limit_us":2000,"overflow":false,"trigger":"manifest",
+        "first_control":mode,"app_mode_candidates":[mode],
+        "frames":[
+            {"offset_us":20,"control_ep0":true,"phase":"submit"},
+            {"offset_us":500,"control_ep0":true,"phase":"complete"},
+            {"offset_us":900,"control_ep0":true,"phase":"submit"}
+        ]
+    });
+    verify_control_window(&window, &mode, 100, 605)?;
+    assert!(verify_control_window(&window, &mode, 101, 605).is_err());
+    window["frames"][2]["offset_us"] = json!(550);
+    assert!(verify_control_window(&window, &mode, 100, 605).is_err());
     Ok(())
 }
 

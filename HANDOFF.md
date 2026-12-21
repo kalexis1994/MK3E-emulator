@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+Start with the [validation evidence](docs/validation-evidence.md). The logo trial and nine same-size normal transfers have identical DFU replies. Five identified mode changes have no additional captured transaction before reconnect. Both archived application variants reach normal MIDI identity when started directly in Unicorn. The observable differences do not establish loader rejection or physical execution.
+
 The [RF05 repeat](docs/usb-entry-trial.md#repeat-with-failed-enumeration-monitoring) returned directly to Update in the observations. Official 1.2.1 restored normal mode. No RF05 marker or matched failed-enumeration identity appeared. Both post-transfer USB sequences matched their manual controls including the qualifier STALL. Entry and rejection remain unresolved. The monitors stopped.
 
 The [Windows history study](docs/usb-boot-history.md) aligned 21 Kernel-PnP removals across nine observation windows. The PC had a revision-specific OS descriptor cache entry for each official profile and none for RF05. The simulated guest preserved its live counter across a USB reset and restarted it on fresh entry. Physical entry is unresolved. The new event 197 failure filter has synthetic coverage only.
@@ -16,7 +18,7 @@ The [entry observations](docs/entry-observations.md) check one completed instruc
 
 The [branch study](docs/boot-paths.md) forks the detached USB peripheral before comparing outcomes. The Update observations still fit both retention in the loader and an interrupted application returning to the loader. The two RF08 instruction budgets stop inside the register loop. Neither the USB profile nor the timing comparison identifies physical entry.
 
-The [offline Update replay](docs/update-replay.md) models the USB port, DFU status sequence and Arturia mode transition separately. The local check compared 48,744 DFU events from 14 logs. Port timings and the reconnect profile remain recorded inputs. The replay never jumps to application code. Keep the Unicorn reset experiment separate until there is evidence of a physical handoff.
+The [offline Update replay](docs/update-replay.md) models the USB port, DFU status sequence and Arturia mode transition separately. The local check compared 61,052 DFU events from 18 logs. Port timings and the reconnect profile remain recorded inputs. The replay never jumps to application code. Keep the Unicorn reset experiment separate until there is evidence of a physical handoff.
 
 The [DFU upload probe](docs/dfu-upload-probe.md) saw a USB STALL and then dfuERROR with errSTALLEDPKT on the first device-selected upload request. Zero bytes were received. No firmware was written. The monitor stopped and the same port matched normal mode after the operator power-cycled the keyboard. The reason for rejection and the protection state are unknown.
 

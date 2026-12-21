@@ -84,7 +84,7 @@ impl Recordings {
         &self,
         sha256: &str,
         expected: &[Reply],
-        mode_request: Option<&Value>,
+        mode_request: Option<(&Value, u64)>,
     ) -> Result<()> {
         let path = self
             .files
@@ -102,12 +102,21 @@ impl Recordings {
         let end = events.last().context("Empty trace")?;
         ensure!(end["event"] == "stopped", "Incomplete trace");
         compare(expected, &Reply::recorded(&events)?)?;
-        if let Some(request) = mode_request {
-            let activity = &end["activity"];
-            ensure!(
-                activity["overflow"] == false && &activity["first_control"] == request,
-                "Post-manifest control mismatch"
-            );
+        if let Some((request, reconnect_us)) = mode_request {
+            let last = events
+                .iter()
+                .rev()
+                .find(|e| e["event"] == "GETSTATUS")
+                .context("Missing manifestation")?;
+            let origin = last["time_us"]
+                .as_u64()
+                .context("Missing manifestation time")?;
+            super::validation_evidence::verify_control_window(
+                &end["activity"],
+                request,
+                origin,
+                reconnect_us,
+            )?;
         }
         Ok(())
     }

@@ -3,6 +3,7 @@ mod archive;
 mod header;
 mod logo_trial;
 pub use logo_trial::build_logo_trial;
+pub(crate) use logo_trial::logo_control_image;
 pub(crate) mod startup;
 pub(crate) mod stock_capture;
 #[cfg(test)]

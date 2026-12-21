@@ -12,6 +12,14 @@ fn first_step_and_normal_enumeration_have_separate_observation_limits() -> Resul
         .map(PathBuf::from)
         .unwrap_or_else(|| DEFAULT_PACKAGE.into());
     let result = inspect_entry_observations(&ApplicationImage::open(&path)?)?;
+    let control = &result["logo_direct_boot"];
+    let physical: Value = serde_json::from_str(include_str!("fixtures/physical-usb.json"))?;
+    assert_eq!(control["initial_display_bytes_changed"], 99);
+    assert_eq!(control["same_display_after_identity"], true);
+    assert_eq!(control["configuration_bytes"], 215);
+    assert_eq!(control["identity_reply"], physical["identity"]);
+    assert_eq!(control["loader_executed"], false);
+    assert_eq!(control.get("physical_trial_entry"), Some(&Value::Null));
     let entry = &result["first_instruction"];
     let diagnostics = entry["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 5);
