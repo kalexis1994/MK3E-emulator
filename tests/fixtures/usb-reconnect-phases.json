@@ -185,11 +185,65 @@
           "profile_us": 320091
         }
       ]
+    },
+    {
+      "sha256": "d2b4757ffa999b64e8cec58a28d82fe27765b43b51d7b776043eafb165c2b0ef",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "RF08_repeat",
+          "profile": "update",
+          "disconnected_us": 104452,
+          "enumeration_start_us": 100443,
+          "reset_changes_us": [
+            150501,
+            235471
+          ],
+          "enumeration_end_us": 296824,
+          "profile_us": 317034
+        }
+      ]
+    },
+    {
+      "sha256": "5498cfdbd5d70d107b69bcd96c23683c7196c28b8ab0ec3fa472bceeb63d0b4b",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "stock08_repeat",
+          "profile": "normal",
+          "disconnected_us": 125277,
+          "enumeration_start_us": 100488,
+          "reset_changes_us": [
+            150558,
+            234988
+          ],
+          "enumeration_end_us": 298311,
+          "profile_us": 331487
+        }
+      ]
+    },
+    {
+      "sha256": "a618cf0ce7e1aa43c3de56dc432f285bf051f65d81292bd35883b2ea8ef2b771",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "stock_reference",
+          "profile": "normal",
+          "disconnected_us": 125239,
+          "enumeration_start_us": 100067,
+          "reset_changes_us": [
+            150136,
+            234200
+          ],
+          "enumeration_end_us": 293505,
+          "profile_us": 322173
+        }
+      ]
     }
   ],
   "comparison": {
     "manual_boots": 8,
-    "transfer_boots": 4,
+    "transfer_boots": 7,
     "reset_change_ranges_us": [
       [
         150120,
@@ -197,13 +251,39 @@
       ],
       [
         234156,
-        235197
+        235471
       ]
     ],
     "stock_minus_rf_disconnected_us": [
       20734,
-      20745
+      20745,
+      20825
     ],
+    "synchronized": {
+      "state_7_to_disconnect_us": {
+        "update": [
+          516133,
+          516381
+        ],
+        "normal": [
+          515845,
+          530864
+        ]
+      },
+      "detached_us": {
+        "update": [
+          104452,
+          104497
+        ],
+        "normal": [
+          125239,
+          125277
+        ]
+      },
+      "shortest_normal_minus_longest_update_us": 20742,
+      "timing_alone_identifies_request": false,
+      "cause_of_difference": null
+    },
     "processor_reset": null,
     "application_entered": null
   }

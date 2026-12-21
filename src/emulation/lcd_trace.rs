@@ -1,30 +1,28 @@
 //! Execute the original SPI routine with a bounded synthetic transmitter.
 //! Compare every physical-register write group with the ordinary fast hook.
+mod startup_clock;
 use super::{
-    board::initialize_board,
-    cortex_m::{read_word, run_until},
-    execution_trace::MachineState,
-    hardware_hooks::stop_on_error,
-    lcd_bus::*,
-    peripheral_registers,
-    reset_sequence::boot_to_main,
+    board::initialize_board, cortex_m::read_word, execution_trace::MachineState,
+    hardware_hooks::stop_on_error, lcd_bus::*, peripheral_registers, reset_sequence::boot_to_main,
 };
-use crate::firmware::{ApplicationImage, routines::*};
+use crate::{display::startup_frame, firmware::ApplicationImage};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use unicorn_engine::{HookType, MemType, RegisterARM, Unicorn};
+
+const USB_CONTROL: u64 = 0x4000_5c40;
+const USB_BCDR: u64 = 0x4000_5c58;
+const DPLUS_PULLUP: u32 = 1 << 15;
 
 #[derive(Default)]
 pub(super) struct Trace {
     events: Vec<Value>,
     bus: Bus,
     calls: usize,
+    attachment: Option<Value>,
 }
 impl Trace {
-    pub(super) fn delay(&mut self, ms: u32) {
-        self.events
-            .push(json!({"kind":"skipped_delay","argument":ms}));
-    }
     pub(super) fn synthetic(&mut self, address: u64, value: u32) {
         self.events.push(json!({"kind":"synthetic_read","address":format!("{address:08X}"),"value":format!("{value:08X}")}));
     }
@@ -62,6 +60,21 @@ fn access(
         cpu.mem_write(address, &status.to_le_bytes())?;
     } else {
         trace.events.push(json!({"kind":"guest_write","pc":format!("{pc:08X}"),"address":format!("{address:08X}"),"width":width,"value":format!("{value:08X}")}));
+        if address == USB_BCDR && value & DPLUS_PULLUP != 0 {
+            ensure!(
+                trace.attachment.is_none(),
+                "Repeated USB attachment request"
+            );
+            let frame = startup_frame(&trace.bus.transfers)?;
+            trace.attachment = Some(json!({
+                "startup_frame_sha256": format!("{:x}", Sha256::digest(frame.bytes())),
+                "pc": format!("{pc:08X}"),
+                "completed_spi_transfers": trace.bus.transfers.len(),
+                "lcd_bytes": trace.events.iter().filter(|e| e["address"] == "4001300C").count(),
+                "delay_ticks": trace.events.iter().filter_map(|e| e["ticks"].as_u64()).collect::<Vec<_>>(),
+                "physical_timing_verified": false
+            }));
+        }
         trace.bus.write(address, width, value)?;
     }
     Ok(())
@@ -77,6 +90,7 @@ fn run(image: &ApplicationImage, stalled: bool) -> Result<Trace> {
         (0x40021000, 0x400213ff),
         (0x50000000, 0x50001fff),
         (SPI, SPI + 0x3ff),
+        (USB_CONTROL, USB_BCDR + 3),
         (0x40003800, 0x40003fff),
         (STATUS, STATUS),
     ] {
@@ -91,7 +105,18 @@ fn run(image: &ApplicationImage, stalled: bool) -> Result<Trace> {
             true
         })?;
     }
-    run_until(&mut cpu, MAIN.address, START_SCHEDULER.address)?;
+    let outcome = startup_clock::run_startup(&mut cpu);
+    if stalled {
+        ensure!(
+            cpu.get_data().lcd.as_ref().unwrap().attachment.is_none(),
+            "USB attachment reached with a stalled display"
+        );
+    }
+    outcome?;
+    ensure!(
+        read_word(&cpu, USB_BCDR)? & DPLUS_PULLUP != 0,
+        "USB pull-up inactive at scheduler"
+    );
     let trace = *cpu.get_data_mut().lcd.take().unwrap();
     trace.bus.finish()?;
     Ok(trace)
@@ -120,6 +145,7 @@ pub fn trace_display(image: &ApplicationImage) -> Result<Value> {
         .count();
     Ok(json!({
         "summary":{
+            "usb_attachment":trace.attachment,
             "calls":trace.calls,
             "events":trace.events.len(),
             "tx_bytes":tx_bytes,

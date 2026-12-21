@@ -22,6 +22,10 @@ def sources():
     yield fixture("port-pulse-trial")["port"]["edges_sha256"], "normal", ["manual", "RF07", "stock07"]
     yield trial["diagnostic"]["hashes"][0], "update", ["RF08"]
     yield trial["recovery"]["hashes"][0], "update", ["stock08"]
+    repeat = fixture("entry-delay-activity")
+    yield repeat["diagnostic"]["transfer"]["hashes"][0], "update", ["RF08_repeat"]
+    yield repeat["recovery"]["transfer"]["hashes"][0], "update", ["stock08_repeat"]
+    yield fixture("official-update-timeline")["usb"]["transfer"]["hashes"][0], "update", ["stock_reference"]
 
 
 def phases(rows, baseline, labels):
@@ -40,6 +44,39 @@ def phases(rows, baseline, labels):
     return result
 
 
+def synchronized_transfers(runs):
+    first = fixture("entry-delay-trial")
+    repeat = fixture("entry-delay-activity")
+    stock = fixture("official-update-timeline")["usb"]["transfer"]
+    records = {
+        "RF08": first["diagnostic"], "stock08": first["recovery"],
+        "RF08_repeat": repeat["diagnostic"]["transfer"],
+        "stock08_repeat": repeat["recovery"]["transfer"], "stock_reference": stock,
+    }
+    groups = {"update": [], "normal": []}
+    for label, record in records.items():
+        boot = runs[label]
+        timing = record["timing"]
+        expected = "update" if label.startswith("RF") else "normal"
+        require(record["terminal_reply"] == "000100000700" and expected == timing["stage"] == boot["profile"],
+                "Unexpected terminal status or profile")
+        require(boot["disconnected_us"] == timing["detached_us"]
+                and boot["profile_us"] == timing["connect_to_profile_us"]
+                and record["manifest_to_profile_us"] == timing["manifest_to_disconnect_us"]
+                + timing["detached_us"] + timing["connect_to_profile_us"], "Inconsistent hub timeline")
+        groups[expected].append(timing)
+
+    def ranges(key):
+        return {stage: [min(values), max(values)] for stage, rows in groups.items()
+                if (values := [row[key] for row in rows])}
+
+    before = ranges("manifest_to_disconnect_us")
+    detached = ranges("detached_us")
+    return dict(state_7_to_disconnect_us=before, detached_us=detached,
+                shortest_normal_minus_longest_update_us=detached["normal"][0] - detached["update"][1],
+                timing_alone_identifies_request=False, cause_of_difference=None)
+
+
 def compare(sessions):
     require([(s["sha256"], s["baseline"], [r["label"] for r in s["boots"]]) for s in sessions]
             == list(sources()), "Mismatched source history")
@@ -50,7 +87,7 @@ def compare(sessions):
                 < boot["enumeration_end_us"] <= boot["profile_us"], "Reset pattern differs")
     runs = {r["label"]: r for r in boots if r["label"] != "manual"}
     deltas = []
-    for test in ("07", "08"):
+    for test in ("07", "08", "08_repeat"):
         attempt, stock = runs["RF"+test], runs["stock"+test]
         require(attempt["profile"] == "update" and stock["profile"] == "normal", "Unexpected profile")
         deltas.append(stock["disconnected_us"] - attempt["disconnected_us"])
@@ -60,7 +97,7 @@ def compare(sessions):
         ranges.append([min(values), max(values)])
     return dict(manual_boots=len(boots)-len(runs), transfer_boots=len(runs),
                 reset_change_ranges_us=ranges, stock_minus_rf_disconnected_us=deltas,
-                processor_reset=None, application_entered=None)
+                synchronized=synchronized_transfers(runs), processor_reset=None, application_entered=None)
 
 
 def replay():

@@ -128,8 +128,9 @@ fn observe_entry(cpu: &mut Unicorn<MachineState>, routine: Routine) -> Result<()
         }
         DELAY => {
             let delay = cpu.reg_read(RegisterARM::R0)? as u32;
-            if let Some(lcd) = cpu.get_data_mut().lcd.as_mut() {
-                lcd.delay(delay);
+            if cpu.get_data().lcd.is_some() {
+                // The detailed trace executes the guest loop and supplies SysTick separately.
+                return Ok(());
             }
             if cpu.get_data().panel.is_none() {
                 cpu.get_data_mut().trace.delay_arguments.push(delay);

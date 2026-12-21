@@ -19,12 +19,16 @@ The [cross-project test](small-link.md#repeatable-verification) uses the same pe
 
 ## Original build 746 evidence
 
-`lcd-trace` writes `out/lcd-trace.json`. Events are in execution order. Each guest write has its PC, address, width and value. Other events mark skipped delays, calls to the transmit function and synthetic readiness supplied by the model. Values in the events are hexadecimal strings except for counts, widths and delay arguments.
+`lcd-trace` writes `out/lcd-trace.json`. Events are in execution order. Each guest write has its PC, address, width and value. Other events record guest delays with synthetic ticks, calls to the transmit function and synthetic readiness supplied by the model. Values in the events are hexadecimal strings except for counts, widths and delay arguments.
 
 - The original SPI handle at 0x20001818 points to SPI1 at 0x40013000. GPIOB alternate function zero is selected for PB3 and PB5. The assumed signal names follow the [STM32G0B1 datasheet](https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf) and [RM0444](https://www.st.com/resource/en/reference_manual/dm00371828.pdf). The chip is still a candidate.
-- PB6 goes high, low, high with two intercepted delays of 5. PB7 is active-low select. PB4 is high for data. CR1 is 0x0307 before enable and CR2 is 0x1700. In this mode the lab executes the original transmit routine and captures byte writes to 0x4001300C.
+- PB6 goes high, low, high with two delay requests of 5. PB7 is active-low select. PB4 is high for data. CR1 is 0x0307 before enable and CR2 is 0x1700. In this mode the lab executes the original transmit routine and captures byte writes to 0x4001300C.
 - The original application's 58 transfer groups and 2,107 bytes exactly match the fast hook. The synthetic transmitter returns one busy sample per write before reporting TXE. The stalled run must terminate at the model's poll limit. This does not measure the physical SPI rate or verify the original driver's timeout under a real tick.
 - LCD command order, the column offset of four, and eight 128-byte vertical pages are checked separately. The independent driver sends a blank first frame followed by the RF waiting screen. Only stock traffic is compared to stock. All 1,024 final native image bytes are compared to the waiting screen of the mailbox guest.
+
+The [startup clock](../src/emulation/lcd_trace/startup_clock.rs) follows the two calls at 0x08009634 and 0x08009644. In the detailed trace each original delay loop first polls with its counter frozen. The loop repeats. The harness then invokes the original SysTick vector as a subroutine between polls, restoring the interrupted CPU registers and keeping the guest RAM changes. SysTick control is 7 and reload is 63999. Both loops return after six increments, consistent with the guest adding one tick to the requested five. The ordinary fast rendering path still skips delays.
+
+At 0x08014814 the guest sets the modeled D+ pull-up bit after all 58 SPI transfers and 2107 bytes. The trace decodes the frame available at that exact instruction. Its digest matches the independent startup logo reference in the firmware execution tests. The stalled SPI run reaches the model's poll limit before this request. Tick injection only covers the two waits. The test models neither continuous interrupts nor elapsed SPI time. A missing USB connection cannot by itself identify the last executed instruction. See the [five physical transfers](after-manifestation.md#where-the-synchronized-captures-diverge).
 
 ## Native application
 

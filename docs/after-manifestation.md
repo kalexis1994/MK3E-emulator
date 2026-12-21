@@ -41,9 +41,9 @@ The first reply differs by 28.016 ms. Disconnect through profile differs by 28.6
 
 The [RF 07 guest](port-pulse-trial.md) has no descriptor handler. The sustained MCU Flash profile and single language reply show that Update was serving USB again. There is no positive marker of RF 07 execution. A loader decision and a brief application entry followed by an early reset remain observationally compatible. Repeating the same image would provide no unique entry signal.
 
-## Hub reset changes across twelve reconnects
+## Hub reset changes across fifteen reconnects
 
-The [phase record](../tests/fixtures/usb-reconnect-phases.json) replays seven complete USBHUB3 traces with known hashes. There are eight manual boots, two diagnostic attempts and two official recoveries. Time zero for each reset-change column is the new connection. Disconnected time precedes that origin.
+The [phase record](../tests/fixtures/usb-reconnect-phases.json) replays ten complete USBHUB3 traces with known hashes. There are eight manual boots, three diagnostic attempts, three official recoveries and an independent official installation. Time zero for each reset-change column is the new connection. Disconnected time precedes that origin.
 
 | Transfer | Disconnected | Enumeration begins | First reset change | Second reset change | Enumeration ends | Profile |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -51,12 +51,28 @@ The [phase record](../tests/fixtures/usb-reconnect-phases.json) replays seven co
 | Official after RF 07 | 125.228 ms | 100.473 ms | 150.539 ms | 234.948 ms | 297.417 ms | Normal |
 | RF 08 | 104.497 ms | 100.193 ms | 150.256 ms | 234.186 ms | 295.502 ms | Update |
 | Official after RF 08 | 125.242 ms | 100.508 ms | 150.572 ms | 234.289 ms | 295.317 ms | Normal |
+| RF 08 repeat | 104.452 ms | 100.443 ms | 150.501 ms | 235.471 ms | 296.824 ms | Update |
+| Official after repeat | 125.277 ms | 100.488 ms | 150.558 ms | 234.988 ms | 298.311 ms | Normal |
+| Official with MCC log | 125.239 ms | 100.067 ms | 150.136 ms | 234.200 ms | 293.505 ms | Normal |
 
-All twelve reconnects had exactly two USB port reset-change indications. The first was 150.120–150.682 ms after connection and the second was 234.156–235.197 ms after connection. Every indication fell between enumeration start and completion. These events provide no evidence of a processor reset during the preceding disconnect.
+All fifteen reconnects had exactly two USB port reset-change indications. The first was 150.120–150.682 ms after connection and the second was 234.156–235.471 ms after connection. Every indication fell between enumeration start and completion. These events provide no evidence of a processor reset during the preceding disconnect.
 
-The official minus diagnostic disconnected intervals were 20.734 and 20.745 ms. The agreement across two pairs suggests a repeatable difference before host enumeration. The observation includes both sides of a disconnect and cannot locate the firmware decision. Manual disconnect intervals include the owner's power-off time and are excluded from the duration comparison.
+The official minus diagnostic disconnected intervals were 20.734, 20.745 and 20.825 ms. The agreement across three pairs suggests a repeatable difference before host enumeration. The observation includes both sides of a disconnect and cannot locate the firmware decision. Manual disconnect intervals include the owner's power-off time and are excluded from the duration comparison.
 
-In the synchronized [RF 08 trial](entry-delay-trial.md), the final state 7 response preceded disconnect by 516.381 ms. Connection resumed at 620.878 ms and Update was identified at 935.611 ms. Under the recorded clock and execution assumptions even the entire interval from the initial GETSTATE request to the Update profile (1123.636 ms) was too short for the 2097.152 ms countdown. The observation excludes a completed countdown on that path. It leaves a skipped application and interrupted execution indistinguishable. The 3 µs spread in detached time across RF attempts has no precision guarantee and cannot bound the number of instructions executed.
+In the synchronized [RF 08 trial](entry-delay-trial.md), the final state 7 response preceded disconnect by 516.381 ms. Connection resumed at 620.878 ms and Update was identified at 935.611 ms. Under the recorded clock and execution assumptions even the entire interval from the initial GETSTATE request to the Update profile (1123.636 ms) was too short for the 2097.152 ms countdown. The observation excludes a completed countdown on that path. It leaves a skipped application and interrupted execution indistinguishable. The 45 µs spread in detached time across all three RF attempts has no precision guarantee and cannot bound the number of instructions executed.
+
+## Where the synchronized captures diverge
+
+The two RF 08 runs and three official 1.2.1 runs share a common USB and hub time base within each recording. The [independent official run](official-update-timeline.md) also has the MCC log. RF 07 lacks a shared origin and is excluded from the five-run comparison. All five transfers end with the same six DFU status bytes. The different transfer lengths make total download time a poor comparison.
+
+| Interval | RF 08, two runs | Official, three runs |
+| --- | ---: | ---: |
+| Final GETSTATUS to disconnect | 516.133–516.381 ms | 515.845–530.864 ms |
+| Disconnect to reconnect | 104.452–104.497 ms | 125.239–125.277 ms |
+
+After the common final reply, the first interval above overlaps across outcomes. The disconnected interval separates the five observations by at least 20.742 ms. This is a sample gap, with no guarantee of separation on another host or future trial. USBHUB3 observes the port returning before Windows identifies the device. Only the later profile distinguishes Update from normal with independent evidence.
+
+The [stock LCD trace](native-lcd.md#original-build-746-evidence) shows work between entry into the application and the USB pull-up. It includes two six-tick delays and 2107 SPI bytes. The disconnected interval can therefore include application startup. Subtracting either the tick count or the entire sample gap as a bootloader execution time would require physical timing evidence that is absent. RF 08 does not implement this LCD path. These results cannot determine whether it executed briefly.
 
 ## Activity after a status reply
 

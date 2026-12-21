@@ -76,16 +76,29 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual([f["offset_us"] for f in data["activity"]], [73, 2998])
         self.assertIsNone(data["application_entered"])
 
-    def test_hub_changes_are_common_to_all_twelve_boots(self):
+    def test_hub_changes_are_common_to_all_fifteen_boots(self):
         data = fixture("usb-reconnect-phases")
         result = phases.compare(data["sessions"])
         self.assertEqual(result, data["comparison"])
         self.assertEqual(result["manual_boots"], 8)
-        self.assertEqual(result["transfer_boots"], 4)
-        self.assertEqual(result["stock_minus_rf_disconnected_us"], [20734, 20745])
+        self.assertEqual(result["transfer_boots"], 7)
+        self.assertEqual(result["stock_minus_rf_disconnected_us"], [20734, 20745, 20825])
         self.assertIsNone(result["processor_reset"])
         data["sessions"][0]["boots"][0]["reset_changes_us"][0] = -1
         with self.assertRaisesRegex(ValueError, "pattern"):
+            phases.compare(data["sessions"])
+
+    def test_disconnected_duration_separates_the_five_synchronized_transfers(self):
+        data = fixture("usb-reconnect-phases")
+        timing = phases.compare(data["sessions"])["synchronized"]
+        before = timing["state_7_to_disconnect_us"]
+        self.assertLess(before["normal"][0], before["update"][0])
+        self.assertGreater(before["normal"][1], before["update"][1])
+        self.assertEqual(timing["shortest_normal_minus_longest_update_us"], 20742)
+        self.assertFalse(timing["timing_alone_identifies_request"])
+        self.assertIsNone(timing["cause_of_difference"])
+        data["sessions"][-1]["boots"][0]["disconnected_us"] += 1
+        with self.assertRaisesRegex(ValueError, "Inconsistent hub timeline"):
             phases.compare(data["sessions"])
 
     @unittest.skipUnless((phases.OUT / "paired-27bdcad7eb5d/result.json").exists(), "Private logs required")

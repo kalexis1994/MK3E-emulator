@@ -17,6 +17,26 @@ fn stock_spi_and_native_reset_have_separate_matching_oracles() -> Result<()> {
     assert_eq!(trace["summary"]["tx_bytes"], 2107);
     assert_eq!(trace["summary"]["stalled_bus_stopped"], true);
     assert_eq!(trace["summary"]["matches_fast_hook"], true);
+    let attachment = &trace["summary"]["usb_attachment"];
+    assert_eq!(attachment["pc"], "08014814");
+    assert_eq!(attachment["completed_spi_transfers"], 58);
+    assert_eq!(attachment["lcd_bytes"], 2107);
+    // Same independent startup frame used by firmware_execution.rs.
+    assert_eq!(
+        attachment["startup_frame_sha256"],
+        "a6b0748d1480ae6745a905cdcc7669795aae3006186776389e6d1c3f64374309"
+    );
+    assert_eq!(attachment["delay_ticks"], json!([6, 6]));
+    assert_eq!(attachment["physical_timing_verified"], false);
+    let events = trace["events"].as_array().unwrap();
+    let delays: Vec<_> = events.iter().filter(|e| e["kind"] == "delay").collect();
+    assert_eq!(delays.len(), 2);
+    for delay in delays {
+        assert_eq!(delay["stationary_poll_repeated"], true);
+        assert_eq!(delay["argument"], 5);
+        assert_eq!(delay["systick_control"], 7);
+        assert_eq!(delay["systick_reload"], 63_999);
+    }
     let pins = &trace["wiring"]["buttons"];
     for (i, pin) in [9, 10, 15, 8, 9].into_iter().enumerate() {
         assert_eq!(pins[i]["row_pb"], 14);
