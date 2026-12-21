@@ -176,6 +176,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
         &fixture!("usb-string-labels"),
     )?;
     let (idle_count, upload_count) = verify_reads(logs)?;
+    let enumeration = public_descriptors::verify_enumeration(&fixture!("boot-enumeration"))?;
     let endings = historical_endings(logs)?;
     let official = fixture!("official-update-timeline");
     let usb = &official["usb"];
@@ -216,6 +217,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
             "raw_events_compared": raw_events, "public_string_reads":descriptor_reads},
         "historical_endings":endings,"transitions":transitions,
         "boot_controls":controls,"detach_comparison":profile_comparison,
+        "manual_enumeration":enumeration,
         "timing_and_profiles":"observed_inputs","bootloader_binary_executed":false,
         "application_entry":null,"bootloader_rejection":null,"processor_reset":null
     }))

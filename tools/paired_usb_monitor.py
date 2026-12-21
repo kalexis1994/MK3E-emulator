@@ -28,7 +28,9 @@ def monitor(port, bus, device, tag, baseline="update", trigger="manifest", *, mc
     folder.mkdir(exist_ok=False)
     run = runpy.run_path(str(Path(__file__).with_name("keylab_port_edges.py")))["run"]
     listen = runpy.run_path(str(Path(__file__).with_name("keylab_status.py")))["listen"]
-    activity = runpy.run_path(str(Path(__file__).with_name("usb_activity_window.py")))["ActivityWindow"](trigger)
+    windows = runpy.run_path(str(Path(__file__).with_name("usb_activity_window.py")))
+    activity = (windows["EnumerationWindow"]() if trigger == "enumeration"
+                else windows["ActivityWindow"](trigger))
     precise_time = c.WinDLL("kernel32").GetSystemTimePreciseAsFileTime
     precise_time.argtypes = [c.POINTER(c.c_uint64)]
     precise_time.restype = None
@@ -94,7 +96,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--from-normal", action="store_true")
     mode.add_argument("--idle-window", action="store_true", help="Calibrate timing after the first idle status")
+    mode.add_argument("--enumeration", action="store_true", help="Observe EP0 metadata on manual power cycles")
     args = parser.parse_args()
-    baseline = "normal" if args.from_normal else "update"
+    baseline = "normal" if args.from_normal or args.enumeration else "update"
+    trigger = "enumeration" if args.enumeration else "idle" if args.idle_window else "manifest"
     raise SystemExit(monitor(args.port, args.bus, args.device, args.session, baseline,
-                             "idle" if args.idle_window else "manifest", mcc_clock=args.mcc_clock))
+                             trigger, mcc_clock=args.mcc_clock))

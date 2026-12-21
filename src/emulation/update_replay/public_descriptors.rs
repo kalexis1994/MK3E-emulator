@@ -18,7 +18,9 @@ pub(super) fn verify(profile: &Value, reads: &Value, labels: &Value) -> Result<u
         (5, &strings["additional_labels"][1]["text"]),
         (6, &strings["interface_label"]),
     ] {
-        let bytes = keyboard.descriptor(0x0300 + index, 256)?;
+        let bytes = keyboard
+            .descriptor(0x0300 + index, 256)?
+            .context("Unexpected string stall")?;
         let words = bytes[2..]
             .chunks_exact(2)
             .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
@@ -48,7 +50,11 @@ pub(super) fn verify(profile: &Value, reads: &Value, labels: &Value) -> Result<u
                         .context("Missing request size")?,
                 )?;
                 ensure!(
-                    event["returned"] == keyboard.descriptor(value, requested)?.len(),
+                    event["returned"]
+                        == keyboard
+                            .descriptor(value, requested)?
+                            .context("Unexpected descriptor stall")?
+                            .len(),
                     "Descriptor {value:#x} response length differs"
                 );
                 count += 1;
@@ -57,4 +63,33 @@ pub(super) fn verify(profile: &Value, reads: &Value, labels: &Value) -> Result<u
     }
     ensure!(count == 16, "Incomplete public descriptor captures");
     Ok(count)
+}
+
+pub(super) fn verify_enumeration(evidence: &Value) -> Result<Value> {
+    let profiles = &evidence["control"]["profiles"];
+    let mut keyboard = KeyLabUpdate::start()?;
+    let mut sequence = Vec::new();
+    for (name, descriptor, requested) in [
+        ("device", 0x0100, 18),
+        ("qualifier", 0x0600, 10),
+        ("languages", 0x0300, 256),
+    ] {
+        let response = keyboard.descriptor(descriptor, requested)?;
+        let transaction = json!({
+            "request": name, "requested": requested,
+            "returned": response.as_ref().map_or(0,Vec::len),
+            "usb_status": if response.is_none() {"0xc0000004"} else {"0x00000000"}
+        });
+        for profile in ["update", "normal"] {
+            ensure!(
+                profiles[profile][sequence.len()] == transaction,
+                "Manual {profile} enumeration differs at {name}"
+            );
+        }
+        sequence.push(transaction);
+    }
+    Ok(
+        json!({"common_control_prefix":sequence, "modeled_next_dfu_state":keyboard.get_state()?,
+        "historical_failed_request_identity":null}),
+    )
 }

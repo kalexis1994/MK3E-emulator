@@ -1,4 +1,4 @@
-"""Bounded timing metadata for the selected address after a DFU reply. No payloads."""
+"""Bounded USB timing and control metadata during enumeration or after a DFU reply."""
 from struct import Struct
 
 BASE_HEADER = Struct("<HQIHBHHBBI")
@@ -21,14 +21,70 @@ MAX_EVENTS = 256
 TRIGGERS = {"manifest": "000100000700", "idle": "000000000200"}
 
 
+def public_control_name(setup):
+    """Classify public setup fields without recording values or string contents."""
+    kind, request, value, index, length = setup
+    if (kind, request) == (0x80, 6):
+        if value >> 8 == 3:
+            return {0: "languages", 0xee: "os_string"}.get(value & 255, "string")
+        return {1: "device", 2: "configuration", 6: "qualifier", 15: "bos"}.get(
+            value >> 8, "other_descriptor")
+    if (kind, request, value, index, length) == (0x21, 0xf3, 0, 0, 0):
+        return APP_MODE_LABEL
+    if (kind, request) == (0, 9):
+        return "set_configuration"
+    return PUBLIC_REQUESTS.get((kind, request), "other") if index == 0 else "other"
+
+
+class EnumerationWindow:
+    """Address-filtered control metadata. Retain neither payloads nor IRP identifiers."""
+    def __init__(self):
+        self.pending = {}
+        self.result = dict(trigger="enumeration", controls=[], overflow=False, unmatched=0)
+
+    def observe_status(self, stamp, payload):
+        """Manual boot monitoring is active immediately, without a DFU trigger."""
+
+    def observe_frame(self, stamp, packet, bus, device):
+        if len(packet) < BASE_HEADER.size:
+            raise ValueError("Short USBPcap header")
+        header, token, status, _, info, root, address, ep, kind, size = BASE_HEADER.unpack_from(packet)
+        if (root, address) != (bus, device):
+            raise ValueError("Unexpected USB address")
+        if kind != 2 or ep & 127 or header != 28 or len(packet) < header:
+            return
+        controls = self.result["controls"]
+        if info == 0 and packet[27] == 0:
+            if len(controls) >= MAX_EVENTS:
+                self.result["overflow"] = True
+                return
+            if token in self.pending or len(packet) < 36 or size < 8:
+                raise ValueError("Ambiguous control setup")
+            setup = SETUP.unpack_from(packet, header)
+            record = dict(submitted_us=stamp, request=public_control_name(setup),
+                          direction="in" if setup[0] & 128 else "out", requested=setup[4])
+            controls.append(record)
+            self.pending[token] = record
+        elif info == 1 and packet[27] == 3:
+            record = self.pending.pop(token, None)
+            if record is None:
+                self.result["unmatched"] += 1
+                return
+            if stamp < record["submitted_us"]:
+                raise ValueError("Control completion before setup")
+            record.update(completed_us=stamp, returned=size, usb_status=f"0x{status:08x}")
+
+
 class ActivityWindow:
     def __init__(self, trigger):
         self.expected = TRIGGERS[trigger]
+        self.enumeration = EnumerationWindow() if trigger == "manifest" else None
         self._pending = {}
         self.result = dict(trigger=trigger, origin_us=None, limit_us=LIMIT_US,
                            overflow=False, frames=[])
-        if trigger == "manifest":
+        if self.enumeration is not None:
             self.result["app_mode_candidates"] = []
+            self.result["control_metadata"] = self.enumeration.result
 
     def observe_status(self, stamp, payload):
         if self.result["origin_us"] is None and payload.hex() == self.expected:
@@ -50,6 +106,8 @@ class ActivityWindow:
         if len(frames) >= MAX_EVENTS:
             self.result["overflow"] = True
             return
+        if self.enumeration is not None:
+            self.enumeration.observe_frame(offset, packet, bus, device)
         phase = "submit" if not info else ("failed" if status else "complete")
         control = kind == 2 and endpoint & 127 == 0
         if control and header == 28 and len(packet) >= header:

@@ -43,7 +43,8 @@ impl KeyLabUpdate {
         })
     }
 
-    pub fn descriptor(&mut self, value: u16, requested: usize) -> Result<Vec<u8>> {
+    /// None indicates a control pipe STALL, distinct from a successful empty reply.
+    pub fn descriptor(&mut self, value: u16, requested: usize) -> Result<Option<Vec<u8>>> {
         self.usb.begin_update_setup()?;
         let mut bytes = match value {
             0x0100 => vec![
@@ -51,6 +52,10 @@ impl KeyLabUpdate {
             ],
             0x0200 => CONFIGURATION.to_vec(),
             0x0300 => vec![4, 3, 9, 4],
+            0x0600 if requested == 10 => {
+                self.usb.stall();
+                return Ok(None);
+            }
             _ => {
                 let label = match value {
                     0x0301 => "Arturia",
@@ -67,7 +72,7 @@ impl KeyLabUpdate {
             }
         };
         bytes.truncate(requested);
-        Ok(bytes)
+        Ok(Some(bytes))
     }
 
     pub fn get_state(&mut self) -> Result<String> {

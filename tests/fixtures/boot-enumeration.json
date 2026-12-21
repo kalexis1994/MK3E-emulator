@@ -1,0 +1,277 @@
+{
+  "control": {
+    "baseline": "normal",
+    "clock": "system-relative-us",
+    "max_skew_us": 68,
+    "errors": [],
+    "edges_sha256": "7d7861b1c1f4b0edc8f7b224303311b9540db128717cece1fb7fccf0a6f93e4a",
+    "status_sha256": "c6fd84b588a486949ef643afd53bf199361552bd99bb0427e944624f3497af19",
+    "profiles": {
+      "update": [
+        {
+          "request": "device",
+          "requested": 18,
+          "returned": 18,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "qualifier",
+          "requested": 10,
+          "returned": 0,
+          "usb_status": "0xc0000004"
+        },
+        {
+          "request": "languages",
+          "requested": 256,
+          "returned": 4,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 16,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 46,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 34,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 9,
+          "returned": 9,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 27,
+          "returned": 27,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "set_configuration",
+          "requested": 0,
+          "returned": 0,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 9,
+          "returned": 9,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 27,
+          "returned": 27,
+          "usb_status": "0x00000000"
+        }
+      ],
+      "normal": [
+        {
+          "request": "device",
+          "requested": 18,
+          "returned": 18,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "qualifier",
+          "requested": 10,
+          "returned": 0,
+          "usb_status": "0xc0000004"
+        },
+        {
+          "request": "languages",
+          "requested": 256,
+          "returned": 4,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 16,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 40,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 34,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 9,
+          "returned": 9,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 215,
+          "returned": 215,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "set_configuration",
+          "requested": 0,
+          "returned": 0,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 9,
+          "returned": 9,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "configuration",
+          "requested": 215,
+          "returned": 215,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "languages",
+          "requested": 256,
+          "returned": 4,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "languages",
+          "requested": 256,
+          "returned": 4,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 50,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 50,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 56,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 56,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 56,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 56,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 48,
+          "usb_status": "0x00000000"
+        },
+        {
+          "request": "string",
+          "requested": 256,
+          "returned": 48,
+          "usb_status": "0x00000000"
+        }
+      ]
+    }
+  },
+  "history": {
+    "rf08_repeat": {
+      "profile": "update",
+      "status_sha256": "b8ce62bc0042b5ce035042422cfb7d3aea331a73bdb0286293fc03b6dda5bb86",
+      "completions": 11,
+      "failed_positions": [
+        2
+      ],
+      "language_positions": [
+        3
+      ]
+    },
+    "rf08_recovery": {
+      "profile": "normal",
+      "status_sha256": "7e28aac2558cedcb44958eb637736bfe1f42fa2636a6912a94ed35d1c9fdf0a9",
+      "completions": 21,
+      "failed_positions": [
+        2
+      ],
+      "language_positions": [
+        3,
+        12,
+        13
+      ]
+    },
+    "official": {
+      "profile": "normal",
+      "status_sha256": "f1dc66b6b4fe2640fd90733e84f178e7643a9fd6c5574034ef9bf62a2ec3bb43",
+      "completions": 21,
+      "failed_positions": [
+        2
+      ],
+      "language_positions": [
+        3,
+        12,
+        13
+      ]
+    },
+    "logo": {
+      "profile": "update",
+      "status_sha256": "eab1e1d608580dcfaa41231cfa2534c1336dae2c9898ba9b9cac7b44c4b9a405",
+      "completions": 11,
+      "failed_positions": [
+        2
+      ],
+      "language_positions": [
+        3
+      ]
+    },
+    "logo_recovery": {
+      "profile": "normal",
+      "status_sha256": "b4a137393e56858e9190f880e1166caa3290fdc5d77a78288dec0cb08cdffaa2",
+      "completions": 21,
+      "failed_positions": [
+        2
+      ],
+      "language_positions": [
+        3,
+        12,
+        13
+      ]
+    }
+  },
+  "comparison": {
+    "matching_sequences": 5,
+    "historical_failed_request_identity": null,
+    "application_entry": null,
+    "bootloader_rejected": null
+  }
+}

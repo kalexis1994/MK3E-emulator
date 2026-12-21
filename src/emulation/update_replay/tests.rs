@@ -9,6 +9,18 @@ use super::{
 use anyhow::Result;
 
 #[test]
+fn qualifier_stall_recovers_on_setup_without_latching_dfu_error() -> Result<()> {
+    let mut keyboard = KeyLabUpdate::start()?;
+    assert_eq!(keyboard.descriptor(0x0600, 10)?, None);
+    assert_eq!(keyboard.descriptor(0x0300, 256)?, Some(vec![4, 3, 9, 4]));
+    assert_eq!(keyboard.get_state()?, "02");
+    assert!(keyboard.first_upload()?);
+    assert_eq!(keyboard.descriptor(0x0300, 256)?, Some(vec![4, 3, 9, 4]));
+    assert_eq!(keyboard.get_status()?, "0f0000000a00");
+    Ok(())
+}
+
+#[test]
 fn every_portable_capture_replays_without_a_firmware_file() -> Result<()> {
     let report = replay_update(None)?;
     let summary = &report["summary"];

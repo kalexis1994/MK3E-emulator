@@ -20,6 +20,7 @@ The portable command uses versioned evidence in [tests/fixtures](../tests/fixtur
 
 | Evidence | Inputs | Checks |
 | --- | --- | --- |
+| [Manual enumeration](boot-enumeration.md) | Passive Update and normal power cycles | First three control outcomes, including the qualifier STALL and the following successful language read |
 | [Profile](../tests/fixtures/physical-update-usb.json) and [labels](../tests/fixtures/usb-string-labels.json) | Public descriptor selections | Device and configuration bytes, five labels and 16 requested response lengths |
 | [Early idle](../tests/fixtures/dfu-early-status.json) and [first upload](../tests/fixtures/dfu-upload-probe.json) | Read order and one observed idle upload scenario | 15 idle replies and seven probe events including STALL and persistent error |
 | [Nine historical transfers](../tests/fixtures/dfu-transfer-endings.json) | Application size plus the 64-byte member prefix | Derive the block count by rounding up to 64 bytes, check final three replies per capture and 30,569 modeled status replies in total |

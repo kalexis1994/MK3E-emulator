@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [manual enumeration comparison](docs/boot-enumeration.md) identified a Device Qualifier STALL in both Update and normal boots with MCC closed. Five older post-DFU windows match the failure position and language sequence. Their second request type remains unknown. This failure position cannot distinguish application entry from rejection.
+
 The [entry observations](docs/entry-observations.md) check one completed instruction in five matching historical diagnostics. None exposed a peripheral write. In a separate build 746 run through normal USB enumeration, the guest did not read the candidate reset flags. No hardware reset cause was observed.
 
 The [branch study](docs/boot-paths.md) forks the detached USB peripheral before comparing outcomes. The Update observations still fit both retention in the loader and an interrupted application returning to the loader. The two RF08 instruction budgets stop inside the register loop. Neither the USB profile nor the timing comparison identifies physical entry.
