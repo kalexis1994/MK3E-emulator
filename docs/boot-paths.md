@@ -11,6 +11,8 @@ Run both commands from this repository. The first command works with the portabl
 
 ## One visible result can have multiple histories
 
+The [first-instruction experiment](entry-observations.md) tests the first CPU step and checks whether a later modeled stock boot exposes reset flags.
+
 In `update-replay.json`, each identified application-mode transition contains `timeline.candidate_paths`. The [branch model](../src/emulation/update_replay/boot_paths.rs) clones the detached peripheral after the same DFU sequence and mode request. Every candidate uses its own copy. Only after simulation does the comparison read the observed profile. The supplied clock intervals place events on the host timeline. They are common to all enumerating branches.
 
 | Hypothetical path | Next visible result |

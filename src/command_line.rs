@@ -68,6 +68,8 @@ enum Command {
     LcdTrace,
     /// Count stock reset-to-USB instructions and compare offline startup scenarios.
     BootTimeline,
+    /// Single-step archived diagnostic builds and check stock reset flag visibility.
+    EntryObservations,
     /// Replay the Update USB profile and DFU captures offline, without a firmware package.
     ReplayUpdate {
         /// Also verify all matching status-*/events.jsonl files under this directory.
@@ -256,6 +258,11 @@ pub fn run() -> Result<()> {
             let [normal, timeout] = keylab61_lab::emulation::local_bank_previews(&image)?;
             normal.save_preview(&output.join("native-banks.png"))?;
             timeout.save_preview(&output.join("native-banks-clock-timeout.png"))?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::EntryObservations => {
+            let report = keylab61_lab::emulation::inspect_entry_observations(&image)?;
+            output_files::write_json(&output, "entry-observations.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::BootTimeline => {

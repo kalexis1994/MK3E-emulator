@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [entry observations](docs/entry-observations.md) check one completed instruction in five matching historical diagnostics. None exposed a peripheral write. In a separate build 746 run through normal USB enumeration, the guest did not read the candidate reset flags. No hardware reset cause was observed.
+
 The [branch study](docs/boot-paths.md) forks the detached USB peripheral before comparing outcomes. The Update observations still fit both retention in the loader and an interrupted application returning to the loader. The two RF08 instruction budgets stop inside the register loop. Neither the USB profile nor the timing comparison identifies physical entry.
 
 The [offline Update replay](docs/update-replay.md) models the USB port, DFU status sequence and Arturia mode transition separately. The local check compared 48,744 DFU events from 14 logs. Port timings and the reconnect profile remain recorded inputs. The replay never jumps to application code. Keep the Unicorn reset experiment separate until there is evidence of a physical handoff.

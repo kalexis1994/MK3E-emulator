@@ -4,6 +4,8 @@ A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The a
 
 ## Replay Update offline
 
+Run `./build.ps1 run --locked -- entry-observations --output out/boot-evidence` with the original package to check [first-instruction and reset evidence](docs/entry-observations.md) in Unicorn.
+
 Run `./build.ps1 run --locked -- replay-update` for the [USB and DFU model](docs/update-replay.md). This command needs neither an installed package nor a connected device. Add `--captures out` on the original capture PC to compare each modeled DFU reply with the recorded events.
 
 ## Read the idle Update state on Windows

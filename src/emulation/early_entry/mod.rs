@@ -1,5 +1,6 @@
 //! RF 06 records CPU state before any peripheral access, offline.
 mod comparison;
+pub(super) mod first_instruction;
 mod machine;
 mod record;
 #[cfg(test)]
