@@ -1,6 +1,21 @@
 # KeyLab Essential 61 mk3 auxiliary controls 0.0.14
 
-The 0.0.14 lab build extends [0.0.13](small-velocity.md) with nine faders, nine rotary encoders, pitch, modulation and pedal readings. The physical keyboard still runs 0.0.13. This build has only been exercised offline. The USB identity is private and shared.
+The 0.0.14 lab build extends [0.0.13](small-velocity.md) with nine faders, nine rotary encoders, pitch, modulation and pedal readings. The physical keyboard runs 0.0.14. Both diagnostics have ended. The USB identity is private and shared.
+
+## First physical trial
+
+The [sanitized record](../tests/fixtures/small-controls.json) combines the paired USB trace, MCC progress and bridge diagnostics. MCC confirmed completion. All 35,176 submitted bytes matched the local member over 550 blocks. The owner reported a working device and Windows confirmed RackForge SMALL MIDI. The control pages answered on the real unit. The transfer comparison does not read back flash.
+
+* Each fader moved in order. The lowest readings were 2–5. Logged maxima ranged from 3,158 to 4,091, so these gestures do not establish a common upper endpoint. A new session read back the same final positions within 24 counts.
+* Pitch started at 1,967, spanned 947–3,059 and returned to a logged 1,962. The next session opened at 1,963. Modulation spanned 989–3,051. These are sampled ranges, subject to the console change threshold.
+* All nine knobs produced substantial counts. The pass reported as leftward produced positive counts. The two passes did not establish a reliable sign convention for both directions. Knobs 5 and 9 flagged diagonal transitions. Keep these flags separate from the net movement counters.
+* The switch pedal showed two low–high–low cycles. Low values near 45 and high values near 4,090 are consistent with the reported switch. A temporary `switch 45 4090` profile previewed CC64 values 0 and 127. The bridge was restored to raw mode.
+
+The first diagnostic ended after roughly 243 seconds with a channel timeout. The affected request and the cause are unknown. The bridge verified the same USB profile and re-armed without a reflash. Device ticks advanced from 253,999 to 290,792. No summary from the interrupted session was assumed. The interrupted session retains initial values and changes of at least 24 counts.
+
+The second diagnostic ended cleanly after 266,135 scans at a 12 µs row delay. The pedal channel reported 39 distinct logged values including a sustained rise and return. The ADC extrema were 43 and 3,401. The player did not establish a physical midpoint or confirm both mechanical stops. A temporary continuous preview used 51 and 3,389 after the movement, so only its idle value was checked live. These observations establish a variable signal. They do not establish a final calibration. The console file is back in raw mode.
+
+Knob 5 produced 115 pairs of −1 then +1, alternating between phases 2 and 0 in the second session. Each pair canceled, with zero final displacement. No other knob moved in that session and no diagonal was flagged. The cause of these oscillations remains open. Before driving software parameters, check the signed direction in an isolated test and reject incomplete detents. Preserve raw transitions for diagnostics. The timeout also needs request-specific logging to distinguish host and device causes.
 
 ## Acquisition
 

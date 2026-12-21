@@ -1,0 +1,367 @@
+{
+  "firmware": "0.0.14",
+  "monitors": {
+    "download": {
+      "archive_sha256": "0cdbdcd95f96ce234acb173251aa5fbd848716af1e4f2d136f82d5aaed4d0093",
+      "product_id": 652,
+      "expected_bytes": 35176,
+      "compared_bytes": 35176,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516041,
+      "detached_us": 176595,
+      "connect_to_profile_us": 291625,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 550,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 250,
+      "total_bytes": 35176,
+      "first_full_ms": 45466,
+      "entering_app_ms": 45491
+    },
+    "mcc_log_sha256": "b7db6028695cb03c37347ba8e6cca07eaa96a1013e9632e63242d2eb2e8a9aa7",
+    "edges_sha256": "e4b9f826328c53b6a1da10f871ae0e371f5c253c9b3182efd766833749ed0cd7",
+    "status_sha256": "41f3a70ee0835b327c3a6492cee1c98a4ca0b0c1b4408d97be08e5089dbf7393",
+    "max_skew_us": 6,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "control_pages_received": true
+  },
+  "first": {
+    "log_sha256": "c28e6bf2d0c447e59ffbc9fdeea6d546010f88c5aa70d17a3862e6fcd2b62e67",
+    "stop_reason": "reply_timeout",
+    "release_confirmed": false,
+    "adc_at_arm": 0,
+    "first_tick_ms": 11301,
+    "last_logged_tick_ms": 253999,
+    "fader_motion_order": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "analog_initial_logged_min_max_last": {
+      "Fader 1": [
+        2,
+        2,
+        3746,
+        3746
+      ],
+      "Fader 2": [
+        3,
+        3,
+        3199,
+        3199
+      ],
+      "Fader 3": [
+        2,
+        2,
+        3369,
+        3369
+      ],
+      "Fader 4": [
+        2,
+        2,
+        3626,
+        3626
+      ],
+      "Fader 5": [
+        3,
+        3,
+        3599,
+        3599
+      ],
+      "Fader 6": [
+        5,
+        5,
+        3620,
+        3620
+      ],
+      "Fader 7": [
+        2,
+        2,
+        4091,
+        4091
+      ],
+      "Fader 8": [
+        3,
+        3,
+        3929,
+        3929
+      ],
+      "Fader 9": [
+        4,
+        4,
+        3158,
+        3158
+      ],
+      "Pitch": [
+        1967,
+        947,
+        3059,
+        1962
+      ],
+      "Modulation": [
+        1005,
+        989,
+        3051,
+        989
+      ],
+      "Pedal": [
+        4081,
+        44,
+        4095,
+        4088
+      ]
+    },
+    "knob_net_positive_negative": {
+      "1": [
+        63,
+        0
+      ],
+      "2": [
+        65,
+        0
+      ],
+      "3": [
+        72,
+        0
+      ],
+      "4": [
+        67,
+        0
+      ],
+      "5": [
+        57,
+        3
+      ],
+      "6": [
+        70,
+        0
+      ],
+      "7": [
+        65,
+        0
+      ],
+      "8": [
+        60,
+        1
+      ],
+      "9": [
+        52,
+        0
+      ]
+    },
+    "diagonal_flags": [
+      5,
+      9
+    ],
+    "switch_observed_raw": [
+      4081,
+      44,
+      4092,
+      4046,
+      4085,
+      4053,
+      45,
+      3823,
+      4047,
+      4095,
+      45,
+      4088
+    ],
+    "switch_preview": [
+      [
+        44,
+        0
+      ],
+      [
+        4088,
+        127
+      ]
+    ]
+  },
+  "reconnected": {
+    "log_sha256": "43d112a8b800a64810659c3edf62a752fb93b6241367e02409ad3f1c85478afe",
+    "scanner_released": true,
+    "analog": {
+      "Fader 1": {
+        "initial": 3749,
+        "min": 3740,
+        "max": 3761,
+        "last_logged": 3749
+      },
+      "Fader 2": {
+        "initial": 3191,
+        "min": 3183,
+        "max": 3200,
+        "last_logged": 3191
+      },
+      "Fader 3": {
+        "initial": 3364,
+        "min": 3359,
+        "max": 3376,
+        "last_logged": 3364
+      },
+      "Fader 4": {
+        "initial": 3624,
+        "min": 3615,
+        "max": 3636,
+        "last_logged": 3624
+      },
+      "Fader 5": {
+        "initial": 3601,
+        "min": 3593,
+        "max": 3610,
+        "last_logged": 3601
+      },
+      "Fader 6": {
+        "initial": 3617,
+        "min": 3607,
+        "max": 3626,
+        "last_logged": 3617
+      },
+      "Fader 7": {
+        "initial": 4093,
+        "min": 4084,
+        "max": 4095,
+        "last_logged": 4093
+      },
+      "Fader 8": {
+        "initial": 3929,
+        "min": 3919,
+        "max": 3938,
+        "last_logged": 3929
+      },
+      "Fader 9": {
+        "initial": 3154,
+        "min": 3147,
+        "max": 3162,
+        "last_logged": 3154
+      },
+      "Pitch": {
+        "initial": 1963,
+        "min": 1957,
+        "max": 1972,
+        "last_logged": 1963
+      },
+      "Modulation": {
+        "initial": 1004,
+        "min": 994,
+        "max": 1012,
+        "last_logged": 1004
+      },
+      "Pedal": {
+        "initial": 51,
+        "min": 43,
+        "max": 3401,
+        "last_logged": 69
+      }
+    },
+    "knob_net_positive_negative": {
+      "1": [
+        0,
+        0
+      ],
+      "2": [
+        0,
+        0
+      ],
+      "3": [
+        0,
+        0
+      ],
+      "4": [
+        0,
+        0
+      ],
+      "5": [
+        115,
+        115
+      ],
+      "6": [
+        0,
+        0
+      ],
+      "7": [
+        0,
+        0
+      ],
+      "8": [
+        0,
+        0
+      ],
+      "9": [
+        0,
+        0
+      ]
+    },
+    "diagonal_flags": [],
+    "pedal_preview": [
+      [
+        51,
+        0
+      ]
+    ],
+    "pad_attacks": 0,
+    "key_attacks": 0,
+    "gradual_logged_raw": [
+      51,
+      111,
+      187,
+      252,
+      285,
+      325,
+      294,
+      67,
+      177,
+      466,
+      773,
+      945,
+      1279,
+      1554,
+      1707,
+      1838,
+      1956,
+      2049,
+      2222,
+      2434,
+      2619,
+      2795,
+      2971,
+      3127,
+      3279,
+      3331,
+      3359,
+      3389,
+      3269,
+      2913,
+      2614,
+      2285,
+      1906,
+      1602,
+      1352,
+      1029,
+      805,
+      474,
+      69
+    ],
+    "calibrated_endpoints": false,
+    "first_tick_ms": 290792,
+    "knob_5_return_pairs": 115
+  }
+}
