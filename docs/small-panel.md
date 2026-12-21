@@ -6,6 +6,10 @@
 
 Start SMALL.cmd from the private desktop-small-010 bundle, then enable **Link KeyLab** in Desktop's SMALL view. Desktop's label still refers to the emulator. Keep its console open. The USB product name remains RackForge SMALL MIDI. A display-only 0.0.9 device still supports the console fallback.
 
+For an isolated navigation check, choose **Components** before linking. The Studio screen starts on Cutoff. Use the fourth key to browse examples, turn the encoder to move, then press the encoder to open the selection. Keys 2 and 3 move backward and forward. Holding the fourth key resets the gallery. Leave the page open to keep the connection alive.
+
+Set `RF_SMALL_TRACE=1` before launching the bridge to log acknowledged Desktop sequence numbers and LCD page masks. The initial full frame uses mask `ff`. A zero mask changes only RGB feedback. Correlate the physical input codes in the log with subsequent frame acknowledgements and the visible screen. A frame acknowledgement alone cannot prove that the user moved a control. Leave `RF_SMALL_GALLERY` unset for this check because the automated gallery replaces hardware inputs with scripted ones.
+
 Save edits to panel.txt next to rackforge-small-midi.exe while connected. The bridge checks it every 300 ms while processing Desktop messages. An invalid profile leaves the active mapping intact. The settings remain in the PC file. Disconnect resets the keyboard's RAM defaults and the next link reapplies the file.
 
 | Field | Accepted values | Meaning |
@@ -30,6 +34,10 @@ Configuration request type 6 follows Hello. Its five payload bytes are little-en
 In the 0.0.10 installation USBPcap matched all 22,992 bytes of the selected member across 360 busy/idle pairs. Windows enumerated RackForge SMALL MIDI on the same port. The USB identity is shared with 0.0.9. The panel capability reply and successful settings echo distinguish this build. The transfer comparison covers the USB payload only. The application provided separate evidence by responding to the host.
 
 The first panel-check session reported 57 LEFT and 57 RIGHT events, finishing at zero. KEY 1 through KEY 4 arrived in physical order. The owner confirmed screen changes and red, green, blue and purple feedback from left to right. These counts describe logical events. Measuring physical detents per event and verifying clockwise orientation requires an isolated turn in a known direction.
+
+The [Desktop navigation record](../tests/fixtures/small-desktop-navigation.json) covers a live Components session on the running Desktop 0.1.44 instance. A local test client opened Desktop's KeyLab WebSocket. The first connection ended after one frame. The retry with client keepalives disabled ran for four minutes. The physical panel supplied all four tap codes and both encoder directions, with no scripted or console events. The keyboard acknowledged 6 full frames and 127 partial updates on the retry. Read-only requests to the same Desktop gallery reported Low key, Piano roll, Unsaved, Error, Steps, Envelope and Pan. The owner saw Components on the keyboard. The samples describe host state and are independent of LCD readback. The test did not change any live session parameters.
+
+The subsequent window link acknowledged 249 frames before Desktop was rebuilt. The updated list view displays UP and DOWN with vertical chevrons. Studio's control bank retains PREV and NEXT. The separate two-frame preview used the actual 128 × 64 Studio and Components bytes from the Desktop ARM integration test. Both frames were acknowledged by the physical panel. The rebuilt Desktop was then connected live and received real dial events. The owner reported seeing the change. Physical encoder push and long press codes remain unconfirmed in the captured navigation sessions.
 
 ## Reproduction
 

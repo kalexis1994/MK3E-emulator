@@ -75,6 +75,7 @@ pub(super) fn session(
 
 pub fn run(device: &mut Device) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", 47861))?;
+    let trace_frames = std::env::var("RF_SMALL_TRACE").as_deref() == Ok("1");
     let (send, events) = mpsc::sync_channel(32);
     println!(
         "Ready for Link KeyLab. Edit panel.txt for live tuning. Console fallback: 1-4 tap, 5-8 hold, p push, < or > turn."
@@ -94,7 +95,17 @@ pub fn run(device: &mut Device) -> Result<()> {
         }
     });
     for peer in listener.incoming() {
-        if let Err(error) = session(peer?, device, &events, |_| Ok(false)) {
+        let confirmed = |frame: &[u8]| -> Result<bool> {
+            if trace_frames {
+                let sequence = u32::from_le_bytes(frame[6..10].try_into()?);
+                println!(
+                    "Desktop frame {sequence} acknowledged, page mask {:02x}",
+                    frame[10]
+                );
+            }
+            Ok(false)
+        };
+        if let Err(error) = session(peer?, device, &events, confirmed) {
             eprintln!("Session ended: {error}");
         }
     }

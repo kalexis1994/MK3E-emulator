@@ -1,0 +1,86 @@
+{
+  "firmware": "0.0.10",
+  "desktop": "0.1.44",
+  "simulated_controls": false,
+  "lcd_readback": false,
+  "log_prefix_bytes": 27183,
+  "log_prefix_sha256": "f275e1ba0fca0496bbc7b316c72eb0b807aae0d54c89ff9aa041169755d7211d",
+  "sessions": [
+    {
+      "acknowledged_frames": 1,
+      "full_frames": 1,
+      "partial_frames": 0,
+      "lights_only": 0,
+      "events_per_code": {}
+    },
+    {
+      "acknowledged_frames": 133,
+      "full_frames": 6,
+      "partial_frames": 127,
+      "lights_only": 0,
+      "events_per_code": {
+        "1": 1,
+        "2": 24,
+        "3": 4,
+        "4": 2,
+        "10": 91,
+        "11": 33
+      }
+    }
+  ],
+  "window_link_before_rebuild": {
+    "acknowledged_frames": 249,
+    "full_frames": 1,
+    "partial_frames": 248,
+    "lights_only": 0,
+    "events_per_code": {
+      "1": 28,
+      "2": 2,
+      "3": 3,
+      "4": 28,
+      "10": 42,
+      "11": 176
+    },
+    "source": null
+  },
+  "desktop_samples": [
+    "Studio  1 of 6  Cutoff  2.4 kHz",
+    "COMPONENTS  3 of 30  Low key  C3",
+    "COMPONENTS  17 of 30  Piano roll  16",
+    "COMPONENTS  13 of 30  Unsaved",
+    "COMPONENTS  15 of 30  Error",
+    "COMPONENTS  16 of 30  Steps  16",
+    "COMPONENTS  8 of 30  Envelope  ADSR",
+    "COMPONENTS  7 of 30  Pan  L35"
+  ],
+  "vertical_legends_preview": {
+    "transfer": {
+      "acknowledged_frames": 2,
+      "full_frames": 2,
+      "partial_frames": 0,
+      "lights_only": 0,
+      "events_per_code": {}
+    },
+    "frame_sha256": [
+      "bb6f08fce3bd0c75c97cb278deb86dcde47b4e17bc38fa2714c7dd2c5519cdc7",
+      "746d7be42f3232946289a4371f6fe6c6fda95bea972b61806a9e6599b3540504"
+    ],
+    "frame_source": "Desktop small_arm_roundtrip",
+    "synthetic_navigation_in_test": true
+  },
+  "rebuilt_desktop_link": {
+    "transfer": {
+      "acknowledged_frames": 40,
+      "full_frames": 15,
+      "partial_frames": 25,
+      "lights_only": 0,
+      "events_per_code": {
+        "10": 8,
+        "11": 19
+      }
+    },
+    "owner_reported_visible": true,
+    "desktop_sha256": "a68a96d1cbf6baa91510ad8db88cb7133e032ed35e208902bf4c919e50727202"
+  },
+  "source_for_initial_sessions": "Components"
+}
