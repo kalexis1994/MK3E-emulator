@@ -127,6 +127,9 @@ fn verify_pad_adc_routing() -> Result<()> {
     use crate::firmware::{ApplicationImage, DEFAULT_PACKAGE};
     let image = ApplicationImage::open(std::path::Path::new(DEFAULT_PACKAGE))?;
     let mut cpu = super::board::initialize_board(&image)?;
+    // PB0..2 supply channels 8..10. PC7..10 are the two encoder pairs.
+    assert_eq!(read_word(&cpu, 0x5000_0400)? & 0x3f, 0x3f);
+    assert_eq!(read_word(&cpu, 0x5000_080c)? & 0x003f_c000, 0x0015_4000);
     assert_eq!(read_word(&cpu, 0x4001_2428)?, 0x7ff);
     assert_eq!(read_word(&cpu, 0x5000_0000)? & 0xffff, 0xffff);
     assert_eq!(read_word(&cpu, ANALOG_MATRIX + 16)?, 0x5000_0400);

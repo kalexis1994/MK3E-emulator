@@ -90,7 +90,8 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let native = directory == "native-firmware";
     let private_test = native && env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some();
     let display = native && env::var("RF_BANK_DISPLAY").as_deref() == Ok("1");
-    let velocity = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("velocity");
+    let controls = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("controls");
+    let velocity = controls || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("velocity");
     let performance =
         velocity || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("performance");
     let surface = performance || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("surface");
@@ -146,6 +147,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
         .args(surface.then_some("--cfg=full_panel"))
         .args(performance.then_some("--cfg=performance"))
         .args(velocity.then_some("--cfg=adjustable_settling"))
+        .args(controls.then_some("--cfg=aux_controls"))
         .args(display.then_some("-Clink-arg=--undefined=LED_PLANES"))
         .arg("-o")
         .arg(&output)

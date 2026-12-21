@@ -10,6 +10,8 @@ struct Frame {
     rows: [u16; 16],
     cycles: u16,
     pads: Option<[u16; 8]>,
+    #[cfg(aux_controls)]
+    controls: super::controls::Sample,
 }
 
 struct Capture {
@@ -31,6 +33,8 @@ fn access<T>(operation: impl FnOnce(&mut Option<Capture>) -> T) -> T {
 
 pub(super) fn start(sample_pads: bool) {
     access(|slot| {
+        #[cfg(aux_controls)]
+        super::controls::configure();
         *slot = Some(Capture {
             frames: [None; DEPTH],
             head: 0,
@@ -67,10 +71,17 @@ pub fn scan(tick: u32) {
         buffer.missed = buffer.missed.saturating_add(1);
         return;
     }
+    #[cfg(aux_controls)]
+    pad_adc::select_faders(buffer.sample_pads);
     let Some((rows, cycles)) = sample_rows(buffer.delay_us) else {
+        #[cfg(aux_controls)]
+        pad_adc::select_faders(false);
         buffer.timeouts = buffer.timeouts.saturating_add(1);
         return;
     };
+    #[cfg(aux_controls)]
+    let (controls, pads) = super::controls::sample(buffer.sample_pads);
+    #[cfg(not(aux_controls))]
     let pads = if buffer.sample_pads {
         pad_adc::sample()
     } else {
@@ -83,6 +94,8 @@ pub fn scan(tick: u32) {
         rows,
         cycles,
         pads,
+        #[cfg(aux_controls)]
+        controls,
     });
     buffer.count += 1;
 }
@@ -112,6 +125,8 @@ pub fn service() {
         scanner.timing.timeouts = timeouts;
         let Some(frame) = frame else { break };
         scanner.tick = frame.tick;
+        #[cfg(aux_controls)]
+        scanner.controls.observe(frame.controls);
         scanner
             .keys
             .scan(frame.rows, frame.tick, &mut scanner.events);

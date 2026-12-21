@@ -8,9 +8,15 @@ The [sanitized session record](../tests/fixtures/small-velocity.json) includes M
 
 At the default 12 µs, 37 attacks on nine keys produced 19 velocities from 13 through 127. Travel ranged from 1 to 215 ms. Every attack had a release. The first three low C attacks took 40, 25 and 3 ms and yielded velocities 32, 45 and 121. Several keys sounded simultaneously. Key 37 appeared in the cumulative first-only mask without a Note On. No individual snapshot captured that contact. A partial press and a spurious reading remain possible. The second-only mask stayed clear.
 
-The live settings changed without restarting the diagnostic. Peak row sweeps measured 316.44 µs at 12 µs, 246.44 µs at 8 µs, 442.44 µs at 20 µs and 316.44 µs after restoring 12 µs. The alternative waits were tested at rest. No faults or lost events were reported. A full sweep and pad strikes remain pending for this version. The improved travel measurements are consistent with row settling, but the new capture queue also changed the implementation.
+The live settings changed without restarting the diagnostic. Peak row sweeps measured 316.44 µs at 12 µs, 246.44 µs at 8 µs, 442.44 µs at 20 µs and 316.44 µs after restoring 12 µs. The alternative waits were tested at rest. No faults or lost events were reported. The full sweep was recorded separately below. The improved travel measurements are consistent with row settling, but the new capture queue also changed the implementation.
 
 The ARM replay checks all eleven reported intervals for low and middle C against the recorded velocities. It verifies the mapping from measured contact intervals to note events. It cannot measure physical finger force or establish the electrical settling threshold.
+
+## Full keyboard and pad sweep
+
+The [second session](../tests/fixtures/small-velocity-sweep.json) at 12 µs delivered all keys 1–61 in order with one matching release each. The 61 intervals ranged from 3 to 16 ms, producing 14 velocities from 65 to 112. Every key appeared in the first-only mask and the second-only mask stayed clear. All eight pads registered in order with matching releases, velocities from 73 to 112 and no reported ADC fault.
+
+Key 37 (MIDI 72) produced one attack at 8 ms and velocity 94, followed by one release. The snapshots show first contact alone, both closed and first alone on release. A separate idle check recorded no contacts over 61,848 sweeps. The neighboring-key stimulus was skipped, so the cause of the earlier first-only observation remains unknown. Both diagnostics released the scanner.
 
 ## What changes
 

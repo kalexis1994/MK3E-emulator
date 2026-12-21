@@ -1,4 +1,4 @@
-//! STM32G0 ADC1, PA0..7 on bank zero. Poll one short sequence per active scan.
+//! STM32G0 ADC1. The controls profile also includes PB0..2 and the second bank.
 //! No ADC interrupt or DMA channel competes with the panel or LCD.
 use crate::panel::{modify, read, write};
 
@@ -29,6 +29,11 @@ pub(super) fn initialize() -> bool {
     modify(PORT_B, 3 << 20, 1 << 20);
     modify(PORT_A + 12, 0xffff, 0);
     modify(PORT_A, 0xffff, 0xffff);
+    #[cfg(aux_controls)]
+    {
+        modify(PORT_B + 12, 0x3f, 0);
+        modify(PORT_B, 0x3f, 0x3f);
+    }
     modify(CLOCK, 0, ADC_ENABLE);
     let _ = read(CLOCK);
     modify(RESET, 0, ADC_ENABLE);
@@ -46,7 +51,7 @@ pub(super) fn initialize() -> bool {
     write(STATUS + 0x0c, 1 << 14); // WAIT for DR before converting the next channel.
     write(STATUS + 0x14, 4);
     write(STATUS, CHANNEL_READY | ENABLE | EOC | OVERRUN);
-    write(STATUS + 0x28, 0xff);
+    write(STATUS + 0x28, if cfg!(aux_controls) { 0x7ff } else { 0xff });
     if !wait(STATUS, CHANNEL_READY, CHANNEL_READY, 1024) {
         return false;
     }
@@ -54,12 +59,27 @@ pub(super) fn initialize() -> bool {
     wait(STATUS, ENABLE, ENABLE, 4096)
 }
 
+#[cfg(not(aux_controls))]
 pub(super) fn sample() -> Option<[u16; 8]> {
+    sequence()
+}
+
+#[cfg(aux_controls)]
+pub(super) fn select_faders(high: bool) {
+    write(PORT_B + if high { 0x18 } else { 0x28 }, BANK);
+}
+
+#[cfg(aux_controls)]
+const CHANNELS: usize = 11;
+#[cfg(not(aux_controls))]
+const CHANNELS: usize = 8;
+
+pub(super) fn sequence() -> Option<[u16; CHANNELS]> {
     if read(CONTROL) & (ENABLE | START) != ENABLE {
         return None;
     }
     write(CONTROL, REGULATOR | ENABLE | START);
-    let mut values = [0; 8];
+    let mut values = [0; CHANNELS];
     for value in &mut values {
         if !wait(STATUS, EOC | OVERRUN, EOC, 96) {
             return None;

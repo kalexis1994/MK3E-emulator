@@ -9,7 +9,7 @@ mod pads;
 mod settling;
 #[cfg(not(adjustable_settling))]
 pub use crate::performance_protocol::CAPABILITIES;
-#[cfg(adjustable_settling)]
+#[cfg(all(adjustable_settling, not(aux_controls)))]
 pub use crate::settling_protocol::CAPABILITIES;
 use crate::{bulk::critical, performance_protocol::*};
 #[cfg(adjustable_settling)]
@@ -24,6 +24,8 @@ struct Scanner {
     thresholds: Thresholds,
     adc_fault: u8,
     tick: u32,
+    #[cfg(aux_controls)]
+    controls: controls::Controls,
 }
 
 static mut ACTIVE: Option<Scanner> = None;
@@ -78,6 +80,8 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
                 thresholds,
                 adc_fault,
                 tick: 0,
+                #[cfg(aux_controls)]
+                controls: Default::default(),
             })
         });
         #[cfg(adjustable_settling)]
@@ -107,9 +111,17 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
                 36
             }
             EVENTS => 10 + scanner.events.drain(scanner.tick, &mut reply[10..]),
+            #[cfg(aux_controls)]
+            _ => scanner.controls.reply(packet, reply, scanner.adc_fault)?,
+            #[cfg(not(aux_controls))]
             _ => return None,
         };
         reply[..6].copy_from_slice(&[b'R', b'F', 1, packet[3] + 1, (size - 6) as u8, 0]);
         Some(size)
     })
 }
+
+#[cfg(aux_controls)]
+mod controls;
+#[cfg(aux_controls)]
+pub use crate::control_protocol::CAPABILITIES;

@@ -209,3 +209,5 @@ mod performance;
 mod performance_protocol;
 #[cfg(adjustable_settling)]
 mod settling_protocol;
+#[cfg(aux_controls)]
+mod control_protocol;

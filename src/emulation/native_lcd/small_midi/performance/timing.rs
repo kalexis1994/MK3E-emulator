@@ -5,7 +5,7 @@ pub(super) mod protocol;
 use protocol::{DEFAULT_US, MAX_US, READ_TIMING, write_timing};
 
 pub(super) fn selected() -> bool {
-    option_env!("RF_SMALL_MIDI") == Some("velocity")
+    matches!(option_env!("RF_SMALL_MIDI"), Some("velocity" | "controls"))
 }
 
 #[derive(Default)]

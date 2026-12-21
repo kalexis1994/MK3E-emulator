@@ -5,6 +5,9 @@ use super::*;
 pub(in crate::emulation::native_lcd) struct Adc {
     pub(super) channels: [u16; 8],
     pub(super) stalled: bool,
+    pub(super) sliders: [u16; 11],
+    pub(super) extra: [u16; 3],
+    bank: bool,
     next: Option<usize>,
     enabled: bool,
     calibrated: bool,
@@ -36,10 +39,16 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, addr: u64, width: usize, value: u32)
             && word(cpu, RCC_RESET)? & (1 << 20) == 0,
         "ADC clock/reset"
     );
+    let high = cpu.get_data().bus.pins & 1024 != 0;
+    let extended = controls_profile();
     ensure!(
         word(cpu, 0x5000_0000)? & 0xffff == 0xffff
             && word(cpu, GPIO)? & (3 << 20) == 1 << 20
-            && cpu.get_data().bus.pins & 1024 == 0,
+            && if extended {
+                word(cpu, GPIO)? & 63 == 63
+            } else {
+                !high
+            },
         "Pad bank not selected"
     );
     let adc = &mut cpu.get_data_mut().adc;
@@ -54,9 +63,14 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, addr: u64, width: usize, value: u32)
             }
             (8, 0x10000000) | (0, _) | (0x0c, 0x4000) | (0x14, 4) => {}
             (8, 0x90000000) => adc.calibrated = true,
-            (0x28, 255) if adc.calibrated => adc.configured = true,
+            (0x28, mask) if adc.calibrated && mask == if extended { 2047 } else { 255 } => {
+                adc.configured = true
+            }
             (8, 0x10000001) if adc.configured => adc.enabled = true,
-            (8, 0x10000005) if adc.enabled && adc.next.is_none() => adc.next = Some(0),
+            (8, 0x10000005) if adc.enabled && adc.next.is_none() => {
+                adc.next = Some(0);
+                adc.bank = high;
+            }
             _ => bail!("Unexpected ADC write {offset:x} {value:x}"),
         }
         return Ok(());
@@ -70,8 +84,15 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, addr: u64, width: usize, value: u32)
         }
         0x40 => {
             let channel = adc.next.context("Unexpected ADC read")?;
-            adc.next = (channel < 7).then_some(channel + 1);
-            u32::from(adc.channels[channel])
+            ensure!(adc.bank == high, "Bank switched during conversion");
+            adc.next = (channel < if extended { 10 } else { 7 }).then_some(channel + 1);
+            u32::from(if high {
+                adc.sliders[channel]
+            } else if channel >= 8 {
+                adc.extra[channel - 8]
+            } else {
+                adc.channels[channel]
+            })
         }
         _ => bail!("Unexpected ADC read"),
     };

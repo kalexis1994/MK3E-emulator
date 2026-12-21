@@ -5,6 +5,12 @@ use super::*;
 pub(super) mod protocol;
 use protocol::*;
 mod adc;
+#[path = "../../../../native-firmware/src/control_protocol.rs"]
+mod control_protocol;
+mod controls;
+fn controls_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("controls")
+}
 mod row_settling;
 mod timing;
 pub(in crate::emulation::native_lcd) use adc::Adc;
@@ -13,12 +19,14 @@ pub(in crate::emulation::native_lcd) use timing::RowClock;
 pub(super) fn selected() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("performance" | "velocity")
+        Some("performance" | "velocity" | "controls")
     )
 }
 
 pub(super) fn capabilities() -> &'static [u8] {
-    if timing::selected() {
+    if controls_profile() {
+        control_protocol::CAPABILITIES
+    } else if timing::selected() {
         timing::protocol::CAPABILITIES
     } else {
         CAPABILITIES
@@ -231,6 +239,9 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     verify_chord(cpu)?;
     verify_pads(cpu)?;
     verify_recovery(cpu)?;
+    if controls_profile() {
+        controls::verify(cpu)?;
+    }
     if timing::selected() {
         timing::verify(cpu)?;
     } else {

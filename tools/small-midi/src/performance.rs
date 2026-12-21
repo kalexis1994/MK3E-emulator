@@ -2,6 +2,8 @@
 use super::{Device, HELLO, performance_protocol::*};
 use anyhow::{Result, ensure};
 use std::time::{Duration, Instant};
+mod controls;
+mod pedal;
 mod reports;
 mod timing;
 use reports::{Contacts, NoteBatch, PadReadings};
@@ -29,7 +31,7 @@ pub(super) fn check(device: &mut Device, limits: Thresholds) -> Result<()> {
     device.request(HELLO)?;
     ensure!(
         device.performance,
-        "Requires performance firmware 0.0.12 or 0.0.13"
+        "Requires performance firmware 0.0.12 through 0.0.14"
     );
     let result = monitor(device, limits);
     let release = device.request(HELLO);
@@ -59,6 +61,7 @@ fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
     let mut last_contacts = None;
     let mut last_pads = None;
     let mut range = ([4095u16; 8], [0u16; 8]);
+    let mut controls = controls::Monitor::default();
     let mut keys = 0u64;
     let mut pads = 0u8;
     while start.elapsed().as_secs() < 300 && !stop.as_ref().is_some_and(|p| p.exists()) {
@@ -110,11 +113,18 @@ fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
                     readings.raw, readings.pressure, readings.down, readings.fault
                 );
             }
+            if device.controls {
+                controls.poll(device)?;
+            }
             last_snapshot = Some(Instant::now());
         }
         if batch.events.len() < 4 {
             std::thread::sleep(Duration::from_millis(2));
         }
+    }
+    if device.controls {
+        controls.poll(device)?;
+        controls.report();
     }
     if let Some(settings) = &mut timing {
         settings.report(device)?;

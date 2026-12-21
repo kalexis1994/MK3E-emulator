@@ -8,7 +8,7 @@ mod wire;
 fn panel_profile() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("panel" | "surface" | "performance" | "velocity")
+        Some("panel" | "surface" | "performance" | "velocity" | "controls")
     )
 }
 
@@ -139,7 +139,7 @@ fn verify_small_midi_display() -> Result<()> {
     ensure!(
         matches!(
             option_env!("RF_SMALL_MIDI"),
-            Some("1" | "panel" | "surface" | "performance" | "velocity")
+            Some("1" | "panel" | "surface" | "performance" | "velocity" | "controls")
         ) && cfg!(feature = "private-usb-test"),
         "Wrong profile"
     );

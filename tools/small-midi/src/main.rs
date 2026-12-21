@@ -4,6 +4,8 @@ use midir::{Ignore, MidiInput, MidiOutput};
 use std::{sync::mpsc, time::Duration};
 
 mod bridge;
+#[path = "../../../native-firmware/src/control_protocol.rs"]
+mod control_protocol;
 mod demo;
 #[path = "../../../custom-firmware/src/font.rs"]
 mod font;
@@ -46,6 +48,7 @@ struct Device {
     surface: bool,
     performance: bool,
     adjustable_settling: bool,
+    controls: bool,
 }
 impl Device {
     fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
@@ -89,6 +92,7 @@ impl Device {
             surface: false,
             performance: false,
             adjustable_settling: false,
+            controls: false,
         })
     }
     fn exchange_raw(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
@@ -113,7 +117,8 @@ impl Device {
         );
         let reply = self.exchange_raw(packet)?;
         if packet == HELLO {
-            self.adjustable_settling = reply == settling_protocol::CAPABILITIES;
+            self.controls = reply == control_protocol::CAPABILITIES;
+            self.adjustable_settling = self.controls || reply == settling_protocol::CAPABILITIES;
             self.performance =
                 self.adjustable_settling || reply == performance_protocol::CAPABILITIES;
             self.surface = self.performance || reply == panel_protocol::CAPABILITIES;

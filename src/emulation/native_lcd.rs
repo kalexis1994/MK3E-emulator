@@ -95,6 +95,7 @@ struct State {
     buttons_low: [u32; 2],
     matrix_columns: [u8; 5],
     phase: u32,
+    auxiliary_phases: [u32; 9],
     error: Option<String>,
 }
 type Cpu<'a> = Unicorn<'a, State>;
@@ -130,7 +131,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
                 if option_env!("RF_SMALL_MIDI") == Some("surface")
                     || (matches!(
                         option_env!("RF_SMALL_MIDI"),
-                        Some("performance" | "velocity")
+                        Some("performance" | "velocity" | "controls")
                     ) && cpu.get_data().contact_row.is_none()) =>
             {
                 ensure!(
@@ -210,6 +211,34 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             ensure!(width == 4, "Bad USB reset register width");
             usb::peripheral_reset(cpu, value)?;
         }
+        0x5000_0818 | 0x5000_0828
+            if option_env!("RF_SMALL_MIDI") == Some("controls") && value & 0xf800 != 0 =>
+        {
+            ensure!(width == 4 && value & !0xf800 == 0, "Invalid encoder mask");
+            let mut pins = 0x780;
+            if address == 0x5000_0828 {
+                ensure!(value.is_power_of_two(), "Multiple active encoder rows");
+                let row = value.trailing_zeros() as usize - 11;
+                let state = cpu.get_data();
+                let phase = |i: usize| {
+                    if i == 0 {
+                        state.phase
+                    } else {
+                        state.auxiliary_phases[i - 1]
+                    }
+                };
+                pins = (phase(row * 2) << 9) | (phase(row * 2 + 1) << 7);
+                if row != 0 {
+                    ensure!(
+                        word(cpu, 0x5000_0800)? & 0xffff_c000 == 0x5540_0000
+                            && word(cpu, 0x5000_0804)? & 0xf800 == 0xf800
+                            && word(cpu, 0x5000_080c)? & 0xffff_c000 == 0x0015_4000,
+                        "Invalid rotary matrix"
+                    );
+                }
+            }
+            cpu.mem_write(0x5000_0810, &pins.to_le_bytes())?;
+        }
         0x5000_0818 if value != 1 << 11 => {
             let bits = value & 0xffff;
             ensure!(
@@ -241,7 +270,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
             let idle_slots = if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("panel" | "surface" | "performance" | "velocity")
+                Some("panel" | "surface" | "performance" | "velocity" | "controls")
             ) {
                 256
             } else {
@@ -252,7 +281,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         SET | CLEAR
             if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("surface" | "performance" | "velocity")
+                Some("surface" | "performance" | "velocity" | "controls")
             ) && value.is_power_of_two()
                 && value & 0xf800 != 0 =>
         {
