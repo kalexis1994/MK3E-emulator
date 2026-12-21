@@ -1,0 +1,171 @@
+{
+  "firmware": "0.0.10",
+  "desktop": "0.1.44",
+  "source": "Components",
+  "hold_ms_configured": 650,
+  "key_mapping": "1234",
+  "simulated_inputs": false,
+  "physical_duration_measured": false,
+  "lcd_readback": false,
+  "bridge_excerpt_sha256": "adff51de550d9e196b254f04851372352e908581f4dd7e1a71deeeaa1681fe0b",
+  "bridge_excerpt_bytes": 669,
+  "initial_description": "COMPONENTS  1 of 30  Studio  6",
+  "observations": [
+    {
+      "inputs": [
+        9
+      ],
+      "confirmed_frames": [
+        1,
+        2
+      ],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        4
+      ],
+      "confirmed_frames": [
+        3
+      ],
+      "description": "COMPONENTS  1 of 30  Studio  6",
+      "keys": [
+        "OK",
+        "UP",
+        "DOWN",
+        "RESET"
+      ]
+    },
+    {
+      "inputs": [
+        9
+      ],
+      "confirmed_frames": [
+        4
+      ],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        5
+      ],
+      "confirmed_frames": [],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        6
+      ],
+      "confirmed_frames": [],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        7
+      ],
+      "confirmed_frames": [],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        8
+      ],
+      "confirmed_frames": [],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        8
+      ],
+      "confirmed_frames": [],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        9
+      ],
+      "confirmed_frames": [
+        5
+      ],
+      "description": "Studio  Cutoff  2.4 kHz",
+      "keys": [
+        "DONE",
+        "-",
+        "+",
+        "UNDO"
+      ]
+    },
+    {
+      "inputs": [
+        8
+      ],
+      "confirmed_frames": [
+        6
+      ],
+      "description": "Studio  1 of 6  Cutoff  2.4 kHz",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    },
+    {
+      "inputs": [
+        3
+      ],
+      "confirmed_frames": [
+        7
+      ],
+      "description": "Studio  2 of 6  Mix  65 %",
+      "keys": [
+        "EDIT",
+        "PREV",
+        "NEXT",
+        "BACK"
+      ]
+    }
+  ]
+}

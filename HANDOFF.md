@@ -4,6 +4,8 @@
 
 The [real Desktop navigation check](tests/fixtures/small-desktop-navigation.json) used the running Desktop Components gallery. The keyboard acknowledged 133 frames on the second link. The four buttons and both dial directions reached Desktop without simulated events.
 
+The [physical gesture check](tests/fixtures/small-panel-gestures.json) then confirmed encoder push (9) and all four holds (5–8) on 0.0.10. Pressing the dial on Cutoff opened the editor. Holding key 4 returned to Studio. The configured threshold was 650 ms. This test did not measure physical press duration.
+
 The [standalone SMALL MIDI display](docs/small-midi.md), experimental 0.0.9, ran on the physical KeyLab Essential 61 mk3. The PC sent 24 numbered screens, verified 24 acknowledgements and polled the last sequence. Desktop's headless gallery received 34 confirmations and one more on reconnect. The owner confirmed the visual changes and return to waiting. The physical keys, encoder and lights are disabled in that build. Keep the dedicated firmware separate from the default emulation profile.
 
 Earlier the [Rust startup display](docs/rust-splash.md) executed inside build 746. The owner saw `RF RUST TICK 0010` and the program screen returned. The USB capture matched all 193,952 bytes and identified the normal profile.

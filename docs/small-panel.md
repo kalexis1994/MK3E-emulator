@@ -37,7 +37,15 @@ The first panel-check session reported 57 LEFT and 57 RIGHT events, finishing at
 
 The [Desktop navigation record](../tests/fixtures/small-desktop-navigation.json) covers a live Components session on the running Desktop 0.1.44 instance. A local test client opened Desktop's KeyLab WebSocket. The first connection ended after one frame. The retry with client keepalives disabled ran for four minutes. The physical panel supplied all four tap codes and both encoder directions, with no scripted or console events. The keyboard acknowledged 6 full frames and 127 partial updates on the retry. Read-only requests to the same Desktop gallery reported Low key, Piano roll, Unsaved, Error, Steps, Envelope and Pan. The owner saw Components on the keyboard. The samples describe host state and are independent of LCD readback. The test did not change any live session parameters.
 
-The subsequent window link acknowledged 249 frames before Desktop was rebuilt. The updated list view displays UP and DOWN with vertical chevrons. Studio's control bank retains PREV and NEXT. The separate two-frame preview used the actual 128 × 64 Studio and Components bytes from the Desktop ARM integration test. Both frames were acknowledged by the physical panel. The rebuilt Desktop was then connected live and received real dial events. The owner reported seeing the change. Physical encoder push and long press codes remain unconfirmed in the captured navigation sessions.
+The subsequent window link acknowledged 249 frames before Desktop was rebuilt. The updated list view displays UP and DOWN with vertical chevrons. Studio's control bank retains PREV and NEXT. The separate two-frame preview used the actual 128 × 64 Studio and Components bytes from the Desktop ARM integration test. Both frames were acknowledged by the physical panel. The rebuilt Desktop was then connected live and received real dial events. The owner reported seeing the change.
+
+### Physical encoder push and long presses
+
+The [gesture trace](../tests/fixtures/small-panel-gestures.json) records physical inputs with the default 1234 mapping and a configured 650 ms threshold. A local client kept the Desktop Components link open. The bridge logged inputs and acknowledged frame numbers. Read-only Desktop samples supplied the selected item and key legends. Each observation groups events before the next quiet sample, including the initial frame in the first group. There is no physical press duration measurement or LCD readback.
+
+* Encoder press (9) selected Studio from the list. A short press on key 4 (4) returned to the list. A second encoder press reopened Studio.
+* Holding keys 1 through 4 in order produced 5, 6, 7, 8 once each. No extra short taps followed. Studio was already at its initial state, so these gestures required no new frames.
+* Pressing the encoder on Cutoff entered edit mode with DONE, minus, plus and UNDO. A long press on key 4 (8) reset the gallery to Studio. The keyboard acknowledged both full frames. A short press on key 3 (3) then moved to Mix with a three-page update.
 
 ## Reproduction
 
