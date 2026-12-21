@@ -12,8 +12,10 @@ use crate::{
 use anyhow::bail;
 use std::{cell::RefCell, rc::Rc};
 
+mod rust_splash;
 #[path = "../../../warm-display-probe/src/stripe.rs"]
 mod stripe;
+pub(crate) use rust_splash::verify_rust_display;
 
 #[derive(Default)]
 struct TestPage {
@@ -115,7 +117,7 @@ fn compare_events(before: &[Value], after: &[Value]) -> Result<usize> {
         }
         ensure!(
             in_page && a["kind"] == "guest_write" && a["address"] == "4001300C",
-            "Unexpected trace difference"
+            "Unexpected trace difference: {a} vs {b}"
         );
         let mut expected = a.clone();
         expected["value"] = b["value"].clone();

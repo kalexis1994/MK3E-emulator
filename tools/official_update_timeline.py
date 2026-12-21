@@ -17,7 +17,7 @@ else:
 SAMPLE = re.compile(r"state: (In Progress|Entering App Mode) transferred: (\d+)/(\d+)")
 
 
-def progress_samples(lines):
+def progress_samples(lines, *, expected_bytes=193412):
     samples = []
     for line in lines:
         match = log.LINE.fullmatch(line.rstrip())
@@ -28,29 +28,29 @@ def progress_samples(lines):
             samples.append((int(match[1]), event[1], int(event[2]), int(event[3])))
     require(samples and samples[0][2] == 0, "Missing initial progress")
     total = samples[-1][3]
-    require(total == 193412 and all(0 <= sent <= size == total for _, _, sent, size in samples),
-            "Unexpected official byte count")
+    require(total == expected_bytes and all(0 <= sent <= size == total for _, _, sent, size in samples),
+            "Unexpected image byte count")
     require(all(a[0] <= b[0] and a[2] <= b[2] and a[1] == "In Progress"
                 for a, b in zip(samples, samples[1:])), "Unexpected sample order")
     require(samples[-1][1:] == ("Entering App Mode", total, total), "Missing final transition")
     return samples
 
 
-def progress(lines):
-    samples = progress_samples(lines)
+def progress(lines, *, expected_bytes=193412):
+    samples = progress_samples(lines, expected_bytes=expected_bytes)
     total = samples[-1][3]
     full = next(t for t, _, sent, _ in samples if sent == total)
     return dict(samples=len(samples), total_bytes=total, first_full_ms=full, entering_app_ms=samples[-1][0])
 
 
-def mcc_observations(raw):
+def mcc_observations(raw, *, expected_bytes=193412):
     lines = raw.decode("utf-8-sig", errors="replace").splitlines()
     report = log.summarize(lines)
     markers = report["markers"]
     require([m["kind"] for m in markers] == ["started", "burn_started", "poll_exit", "burn_completed", "closed"],
             "Expected one complete official MCC session")
     start, burn, exit_poll, completed, closed = [m["elapsed_ms"] for m in markers]
-    samples = progress(lines)
+    samples = progress(lines, expected_bytes=expected_bytes)
     require(start < burn < samples["first_full_ms"] <= exit_poll < completed <= closed
             and markers[2]["mcc_state"] == 5 and exit_poll == samples["entering_app_ms"],
             "Inconsistent host progress")

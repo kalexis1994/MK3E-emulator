@@ -2,8 +2,10 @@
 mod archive;
 mod header;
 mod logo_trial;
+mod rust_splash;
 pub use logo_trial::build_logo_trial;
 pub(crate) use logo_trial::logo_control_image;
+pub use rust_splash::build_rust_splash;
 pub(crate) mod startup;
 pub(crate) mod stock_capture;
 #[cfg(test)]

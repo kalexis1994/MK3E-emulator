@@ -2,6 +2,8 @@
 
 A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
 
+The [Rust startup display](docs/rust-splash.md) ran on a physical KeyLab Essential 61 mk3. It extends the stock application for one LCD frame. The standalone firmware and SMALL remain emulation projects.
+
 ## Replay Update offline
 
 Run `./build.ps1 run --locked -- entry-observations --output out/boot-evidence` with the original package to check [first-instruction and reset evidence](docs/entry-observations.md) in Unicorn.

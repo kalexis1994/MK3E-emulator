@@ -93,6 +93,8 @@ enum Command {
     StockMarker,
     /// Build and replay the fixed RF TEST 61-key control with both additive sums, offline.
     LogoTrial,
+    /// Replay and export the build 746 Rust startup display test, offline.
+    RustSplash,
     /// Exercise the RF 05 entry marker over a simulated control endpoint.
     UsbEntry,
     /// Trace RF 06 from its first instruction with only flash and SRAM mapped.
@@ -216,6 +218,13 @@ pub fn run() -> Result<()> {
         Command::UsbEntry => {
             let report = keylab61_lab::emulation::check_usb_entry(&image)?;
             output_files::write_json(&output, "usb-entry.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::RustSplash => {
+            let (preview, report) =
+                keylab61_lab::firmware::package_audit::build_rust_splash(&args.firmware, &output)?;
+            preview.save_preview(&output.join("rust-splash.png"))?;
+            output_files::write_json(&output, "rust-splash.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::LogoTrial => {

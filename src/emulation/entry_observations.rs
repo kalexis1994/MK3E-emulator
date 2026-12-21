@@ -1,6 +1,7 @@
 //! Compare the observability of the first application instruction with a later
 //! stock boot. These are independent experiments, with no modeled loader.
 mod logo_usb;
+pub(crate) use logo_usb::compare_display_usb;
 mod reset_flags;
 
 use super::early_entry;

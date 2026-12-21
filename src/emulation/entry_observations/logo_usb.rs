@@ -52,8 +52,20 @@ fn enumerate(keyboard: &mut Instrument) -> Result<Value> {
 }
 
 pub(super) fn compare(image: &ApplicationImage) -> Result<Value> {
+    let report = compare_display_usb(image, &logo_control_image(image)?)?;
+    ensure!(
+        report["initial_display_bytes_changed"] == 99,
+        "Missing initial display difference"
+    );
+    Ok(report)
+}
+
+pub(crate) fn compare_display_usb(
+    image: &ApplicationImage,
+    candidate_image: &ApplicationImage,
+) -> Result<Value> {
     let mut original = Instrument::power_on(image)?;
-    let mut trial = Instrument::power_on(&logo_control_image(image)?)?;
+    let mut trial = Instrument::power_on(candidate_image)?;
     let changed = original
         .display()
         .bytes()
@@ -61,7 +73,10 @@ pub(super) fn compare(image: &ApplicationImage) -> Result<Value> {
         .zip(trial.display().bytes())
         .filter(|(a, b)| a != b)
         .count();
-    ensure!(changed == 99, "Missing initial display difference");
+    ensure!(
+        (1..=128).contains(&changed),
+        "Unexpected initial display difference"
+    );
     let physical: Value =
         serde_json::from_str(include_str!("../../../tests/fixtures/physical-usb.json"))?;
     let baseline = enumerate(&mut original)?;

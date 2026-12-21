@@ -23,7 +23,7 @@ def observations(folder, log, reference):
             and mode and observed["app_mode_candidates"] == [mode]
             and all(entry[k] == mode[k] for k in ("request", "submitted_us", "completed_us"))
             and entry["requested"] == entry["returned"] == 0, "Incomplete mode request evidence")
-    host_data = host.mcc_observations(log.read_bytes())
+    host_data = host.mcc_observations(log.read_bytes(), expected_bytes=result["expected_bytes"])
     clock = json.loads((folder / "clock.json").read_bytes())
     alignment = host.nominal_alignment(host_data, log.stat().st_birthtime_ns // 1000 - clock["origin_unix_us"],
                                        rows[-1]["activity"]["origin_us"])
@@ -36,6 +36,36 @@ def observations(folder, log, reference):
                 mcc_alignment=alignment, mcc_log_sha256=host_data["log_sha256"],
                 edges_sha256=metadata["edges_sha256"], status_sha256=metadata["status_sha256"],
                 max_skew_us=metadata["max_skew_us"], flash_contents_verified=False)
+
+
+def replay_display_session(expected, directory):
+    folder, = [p.parent for p in OUT.glob("paired-*/result.json")
+               if json.loads(p.read_bytes()).get("status_sha256") == expected["status_sha256"]]
+    root = Path(os.environ["LOCALAPPDATA"], "KeyLab61Lab")
+    log, = [p for p in root.glob("mcc-*/startup.log")
+            if sha256(p.read_bytes()).hexdigest() == expected["mcc_log_sha256"]]
+    reference, = (OUT / directory).glob("*.kle3")
+    return observations(folder, log, reference)
+
+
+class RustDisplayTests(unittest.TestCase):
+    def test_physical_display(self):
+        record = fixture("rust-splash")
+        result = record["monitors"]
+        self.assertTrue(result["download"]["coverage_complete"])
+        self.assertTrue(result["download"]["bytes_match"])
+        self.assertEqual(result["download"]["compared_bytes"], 193952)
+        self.assertEqual(result["dfu_pairs"], 3031)
+        self.assertEqual(result["mcc_progress"]["total_bytes"], 193952)
+        self.assertEqual(result["timing"]["stage"], "normal")
+        self.assertIsNone(result["timing"]["application_entered"])
+        self.assertEqual(record["owner_observation"]["lcd"], "RF RUST TICK 0010")
+        self.assertTrue(record["owner_observation"]["normal_operation_returned"])
+
+    @unittest.skipUnless(os.environ.get("KEYLAB_REPLAY_PRIVATE") == "1", "Local session files required")
+    def test_replay_three_monitors(self):
+        expected = fixture("rust-splash")["monitors"]
+        self.assertEqual(replay_display_session(expected, "rust-splash-61"), expected)
 
 
 class CorrectedLogoTests(unittest.TestCase):
@@ -58,10 +88,4 @@ class CorrectedLogoTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("KEYLAB_REPLAY_PRIVATE") == "1", "Local session files required")
     def test_replay_three_monitors(self):
         expected = fixture("corrected-logo")["monitors"]
-        folder, = [p.parent for p in OUT.glob("paired-*/result.json")
-                   if json.loads(p.read_bytes()).get("status_sha256") == expected["status_sha256"]]
-        root = Path(os.environ["LOCALAPPDATA"], "KeyLab61Lab")
-        log, = [p for p in root.glob("mcc-*/startup.log")
-                if sha256(p.read_bytes()).hexdigest() == expected["mcc_log_sha256"]]
-        reference, = (OUT / "logo-sum-61").glob("*.kle3")
-        self.assertEqual(observations(folder, log, reference), expected)
+        self.assertEqual(replay_display_session(expected, "logo-sum-61"), expected)

@@ -43,11 +43,13 @@ pub use custom::{CableEndpoint, CustomFirmware, VirtualCable};
 pub use display_harness::{RenderedScene, render_scene};
 pub use early_entry::check_early_entry;
 pub use encoder_history::{EncoderRejection, EncoderSlot};
+pub(crate) use entry_observations::compare_display_usb;
 pub use entry_observations::inspect_entry_observations;
 pub use execution_trace::ExecutionTrace;
 pub use gesture::Gesture;
 pub use instrument::{Instrument, SCAN_INTERVAL_MS};
 pub(crate) use lcd_trace::compare_logo_images;
+pub(crate) use lcd_trace::verify_rust_display;
 pub use lcd_trace::{check_stock_marker, trace_display};
 pub use midi_output::SerialTransfer;
 pub use native_lcd::{

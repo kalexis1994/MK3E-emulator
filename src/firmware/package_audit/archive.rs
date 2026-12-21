@@ -29,7 +29,8 @@ pub(super) fn read(source: &[u8]) -> Result<Vec<Entry>> {
         let limit = if name == "info.json" {
             65536
         } else {
-            HEADER_SIZE + APPLICATION_SIZE
+            // The RF RUST display build remains in build 746's final application page.
+            HEADER_SIZE + APPLICATION_SIZE + super::rust_splash::DISPLAY_BYTES.len()
         };
         ensure!(
             file.size() <= limit as u64 && file.size() == file.compressed_size(),

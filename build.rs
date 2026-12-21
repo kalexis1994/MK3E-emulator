@@ -7,6 +7,16 @@ fn main() {
     println!("cargo:rerun-if-env-changed=RF_BANK_DISPLAY");
     println!("cargo:rerun-if-changed=build_support/elf.rs");
     compile_arm_image("custom-firmware", "keylab_custom", "bin");
+    let splash = compile_arm_image("rust-splash", "keylab_rust_splash", "elf");
+    for section in ["startup_display_call", "rust_display"] {
+        let status = Command::new(llvm_tool("llvm-objcopy"))
+            .args(["-O", "binary", &format!("--only-section=.{section}")])
+            .arg(&splash)
+            .arg(splash.with_file_name(format!("{section}.bin")))
+            .status()
+            .expect("Read display section");
+        assert!(status.success(), "Could not read {section}");
+    }
     let probe = compile_arm_image("startup-probe", "keylab_startup_probe", "elf");
     extract_flash_image(probe);
     let native = compile_arm_image("native-firmware", "keylab_native", "elf");

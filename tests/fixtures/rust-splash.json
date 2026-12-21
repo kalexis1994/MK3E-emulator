@@ -1,0 +1,60 @@
+{
+  "monitors": {
+    "download": {
+      "archive_sha256": "08fcb21e782366cd4dbc8af1a83834c70acdb520a756458a0404aff5582bb9ae",
+      "product_id": 652,
+      "expected_bytes": 193952,
+      "compared_bytes": 193952,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "dfu_pairs": 3031,
+    "final_status": "000100000700",
+    "timing": {
+      "stage": "normal",
+      "manifest_to_disconnect_us": 516111,
+      "detached_us": 125263,
+      "connect_to_profile_us": 335895,
+      "profile_to_language_us": 6745,
+      "application_entered": null
+    },
+    "mode_request": {
+      "submitted_us": 16726,
+      "request": "ARTURIA_APP_MODE_CANDIDATE",
+      "direction": "out",
+      "requested": 0,
+      "completed_us": 516210,
+      "returned": 0,
+      "usb_status": "0xc0000011"
+    },
+    "mode_phase": "failed",
+    "mcc_progress": {
+      "samples": 1187,
+      "total_bytes": 193952,
+      "first_full_ms": 77929,
+      "entering_app_ms": 77955
+    },
+    "mcc_alignment": {
+      "poll_exit_after_manifest_us": [
+        23413,
+        33413
+      ],
+      "burn_complete_after_manifest_us": [
+        592413,
+        602413
+      ],
+      "clock_error_bound_us": null
+    },
+    "mcc_log_sha256": "d3bdd0ca7fc56e654565462ca3a4b516df3765cc36ac057fa37b0e8cd223c56f",
+    "edges_sha256": "11c7be03b4ea32540c4da3c1d5379c10be6872a3a091ea33a934fb539a053aed",
+    "status_sha256": "84159c1ded33cc088b103395fe77226748438e4d1b74d015879b4d6729753308",
+    "max_skew_us": 242,
+    "flash_contents_verified": false
+  },
+  "owner_observation": {
+    "lcd": "RF RUST TICK 0010",
+    "normal_operation_returned": true
+  },
+  "verified_configuration_length": 215
+}
