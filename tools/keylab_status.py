@@ -55,6 +55,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
     descriptors = {}
     matched_labels = set()
     labels = {0x301: "Arturia", 0x302: "Keylab Essential 3 DFU", 0x306: "MCU Flash"}
+    optional_strings = {0x304, 0x305}
     calibrated = False
     initial = origin_us
     while head := stream.read(PACKET.size):
@@ -89,7 +90,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
             bm, req, value, index, length = SETUP.unpack_from(packet, hdr)
             if public_reads and bm == 128 and req == 6 and (
                 (value in (0x100, 0x200) and index == 0)
-                or (value in (0x301, 0x302, 0x306) and index == 0x409)
+                or ((value in labels or value in optional_strings) and index == 0x409)
             ):
                 if len(descriptors) >= 32:
                     raise ValueError("Too many pending descriptor requests")
@@ -106,8 +107,16 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
             active[token] = (now, req, expected)
         elif stage == 3 and info == 1 and token in descriptors:
             sent, value, requested = descriptors.pop(token)
+            if value in optional_strings and status and now >= sent:
+                # A rejected optional string is a result, never a calibration.
+                yield dict(event="descriptor_error", value=value, requested=requested,
+                           usb_status=f"0x{status:08x}", time_us=now-initial, duration_us=now-sent)
+                continue
             if now < sent or status or size > requested or wirelen != hdr + size:
                 raise ValueError("Incomplete public descriptor request")
+            if value in optional_strings:
+                if size < 2 or size > 254 or size % 2 or packet[hdr:hdr+2] != bytes((size, 3)):
+                    raise ValueError("Invalid optional string response")
             if value in labels and verified_update:
                 text = labels[value].encode("utf-16-le")
                 expected_prefix = bytes((len(text) + 2, 3)) + text[:6]

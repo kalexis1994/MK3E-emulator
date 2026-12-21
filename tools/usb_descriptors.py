@@ -104,7 +104,10 @@ def hub_reader(row):
         k.CloseHandle(hub)
 
 
-def capture(row, stage, *, probe_language=False, include_address=False, public_labels=False):
+def capture(row, stage, *, probe_language=False, include_address=False, public_labels=False,
+            conventional_labels=False):
+    if conventional_labels and (stage not in ("update", "normal") or not public_labels):
+        raise ValueError("Additional labels require a verified public profile")
     entry = stage == marker.STAGE
     private = entry or stage == "private-test"
     port = row["port"]
@@ -136,7 +139,9 @@ def capture(row, stage, *, probe_language=False, include_address=False, public_l
     def string_descriptor(index, language):
         allowed = (1, 2, 3) if private else (0, 6)
         if public_labels and not private:
-            allowed = (0, 1, 2, 6)
+            allowed = (0, 1, 2, 4, 5, 6) if conventional_labels else (0, 1, 2, 6)
+        if conventional_labels and stage == "normal":
+            allowed += tuple(range(7, 15))
         if index not in allowed or (index != 0 and index == first[16]):
             raise ValueError("Unexpected string index")
         setup = struct.pack("<IBBHHH", port, 0x80, 6, 0x0300 | index, language, 255)
@@ -182,6 +187,18 @@ def capture(row, stage, *, probe_language=False, include_address=False, public_l
             for key, index in (("manufacturer", first[14]), ("product", first[15]),
                                ("interface_label", full[17])):
                 result[key] = string_descriptor(index, result["languages"][0]).decode("utf-16-le")
+            if conventional_labels:
+                if result["languages"] != [0x409]:
+                    raise ValueError("Unexpected USB language")
+                result["additional_labels"] = [
+                    dict(index=i, text=string_descriptor(i, 0x409).decode("utf-16-le"))
+                    for i in (4, 5)
+                ]
+                if stage == "normal":
+                    result["midi_labels"] = [
+                        dict(index=i, text=string_descriptor(i, 0x409).decode("utf-16-le"))
+                        for i in range(7, 15)
+                    ]
             if first != device():
                 raise ValueError("USB device changed while reading public labels")
         elif (stage == "update" and len(full) == 27 and first[12:14] == b"\x00\x02"

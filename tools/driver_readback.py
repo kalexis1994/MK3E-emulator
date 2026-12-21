@@ -59,10 +59,21 @@ def driver_snapshot(sample):
             raise ValueError("Driver and hub profiles differ")
         if sample["languages"] != [0x409] or bytes(sample["device"])[14:17] != bytes([1, 2, 3]) or config[17] != 6:
             raise ValueError("Unexpected public string layout")
-        for index, key in ((1, "manufacturer"), (2, "product"), (6, "interface_label")):
+        expected = {1: sample["manufacturer"], 2: sample["product"], 6: sample["interface_label"]}
+        if "additional_labels" in sample:
+            labels = sample["additional_labels"]
+            if [row["index"] for row in labels] != [4, 5]:
+                raise ValueError("Unexpected additional labels")
+            expected.update({row["index"]: row["text"] for row in labels})
+        if "midi_labels" in sample:
+            labels = sample["midi_labels"]
+            if len(config) != 215 or [row["index"] for row in labels] != list(range(7, 15)):
+                raise ValueError("Unexpected MIDI labels")
+            expected.update({row["index"]: row["text"] for row in labels})
+        for index, value in expected.items():
             text = c.create_unicode_buffer(256)
             success(api.TUSBAUDIO_GetUsbStringDescriptorString(handle, index, 0x409, text, len(text)))
-            if text.value != sample[key]:
+            if text.value != value:
                 raise ValueError("Driver and hub labels differ")
         return dict(api_version="5.13", run_mode=mode.value, configuration_matches=True, labels_match=True,
                     local_operation_fields=[word.value for word in local])
@@ -70,10 +81,11 @@ def driver_snapshot(sample):
         success(api.TUSBAUDIO_CloseDevice(handle))
 
 
-def observe(stage):
+def observe(stage, conventional_labels=False):
     row, = [r for r in usb.targets() if r["id"] == usb.STOCK_ID and r["status"] == "OK"]
     def read():
-        sample = usb.capture(row, stage, include_address=True, public_labels=True)
+        sample = usb.capture(row, stage, include_address=True, public_labels=True,
+                             conventional_labels=conventional_labels)
         usb.validate(stage, sample)
         return sample
 
@@ -83,11 +95,17 @@ def observe(stage):
     time.sleep(0.25)
     if read() != before:
         raise ValueError("USB profile changed during observation")
-    return dict(stage=stage, driver=driver, **{key: before[key] for key in
-                ("manufacturer", "product", "languages", "interface_label")})
+    keys = ["manufacturer", "product", "languages", "interface_label"]
+    if conventional_labels:
+        keys.append("additional_labels")
+        if stage == "normal":
+            keys.append("midi_labels")
+    return dict(stage=stage, driver=driver, **{key: before[key] for key in keys})
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["normal", "update"])
-    print(json.dumps(observe(parser.parse_args().stage), indent=2))
+    parser.add_argument("--conventional-labels", action="store_true", help="Check strings 4 and 5 and advertised normal MIDI labels")
+    args = parser.parse_args()
+    print(json.dumps(observe(args.stage, args.conventional_labels), indent=2))

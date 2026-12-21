@@ -59,3 +59,34 @@ Run `python -m unittest tools.test_dfu_reads tools.test_keylab_status tools.test
 The [RF 08 data](entry-delay-trial.md) includes the next GETSTATE seen at the beginning of official recovery. It returned 02 (dfuIDLE). Across the seven sessions in the [post-transfer record](after-manifestation.md) plus RF 08 and recovery, all nine captured GETSTATE requests returned 02. All 30,569 captured GETSTATUS replies had bStatus zero and iString zero. There is no indexed error string in those replies. This does not exclude a transient state outside the observed requests.
 
 For a read-only observer, prefer [GETSTATE](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=23) while idle. GETSTATUS can advance the DFU state machine, so leave transfer polling to MCC. The subsequent [standalone reader](dfu-idle-reader.md) verified GETSTATE and idle GETSTATUS on the wire with MCC closed. The local operation getter remains distinct from a device query. A fresh idle query after successful recovery cannot reconstruct RF 08.
+
+## Configuration and interface strings
+
+Two rounds with MCC closed exposed two more strings in Update. The [portable record](../tests/fixtures/usb-string-labels.json) combines both profiles. The [ST USB device library](https://github.com/STMicroelectronics/stm32-mw-usb-device/blob/master/Core/Inc/usbd_def.h#L93-L98) assigns conventional slots 4 and 5 to configuration and interface names. These are library conventions. A USB device can point to other indices.
+
+| String index, language 0x0409 | Update | Normal 1.2.1 |
+| --- | --- | --- |
+| 1 | Arturia | Arturia |
+| 2 | Keylab Essential 3 DFU | KL Essential 61 mk3 |
+| 4 | DFU Config | AUDIO Config |
+| 5 | DFU Interface | AUDIO Interface |
+| 6 | MCU Flash | Firmware Updater |
+
+Index 3 was excluded. The Update configuration references index 2 and the normal configuration uses zero. Both DFU interfaces reference index 6. Strings 4 and 5 are readable without direct references in either captured configuration. This matches the layout in the [ST DFU configuration](https://github.com/STMicroelectronics/stm32-mw-usb-device/blob/master/Class/DFU/Src/usbd_dfu.c#L160-L221) and [alternate interface macro](https://github.com/STMicroelectronics/stm32-mw-usb-device/blob/master/Class/DFU/Inc/usbd_dfu.h#L172-L181). The match does not establish the underlying implementation, memory map or image acceptance policy.
+
+In Update, the driver returned identical text in both runs. The address-filtered capture contained 32 frames covering ten string reads and six GETSTATE replies. The two additional descriptors were 22 and 28 bytes including their headers. All six states were 02. The short USBPcap snapshot verifies request fields, response type and length. Full values were checked separately through the Windows hub. Normal labels were checked through the driver and hub after the owner returned to the program. No firmware transfer was performed.
+
+The [Windows connection record](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbioctl/ns-usbioctl-_usb_node_connection_information_ex) reported configuration 1 and full speed in both modes. Open pipe counts were 0 in Update and 2 in normal mode. The [hub descriptor request](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbioctl/ns-usbioctl-_usb_descriptor_request) does not list device qualifier as a supported type. No other-speed capability was inferred or tested.
+
+### MIDI cables in normal mode
+
+The [Rust decoder](../src/firmware/package_audit/usb_modes/public_strings.rs) resolves the ordered embedded jack IDs for each endpoint against the public MIDI strings, following [USB MIDI 1.0](https://www.usb.org/sites/default/files/midi10.pdf#page=18). Cable number is distinct from MIDI channel. No MIDI events were sent.
+
+| Cable | Name suffix | PC to device, endpoint 0x02 | Device to PC, endpoint 0x81 |
+| --- | --- | ---: | ---: |
+| 0 | MIDI | 7 | 8 |
+| 1 | DINTHRU | 9 | 10 |
+| 2 | MCU/HUI | 11 | 12 |
+| 3 | ALV | 13 | 14 |
+
+Run `.\build.ps1 run --locked -- package-audit` offline for the decoded profiles. The original PC can reproduce the evidence with `python tools/usb_label_evidence.py out/status-4c6579edbd06`. With MCC closed and no transfer active, `python tools/dfu_string_labels.py` checks the Update strings and state. The public cross-check is `python tools/driver_readback.py normal --conventional-labels` or the same command with `update` for that mode.

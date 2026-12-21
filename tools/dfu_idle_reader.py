@@ -1,5 +1,6 @@
 """Read the KeyLab Update state through the installed Windows driver with MCC closed."""
 import argparse
+from contextlib import contextmanager
 import ctypes as c
 from enum import Enum
 from hashlib import sha256
@@ -83,7 +84,8 @@ def read_sequence(api, handle, include_status):
     return rows
 
 
-def query_device(api, configuration, include_status):
+@contextmanager
+def update_handle(api, configuration):
     driver.success(api.TUSBAUDIO_EnumerateDevices())
     if api.TUSBAUDIO_GetDeviceCount() != 1:
         raise ValueError("Ambiguous Arturia device")
@@ -95,21 +97,30 @@ def query_device(api, configuration, include_status):
         driver.success(api.TUSBAUDIO_GetUsbConfigDescriptor(handle, buf, len(buf), c.byref(size)))
         if mode.value != 1 or size.value != 27 or buf.raw[:27] != bytes(configuration):
             raise ValueError("Expected the verified Update interface")
-        return read_sequence(api, handle, include_status)
+        yield handle
     finally:
         driver.success(api.TUSBAUDIO_CloseDevice(handle))
 
 
-def observe(include_status=False):
-    check_environment()
-    before = update_profile()
+def query_device(api, configuration, include_status):
+    with update_handle(api, configuration) as handle:
+        return read_sequence(api, handle, include_status)
+
+
+def load_reader():
     api = driver.load_driver()
     function = api.TUSBAUDIO_ClassVendorRequestIn
     function.argtypes = [driver.UINT, driver.UINT, c.c_ubyte, c.c_ubyte,
                          c.c_uint16, c.c_uint16, c.c_uint16, c.POINTER(c.c_ubyte),
                          driver.OUTPUT, driver.UINT]
     function.restype = driver.UINT
-    rows = query_device(api, before[1]["configuration"], include_status)
+    return api
+
+
+def observe(include_status=False):
+    check_environment()
+    before = update_profile()
+    rows = query_device(load_reader(), before[1]["configuration"], include_status)
     if update_profile() != before:
         raise ValueError("Device changed during observation")
     return dict(stage="update", profile_stable=True, replies=rows)

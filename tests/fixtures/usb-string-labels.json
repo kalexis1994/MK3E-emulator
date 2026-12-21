@@ -1,0 +1,217 @@
+{
+  "language": 1033,
+  "update": {
+    "manufacturer": "Arturia",
+    "product": "Keylab Essential 3 DFU",
+    "interface_label": "MCU Flash",
+    "additional_labels": [
+      {
+        "index": 4,
+        "text": "DFU Config"
+      },
+      {
+        "index": 5,
+        "text": "DFU Interface"
+      }
+    ]
+  },
+  "normal": {
+    "manufacturer": "Arturia",
+    "product": "KL Essential 61 mk3",
+    "interface_label": "Firmware Updater",
+    "additional_labels": [
+      {
+        "index": 4,
+        "text": "AUDIO Config"
+      },
+      {
+        "index": 5,
+        "text": "AUDIO Interface"
+      }
+    ],
+    "midi_labels": [
+      {
+        "index": 7,
+        "text": "KL Essential 61 mk3 MIDI"
+      },
+      {
+        "index": 8,
+        "text": "KL Essential 61 mk3 MIDI"
+      },
+      {
+        "index": 9,
+        "text": "KL Essential 61 mk3 DINTHRU"
+      },
+      {
+        "index": 10,
+        "text": "KL Essential 61 mk3 DINTHRU"
+      },
+      {
+        "index": 11,
+        "text": "KL Essential 61 mk3 MCU/HUI"
+      },
+      {
+        "index": 12,
+        "text": "KL Essential 61 mk3 MCU/HUI"
+      },
+      {
+        "index": 13,
+        "text": "KL Essential 61 mk3 ALV"
+      },
+      {
+        "index": 14,
+        "text": "KL Essential 61 mk3 ALV"
+      }
+    ]
+  },
+  "update_trace_sha256": "937cccb7e585cc8183e47b0eb8691dbe674e3f647f23e7a07060b2b30a1bd2fc",
+  "update_rounds": 2,
+  "events": [
+    {
+      "event": "starting",
+      "limit_seconds": 180,
+      "calibration_only": false
+    },
+    {
+      "event": "public_reads"
+    },
+    {
+      "event": "listening"
+    },
+    {
+      "event": "calibrated",
+      "source": "DFU state on verified update port"
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 1619,
+      "duration_us": 1619,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "descriptor",
+      "value": 769,
+      "requested": 256,
+      "returned": 16,
+      "time_us": 4618,
+      "duration_us": 2929
+    },
+    {
+      "event": "descriptor",
+      "value": 770,
+      "requested": 256,
+      "returned": 46,
+      "time_us": 7618,
+      "duration_us": 2959
+    },
+    {
+      "event": "descriptor",
+      "value": 774,
+      "requested": 256,
+      "returned": 20,
+      "time_us": 10618,
+      "duration_us": 2963
+    },
+    {
+      "event": "descriptor",
+      "value": 772,
+      "requested": 256,
+      "returned": 22,
+      "time_us": 13618,
+      "duration_us": 2964
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 16618,
+      "duration_us": 2957,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "descriptor",
+      "value": 773,
+      "requested": 256,
+      "returned": 28,
+      "time_us": 19620,
+      "duration_us": 2958
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 22619,
+      "duration_us": 2958,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 9838602,
+      "duration_us": 1604,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "descriptor",
+      "value": 769,
+      "requested": 256,
+      "returned": 16,
+      "time_us": 9841602,
+      "duration_us": 2936
+    },
+    {
+      "event": "descriptor",
+      "value": 770,
+      "requested": 256,
+      "returned": 46,
+      "time_us": 9844602,
+      "duration_us": 2962
+    },
+    {
+      "event": "descriptor",
+      "value": 774,
+      "requested": 256,
+      "returned": 20,
+      "time_us": 9847602,
+      "duration_us": 2969
+    },
+    {
+      "event": "descriptor",
+      "value": 772,
+      "requested": 256,
+      "returned": 22,
+      "time_us": 9850601,
+      "duration_us": 2967
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 9853605,
+      "duration_us": 2957,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "descriptor",
+      "value": 773,
+      "requested": 256,
+      "returned": 28,
+      "time_us": 9856605,
+      "duration_us": 2953
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 9859605,
+      "duration_us": 2952,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "labels_checked",
+      "count": 3
+    },
+    {
+      "event": "stopped",
+      "replies": 16,
+      "frames": 32
+    }
+  ]
+}

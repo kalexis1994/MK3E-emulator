@@ -31,3 +31,21 @@ The returned state remained dfuIDLE. Status, poll timeout and string index were 
 The [offline checker](../tools/dfu_idle_evidence.py) takes a folder with the API output of the default and conditional runs in `state.json` and `idle.json` plus `events.jsonl` from the existing USBPcap status monitor. For this test start the monitor only after verifying the current USB address and bus. Validate the first GETSTATE against the monitor before the conditional run. Stop the monitor after the second run. The checker requires two stable profiles, four ordered replies, identical decoded fields, positive durations, exactly eight USB frames and a clean stop. A different state is diagnostic information but fails this idle calibration. The capture observer needs elevated privileges on this PC. The reader runs separately.
 
 Run `python -m unittest tools.test_dfu_idle_reader tools.test_keylab_status` for offline checks.
+
+## First observed state after a manual Update restart
+
+The owner powered the KeyLab off and back into Update on the same port with MCC closed and official 1.2.1 installed. The [reader](../tools/dfu_boot_reader.py) first recorded a steady baseline, then ran the same sampling schedule on the new connection. It issued GETSTATE at offsets of 0, 50, 250, 1000 and 3000 ms from the start of sampling. The final idle sample included GETSTATUS and a confirming GETSTATE. The [portable evidence](../tests/fixtures/dfu-boot-reads.json) contains the two API records, paired trace fingerprints and relative USB timing. Only the restart run was captured by USBPcap.
+
+| Observation | Time from USB connection | Time from verified Update profile |
+| --- | ---: | ---: |
+| USBHUB3 profile | 316.923 ms | 0 ms |
+| Language descriptor reply | 324.249 ms | 7.326 ms |
+| First GETSTATE request | 397.936 ms | 81.013 ms |
+| First GETSTATE reply | 400.179 ms | 83.256 ms |
+| Last GETSTATE reply | 3406.175 ms | 3089.252 ms |
+
+The first transaction took 2.243 ms. The two observers used one time origin. The watchdog measured up to 84 µs of clock deviation and ETW reported zero lost events. The language reply was separate from the seven DFU replies. All six state reads returned 02 and the status read returned 00 00 00 00 02 00. Every captured DFU response agreed with the driver and with the steady baseline.
+
+The connection event comes from the host hub. It is later than power-on. Sensor timing includes Windows enumeration, driver availability and reader checks. A single observation cannot establish the earliest possible response or exclude transient states before or between samples. The manual restart is a reference for future observations. No firmware was installed and there was no new custom boot attempt.
+
+Run `python tools/dfu_boot_reader.py` for an already idle Update device. The optional `--after-restart` waits up to 150 seconds for one manual restart on the same port. The reader checks the Update profile, stops on address changes and ends sampling on a nonidle state. A hub outage by itself cannot verify a restart. The [paired report](../tools/dfu_boot_report.py) requires independent USBHUB3 evidence of a disconnect, reconnect and Update profile. Use `python tools/dfu_boot_report.py out/paired-c176ba9087c5` on this PC, or `python -m unittest tools.test_dfu_boot_reader` for portable tests.

@@ -1,0 +1,207 @@
+{
+  "clock": "system-relative-us",
+  "max_skew_us": 84,
+  "errors": [],
+  "edges_sha256": "efb9e8643d20045061563bb6ea9cd83e698b6895671f59a56e910341292916fa",
+  "status_sha256": "e229afd3160f5b532852aacb54b04ba836462ebe6febfa586874b9f612fb8196",
+  "connect_to_profile_us": 316923,
+  "language_after_profile_us": [
+    7326
+  ],
+  "replies_after_profile": [
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 81013,
+      "end_us": 83256,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 131500,
+      "end_us": 133257,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 331482,
+      "end_us": 333256,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 1081546,
+      "end_us": 1083255,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 3081287,
+      "end_us": 3083255,
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "reply_hex": "000000000200",
+      "start_us": 3083344,
+      "end_us": 3086250,
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 3086297,
+      "end_us": 3089252,
+      "state": 2
+    }
+  ],
+  "first_reply_after_connect_us": 400179,
+  "application_entered": null,
+  "driver": {
+    "restart": true,
+    "profile": "update",
+    "samples": [
+      {
+        "target_ms": 0,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 50,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 250,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 1000,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 3000,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      }
+    ]
+  },
+  "all_states_idle": true,
+  "steady": {
+    "restart": false,
+    "profile": "update",
+    "samples": [
+      {
+        "target_ms": 0,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 50,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 250,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 1000,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 3000,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      }
+    ]
+  },
+  "matches_steady": true
+}

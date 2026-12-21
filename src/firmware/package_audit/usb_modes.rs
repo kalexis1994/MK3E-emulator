@@ -1,4 +1,5 @@
 //! Decode sanitized, offline snapshots of the same physical 61-key unit.
+mod public_strings;
 use super::USB_PRODUCT_ID;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
@@ -97,16 +98,18 @@ fn decode(snapshot: &Snapshot) -> Result<(Value, usize)> {
 pub(crate) fn observations() -> Result<Observations> {
     let normal: Snapshot = serde_json::from_str(NORMAL)?;
     let update: Snapshot = serde_json::from_str(UPDATE)?;
-    let (app, _) = decode(&normal)?;
-    let (loader, transfer_size) = decode(&update)?;
+    let (mut app, _) = decode(&normal)?;
+    let (mut loader, transfer_size) = decode(&update)?;
     ensure!(
         app["mode"] == "normal" && loader["mode"] == "update",
         "USB fixtures swapped"
     );
+    public_strings::attach(&normal, &mut app)?;
+    public_strings::attach(&update, &mut loader)?;
     Ok(Observations {
         transfer_size,
         report: json!({
-            "source":"offline Windows hub captures, same KeyLab Essential 61 mk3 and port",
+            "source":"offline Windows hub, driver and USBPcap observations on one KeyLab Essential 61 mk3",
             "vid_pid":"1C75:028C","normal":app,"update":loader,
             "loader_acceptance_verified":false,"erase_geometry_verified":false
         }),
