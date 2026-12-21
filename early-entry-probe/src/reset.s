@@ -5,8 +5,21 @@
 
 .thumb_func
 reset:
-.ifdef RF07
+.ifdef PULSE_PROBE
+.if ENTRY_DELAY
+    @ No stack, literal pool, SRAM, peripheral, reset request or clock setup.
+    .global delay_loop, delay_done
+    cpsid i
+    movs r6, #8
+    movs r4, #1
+    lsls r4, r4, #26
+delay_loop:
+    subs r4, #1
+    bne delay_loop
+delay_done:
+.else
     movs r6, #7
+.endif
 .else
     movs r6, #6
 .endif
@@ -17,8 +30,12 @@ first_step:
     movs r5, #0
     str r5, [r7, #28]  @ Invalidate any stale DONE before publishing the header.
     dmb
-.ifdef RF07
+.ifdef PULSE_PROBE
+.if ENTRY_DELAY
+    ldr r5, =0x38304652
+.else
     ldr r5, =0x37304652
+.endif
 .else
     ldr r5, =0x36304652
 .endif
@@ -40,7 +57,7 @@ record_started:
     str r5, [r7, #28]
     dsb
 entry_committed:
-.ifdef RF07
+.ifdef PULSE_PROBE
     ldr r3, =__stack_top
     msr msp, r3
     movs r3, #0

@@ -80,6 +80,8 @@ enum Command {
     EarlyEntry,
     /// Measure the RF 07 guest's five USB pull-up pulses using modeled SysTick.
     PortPulse,
+    /// Run the RF 08 register-only delay before the port marker.
+    EntryDelay,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -165,6 +167,11 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::EntryDelay => {
+            let report = keylab61_lab::emulation::check_entry_delay(&image)?;
+            output_files::write_json(&output, "entry-delay.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::PortPulse => {

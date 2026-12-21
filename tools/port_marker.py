@@ -47,7 +47,7 @@ def inspect(path, simulated=False):
     data = path.read_bytes()
     if simulated:
         report = json.loads(data)
-        if report.get("version") == "0.0.7":
+        if report.get("version") in ("0.0.7", "0.0.8"):
             model, timing = report, "modeled_systick_us"
         else:
             model, timing = report["attachment_probe"]["port_marker"], "synthetic_us"

@@ -71,13 +71,20 @@ PORT_PULSE = Diagnostic(
     "f27d6aef9438624d0f487ff45eb84e274f7339a4e967b39111125e127d86447b")
 
 
+ENTRY_DELAY = Diagnostic(
+    OUT.parent / "entry-delay-008" / "RackForge-61-DELAY-0.0.8.kle3",
+    "0.0.8", "RackForge_61_delay__fw0_0_8_1__2026_12_20.bin",
+    "fca8a1f51cb0c8fab8c36cd9b11c37425bf5d0355210861c046deecf320cfe19", 840,
+    "51b2c7ab29a0ac99c2ad9eaceadf9acadf88e62b61689f2bdd1f108228319d8a")
+
+
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
 
 
 def verified_probe(build=ARCHIVE):
-    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, PORT_PULSE), "Unreviewed build")
+    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL, GPIO_DISPLAY, USB_ENTRY, PORT_PULSE, ENTRY_DELAY), "Unreviewed build")
     data = (build.path.parent / "probe.bin").read_bytes()
     require(sha256(data).hexdigest() == build.digest and len(data) == build.length, "Different probe")
     vectors = struct.unpack_from("<48I", data)

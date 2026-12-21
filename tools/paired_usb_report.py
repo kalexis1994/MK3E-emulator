@@ -12,10 +12,14 @@ else:
     from port_edge_report import cycles, require, validate_session
 
 
-def checked_cycles(metadata, edges):
+def checked_events(metadata, edges):
     require(metadata["clock"] == "system-relative-us" and metadata["errors"] == []
             and 0 <= metadata["max_skew_us"] <= 5000, "Clock check failed")
-    return cycles(validate_session(edges, baseline="update"))
+    return validate_session(edges, baseline="update")
+
+
+def checked_cycles(metadata, edges):
+    return cycles(checked_events(metadata, edges))
 
 
 def calibration(metadata, edges, usb):
@@ -47,16 +51,10 @@ def calibration(metadata, edges, usb):
     return dict(**metadata, boots=result)
 
 
-def transfer(metadata, edges, usb):
-    """Direct intervals require one transfer and one reconnect in the SAME paired run."""
-    series = checked_cycles(metadata, edges)
-    require(len(series) == 1, "Expected one reconnect")
-    cycle = series[0]
-    require(cycle["stage"] in {"update", "normal"}, "Unknown profile")
+def manifestation(usb):
+    """Validate one DFU sequence, keeping language reads separate from DFU replies."""
     languages = [r for r in usb if r["event"] == "language"]
-    require(languages and usb[-1]["replies"] >= len(languages), "Missing language reply")
-    # The old summarizer counts only DFU replies. Keep its original semantics.
-    status = [r for r in usb[:-1] if r["event"] != "language"]
+    status = [dict(event="calibrated") if r["event"] == "language" else r for r in usb[:-1]]
     status.append(dict(usb[-1], replies=usb[-1]["replies"]-len(languages)))
     summary = summarize(status)
     final = summary["last_getstatus"]
@@ -64,6 +62,22 @@ def transfer(metadata, edges, usb):
     require(summary["getstate"] == [2] and pairs > 0 and summary["getstatus_count"] == 2*pairs + 1
             and summary["status_codes"] == {"0": 2*pairs + 1}
             and final["reply_hex"] == "000100000700", "Unexpected DFU sequence")
+    first = next(r for r in status if r["event"] == "GETSTATE")
+    require(all(r["time_us"] <= first["time_us"]-first["duration_us"]
+                or r["time_us"]-r["duration_us"] >= final["time_us"] for r in languages),
+            "Language traffic during transfer")
+    return summary, [r for r in languages if r["time_us"] > final["time_us"]]
+
+
+def transfer(metadata, edges, usb):
+    """Direct intervals require one transfer and one reconnect in the SAME paired run."""
+    series = checked_cycles(metadata, edges)
+    require(len(series) == 1, "Expected one reconnect")
+    cycle = series[0]
+    require(cycle["stage"] in {"update", "normal"}, "Unknown profile")
+    summary, languages = manifestation(usb)
+    require(languages, "Missing language reply")
+    final = summary["last_getstatus"]
     detached, connected = cycle["detached_us"], cycle["connected_us"]
     profile = connected + cycle["profile_us"]
     require(final["time_us"] < detached < connected < profile, "Ambiguous order")

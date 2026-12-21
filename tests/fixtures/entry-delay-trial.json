@@ -1,0 +1,86 @@
+{
+  "package": {
+    "package": "RackForge-61-DELAY-0.0.8.kle3",
+    "sha256": "d3c6fd6f1d208b41eabf1b57156a9620ddb73fcc3641fb8088f847e1b20ce6d3",
+    "version": "0.0.8",
+    "model": "KeyLab Essential 61 mk3",
+    "payload_sha256": "fca8a1f51cb0c8fab8c36cd9b11c37425bf5d0355210861c046deecf320cfe19",
+    "bytes": 1468,
+    "application_bytes": 840,
+    "application_end_exclusive": "0x8007b48",
+    "experimental": true,
+    "field_0a_0b": "00 01, meaning unknown",
+    "reserved_region_protection": "unknown",
+    "erase_scope": "unknown",
+    "loader_acceptance": "unknown",
+    "official_image": false
+  },
+  "diagnostic": {
+    "version": "0.0.8",
+    "pairs": 15,
+    "terminal_reply": "000100000700",
+    "initial_states": [
+      2
+    ],
+    "first_status_us": 46983,
+    "dfu_replies": 32,
+    "hashes": [
+      "2f5e7b806fc155ff432d2a8356b608f51d28793085106b40c6c79c0213a75978",
+      "4343d359e1da3d63439bc1a8172a3aa225a632e3ef5661e6d9ee89b0ce45cee1"
+    ],
+    "max_skew_us": 8,
+    "conditional_minimum_us": 2097152,
+    "changes_after_manifest_us": [
+      516381,
+      620878
+    ],
+    "pulse_candidates_us": [],
+    "language_after_manifest_us": [
+      942999
+    ],
+    "application_entered": null,
+    "bootloader_rejected": null,
+    "reset_detected": null,
+    "timing": {
+      "stage": "update",
+      "manifest_to_disconnect_us": 516381,
+      "detached_us": 104497,
+      "connect_to_profile_us": 314733,
+      "profile_to_language_us": 7388,
+      "application_entered": null
+    },
+    "manifest_to_profile_us": 935611,
+    "initial_state_request_to_profile_us": 1123636,
+    "observation": "update_before_countdown_could_finish"
+  },
+  "recovery": {
+    "pairs": 3023,
+    "terminal_reply": "000100000700",
+    "timing": {
+      "stage": "normal",
+      "manifest_to_disconnect_us": 515845,
+      "detached_us": 125242,
+      "connect_to_profile_us": 320091,
+      "profile_to_language_us": 6824,
+      "application_entered": null
+    },
+    "initial_states": [
+      2
+    ],
+    "first_status_us": 2114980,
+    "dfu_replies": 6048,
+    "hashes": [
+      "1c96ba093c9df1d9f8a9a0283349a8cbe588095003292b21eeca645efe49f21f",
+      "1616cec07a6054207598b8b4c2e051248a4ce4915d798e68e0d20c0679e5e59e"
+    ],
+    "max_skew_us": 296,
+    "manifest_to_profile_us": 961178,
+    "language_after_manifest_us": [
+      968002,
+      993999,
+      996998
+    ]
+  },
+  "flash_contents_verified": false,
+  "application_entered": null
+}

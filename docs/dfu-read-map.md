@@ -53,3 +53,9 @@ Fit the recovery-minus-attempt duration against the difference in rounded unit c
 This small sample supports size-dependent preparation consistent with page work. Including the 64-byte prefix changes none of these page counts. The data cannot identify whether the prefix counts, which pages were touched, or whether any particular bytes were erased, programmed, accepted or executed. Keep application entry unknown until an independent post-transfer observation distinguishes it.
 
 Run `python -m unittest tools.test_dfu_reads tools.test_keylab_status tools.test_usb_descriptors` to check the portable evidence without a device.
+
+## State reads after RF 08
+
+The [RF 08 data](entry-delay-trial.md) includes the next GETSTATE seen at the beginning of official recovery. It returned 02 (dfuIDLE). Across the seven sessions in the [post-transfer record](after-manifestation.md) plus RF 08 and recovery, all nine captured GETSTATE requests returned 02. All 30,569 captured GETSTATUS replies had bStatus zero and iString zero. There is no indexed error string in those replies. This does not exclude a transient state outside the observed requests.
+
+For a read-only observer, prefer [GETSTATE](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=23) while idle. GETSTATUS can advance the DFU state machine, so leave transfer polling to MCC. No independent class request was issued. The installed DLL offers a generic class/vendor entry point, but its class and recipient mapping has not been verified. Its local operation getter does not substitute for a device query. Avoid guessing request parameters or accessing memory. A fresh idle query after successful recovery cannot reconstruct RF 08.

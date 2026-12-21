@@ -35,6 +35,18 @@ fn main() {
     let pulse = compile_arm_image("port-pulse-probe", "keylab_port_pulse", "elf");
     export_symbols(&pulse, &["entry_committed", "entry_record", "pulse_stop"]);
     extract_flash_image(pulse);
+    let delay = compile_arm_image("entry-delay-probe", "keylab_entry_delay", "elf");
+    export_symbols(
+        &delay,
+        &[
+            "delay_loop",
+            "delay_done",
+            "entry_committed",
+            "entry_record",
+            "pulse_stop",
+        ],
+    );
+    extract_flash_image(delay);
     export_symbols(
         &native,
         &[
@@ -52,7 +64,13 @@ fn main() {
 }
 
 fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> PathBuf {
-    println!("cargo:rerun-if-changed={directory}");
+    let delayed = directory == "entry-delay-probe";
+    let source = if delayed {
+        "port-pulse-probe"
+    } else {
+        directory
+    };
+    println!("cargo:rerun-if-changed={source}");
     let output =
         PathBuf::from(env::var_os("OUT_DIR").unwrap()).join(format!("{directory}.{extension}"));
     let native = directory == "native-firmware";
@@ -75,6 +93,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
                 | "usb-entry-probe"
                 | "early-entry-probe"
                 | "port-pulse-probe"
+                | "entry-delay-probe"
         ) {
         "startup-probe"
     } else {
@@ -82,7 +101,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     };
     let status = Command::new(env::var_os("RUSTC").unwrap())
         .args([
-            &format!("{directory}/src/main.rs"),
+            &format!("{source}/src/main.rs"),
             &format!("--crate-name={crate_name}"),
             "--edition=2024",
             "--target=thumbv6m-none-eabi",
@@ -92,6 +111,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             "-Dwarnings",
         ])
         .args((extension == "bin").then_some("-Clink-arg=--oformat=binary"))
+        .args(delayed.then_some("--cfg=entry_delay"))
         .args(native.then_some("-Clink-arg=--undefined=diagnostic_setup"))
         .args(native.then_some("-Clink-arg=--undefined=usb_pullup"))
         .args(private_test.then_some("--cfg=private_usb_test"))

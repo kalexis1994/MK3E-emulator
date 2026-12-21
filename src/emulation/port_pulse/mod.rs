@@ -1,5 +1,6 @@
-//! RF 07. Execute the linked guest up to its first peripheral access, then
+//! RF 07 and RF 08. Execute the linked guest up to its first peripheral access, then
 //! supply clock readiness and SysTick wraps. Only the guest decides when to attach.
+mod entry_delay;
 mod peripherals;
 use crate::firmware::{
     ApplicationImage,
@@ -13,11 +14,26 @@ use sha2::{Digest, Sha256};
 use unicorn_engine::{Arch, ArmCpuModel, HookType, Mode, Prot, RegisterARM, Unicorn};
 
 include!(concat!(env!("OUT_DIR"), "/port-pulse-probe.rs"));
-const PROBE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/port-pulse-probe.bin"));
+#[derive(Clone, Copy)]
+struct Probe {
+    number: u8,
+    bytes: &'static [u8],
+    commit: u64,
+    record: u64,
+    stop: u64,
+}
+const ORIGINAL: Probe = Probe {
+    number: 7,
+    bytes: include_bytes!(concat!(env!("OUT_DIR"), "/port-pulse-probe.bin")),
+    commit: ENTRY_COMMITTED,
+    record: ENTRY_RECORD,
+    stop: PULSE_STOP,
+};
 type Cpu<'a> = Unicorn<'a, Model>;
 const EXPECTED_MS: [u32; 10] = [602, 632, 882, 942, 1292, 1322, 1572, 1602, 1952, 2012];
 
 fn recorded_entry(
+    probe: Probe,
     reset: u64,
     warm: bool,
     control: u32,
@@ -29,23 +45,29 @@ fn recorded_entry(
     let base = FLASH_PAGES.start;
     cpu.mem_map(
         base,
-        (APPLICATION_START - base + PROBE.len() as u64).next_multiple_of(4096),
+        (APPLICATION_START - base + probe.bytes.len() as u64).next_multiple_of(4096),
         Prot::READ | Prot::EXEC,
     )?;
-    cpu.mem_write(APPLICATION_START, PROBE)?;
-    cpu.mem_map(SRAM.start, SRAM.end - SRAM.start, Prot::READ | Prot::WRITE)?;
+    cpu.mem_write(APPLICATION_START, probe.bytes)?;
     let mut ram = vec![if warm { 0xa5 } else { 0x5a }; (SRAM.end - SRAM.start) as usize];
-    cpu.mem_write(SRAM.start, &ram)?;
     let msp = SRAM.end as u32 - 256;
     let psp = msp - 256;
     cpu.reg_write(RegisterARM::MSP, msp.into())?;
     cpu.reg_write(RegisterARM::PSP, psp.into())?;
     cpu.reg_write(RegisterARM::CONTROL, control.into())?;
     cpu.reg_write(RegisterARM::PRIMASK, mask.into())?;
-    cpu.emu_start(reset, ENTRY_COMMITTED, 500_000, 64)?;
+    let delayed = probe.number == 8;
+    let entry = if delayed {
+        entry_delay::execute(&mut cpu, reset)?
+    } else {
+        reset
+    };
+    cpu.mem_map(SRAM.start, SRAM.end - SRAM.start, Prot::READ | Prot::WRITE)?;
+    cpu.mem_write(SRAM.start, &ram)?;
+    cpu.emu_start(entry, probe.commit, 500_000, 64)?;
     let words = [
-        u32::from_le_bytes(*b"RF07"),
-        mask,
+        u32::from_le_bytes([b'R', b'F', b'0', b'0' + probe.number]),
+        if delayed { 1 } else { mask },
         control,
         0,
         msp,
@@ -57,11 +79,11 @@ fn recorded_entry(
         dest.copy_from_slice(&word.to_le_bytes());
     }
     ensure!(
-        cpu.reg_read(RegisterARM::PC)? == ENTRY_COMMITTED
-            && cpu.reg_read(RegisterARM::R6)? == 7
+        cpu.reg_read(RegisterARM::PC)? == probe.commit
+            && cpu.reg_read(RegisterARM::R6)? == probe.number as u64
             && cpu.reg_read(RegisterARM::PRIMASK)? == 1
             && cpu.mem_read_as_vec(SRAM.start, ram.len())? == ram,
-        "RF 07 missed entry checkpoint"
+        "Pulse probe missed entry checkpoint"
     );
     // Any further SRAM store must be confined to the top 4 KiB of the stack.
     cpu.add_mem_hook(
@@ -76,18 +98,25 @@ fn recorded_entry(
     Ok(cpu)
 }
 
-fn run(reset: u64, warm: bool, control: u32, mask: u32, fault: Fault) -> Result<Vec<u32>> {
-    let mut cpu = recorded_entry(reset, warm, control, mask, fault)?;
+fn run(
+    probe: Probe,
+    reset: u64,
+    warm: bool,
+    control: u32,
+    mask: u32,
+    fault: Fault,
+) -> Result<Vec<u32>> {
+    let mut cpu = recorded_entry(probe, reset, warm, control, mask, fault)?;
     peripherals::install(&mut cpu, warm)?;
-    cpu.emu_start(ENTRY_COMMITTED | 1, PULSE_STOP, 3_000_000, 500_000)?;
+    cpu.emu_start(probe.commit | 1, probe.stop, 3_000_000, 500_000)?;
     let state = cpu.get_data();
     ensure!(
-        cpu.reg_read(RegisterARM::PC)? == PULSE_STOP
+        cpu.reg_read(RegisterARM::PC)? == probe.stop
             && !state.invalid
             && cpu.reg_read(RegisterARM::R0)? == fault.status()
             && cpu.reg_read(RegisterARM::PRIMASK)? == 1
             && cpu.reg_read(RegisterARM::CONTROL)? == 0,
-        "RF 07 stop mismatch for {fault:?}: {state:?}, PC {:#x}, status {}",
+        "Pulse probe stop mismatch for {fault:?}: {state:?}, PC {:#x}, status {}",
         cpu.reg_read(RegisterARM::PC)?,
         cpu.reg_read(RegisterARM::R0)?
     );
@@ -109,26 +138,43 @@ fn run(reset: u64, warm: bool, control: u32, mask: u32, fault: Fault) -> Result<
 }
 
 pub fn check_port_pulse(image: &ApplicationImage) -> Result<Value> {
-    let vectors = inspect_vectors(PROBE, image.bytes())?;
+    check(image, ORIGINAL)
+}
+
+pub fn check_entry_delay(image: &ApplicationImage) -> Result<Value> {
+    use entry_delay::{DELAYED, ITERATIONS, MAX_CORE_MHZ};
+    let mut report = check(image, DELAYED)?;
+    report["countdown"] = json!({
+        "iterations": ITERATIONS, "loop_instructions": ITERATIONS * 2,
+        "assumed_max_core_mhz": MAX_CORE_MHZ,
+        "conditional_minimum_us": ITERATIONS * 2 / MAX_CORE_MHZ,
+        "flash_only": true, "clock_measured": false,
+        "event_origin": "modeled_systick_start_after_countdown"
+    });
+    Ok(report)
+}
+
+fn check(image: &ApplicationImage, probe: Probe) -> Result<Value> {
+    let vectors = inspect_vectors(probe.bytes, image.bytes())?;
     ensure!(
         vectors.incompatible_slots.is_empty()
             && vectors.end <= FLASH_PAGES.end
             && vectors.stack == SRAM.end
-            && ENTRY_RECORD == SRAM.start + 4,
-        "RF 07 layout"
+            && probe.record == SRAM.start + 4,
+        "Pulse probe layout"
     );
     let mut runs = 0;
     let mut edges = Vec::new();
     for warm in [false, true] {
         for control in [0, 2] {
             for mask in [0, 1] {
-                edges = run(vectors.reset, warm, control, mask, Fault::None)?;
+                edges = run(probe, vectors.reset, warm, control, mask, Fault::None)?;
                 runs += 1;
             }
         }
     }
     for fault in [Fault::CoreClock, Fault::UsbClock, Fault::Timer] {
-        run(vectors.reset, true, 2, 1, fault)?;
+        run(probe, vectors.reset, true, 2, 1, fault)?;
     }
     let events: Vec<_> = edges
         .iter()
@@ -139,10 +185,12 @@ pub fn check_port_pulse(image: &ApplicationImage) -> Result<Value> {
             })
         })
         .collect();
-    Ok(json!({"version":"0.0.7","image_bytes":PROBE.len(),
-        "payload_sha256":format!("{:x}",Sha256::digest(PROBE)),
+    Ok(
+        json!({"version":format!("0.0.{}",probe.number),"image_bytes":probe.bytes.len(),
+        "payload_sha256":format!("{:x}",Sha256::digest(probe.bytes)),
         "successful_runs":runs,"entry_before_mmio":true,"ends_detached":true,
         "faults_checked":["core_clock","usb_clock","timer_stall_on_first_pulse"],
         "source":"unicorn","timing":"modeled_systick_us","events":events,
-        "loader_present":false,"physical_marker_verified":false,"application_entered":null,"flash_ready":false}))
+        "loader_present":false,"physical_marker_verified":false,"application_entered":null,"flash_ready":false}),
+    )
 }
