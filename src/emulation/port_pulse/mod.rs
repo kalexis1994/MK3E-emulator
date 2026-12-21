@@ -32,14 +32,9 @@ const ORIGINAL: Probe = Probe {
 type Cpu<'a> = Unicorn<'a, Model>;
 const EXPECTED_MS: [u32; 10] = [602, 632, 882, 942, 1292, 1322, 1572, 1602, 1952, 2012];
 
-fn recorded_entry(
-    probe: Probe,
-    reset: u64,
-    warm: bool,
-    control: u32,
-    mask: u32,
-    fault: Fault,
-) -> Result<Cpu<'static>> {
+pub(super) use entry_delay::timeline as entry_timeline;
+
+fn flash_cpu(probe: Probe, fault: Fault) -> Result<Cpu<'static>> {
     let mut cpu = Unicorn::new_with_data(Arch::ARM, Mode::MCLASS | Mode::THUMB, Model::new(fault))?;
     cpu.ctl_set_cpu_model(ArmCpuModel::CORTEX_M0 as i32)?;
     let base = FLASH_PAGES.start;
@@ -49,6 +44,18 @@ fn recorded_entry(
         Prot::READ | Prot::EXEC,
     )?;
     cpu.mem_write(APPLICATION_START, probe.bytes)?;
+    Ok(cpu)
+}
+
+fn recorded_entry(
+    probe: Probe,
+    reset: u64,
+    warm: bool,
+    control: u32,
+    mask: u32,
+    fault: Fault,
+) -> Result<Cpu<'static>> {
+    let mut cpu = flash_cpu(probe, fault)?;
     let mut ram = vec![if warm { 0xa5 } else { 0x5a }; (SRAM.end - SRAM.start) as usize];
     let msp = SRAM.end as u32 - 256;
     let psp = msp - 256;
@@ -62,6 +69,15 @@ fn recorded_entry(
     } else {
         reset
     };
+    if delayed {
+        // Register only after the large flash-only loop has finished.
+        cpu.add_code_hook(APPLICATION_START, FLASH_PAGES.end - 1, |cpu, _, _| {
+            let model = cpu.get_data_mut();
+            if model.edges.is_empty() {
+                model.after_countdown_instructions += 1;
+            }
+        })?;
+    }
     cpu.mem_map(SRAM.start, SRAM.end - SRAM.start, Prot::READ | Prot::WRITE)?;
     cpu.mem_write(SRAM.start, &ram)?;
     cpu.emu_start(entry, probe.commit, 500_000, 64)?;

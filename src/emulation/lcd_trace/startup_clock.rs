@@ -11,7 +11,13 @@ const REPEAT_IF_EARLY: u64 = 0x0800_fe6c;
 const DELAY_RETURN: u64 = 0x0800_fe6e;
 const SYSTICK_VECTOR: u64 = APPLICATION_START + 15 * 4;
 
-fn advance_tick(cpu: &mut Processor, handler: Routine) -> Result<()> {
+pub(in crate::emulation) fn advance_tick(cpu: &mut Processor) -> Result<()> {
+    let vector = read_word(cpu, SYSTICK_VECTOR)?;
+    ensure!(vector & 1 == 1, "Missing SysTick handler");
+    let handler = Routine {
+        name: "SysTick",
+        address: u64::from(vector & !1),
+    };
     // Preserve the interrupted registers, but keep the handler's SRAM writes.
     let interrupted = cpu.context_init()?;
     invoke(cpu, handler, &[])?;
@@ -25,7 +31,7 @@ fn poll(cpu: &mut Processor) -> Result<u64> {
     Ok(cpu.reg_read(PC)?)
 }
 
-fn run_delay(cpu: &mut Processor, handler: Routine, call: u64) -> Result<Value> {
+fn run_delay(cpu: &mut Processor, call: u64) -> Result<Value> {
     let argument = cpu.reg_read(R0)?;
     let reload = read_word(cpu, 0xe000_e014)?;
     let control = read_word(cpu, 0xe000_e010)?;
@@ -41,7 +47,7 @@ fn run_delay(cpu: &mut Processor, handler: Routine, call: u64) -> Result<Value> 
         "Delay exited with a stationary counter"
     );
     for ticks in 1..=32 {
-        advance_tick(cpu, handler)?;
+        advance_tick(cpu)?;
         let counter = read_word(cpu, TICK_COUNTER)?;
         ensure!(
             counter.wrapping_sub(start) == ticks,
@@ -61,17 +67,10 @@ fn run_delay(cpu: &mut Processor, handler: Routine, call: u64) -> Result<Value> 
     anyhow::bail!("Delay exceeded synthetic tick budget")
 }
 
-pub(super) fn run_startup(cpu: &mut Processor) -> Result<()> {
-    let vector = read_word(cpu, SYSTICK_VECTOR)?;
-    ensure!(vector & 1 == 1, "Missing SysTick handler");
-    let handler = Routine {
-        name: "SysTick",
-        address: u64::from(vector & !1),
-    };
-    let mut start = MAIN.address;
+pub(super) fn run_startup(cpu: &mut Processor, mut start: u64) -> Result<()> {
     for call in [0x0800_9634, 0x0800_9644] {
         run_until(cpu, start, call)?;
-        let event = run_delay(cpu, handler, call)?;
+        let event = run_delay(cpu, call)?;
         cpu.get_data_mut().lcd.as_mut().unwrap().events.push(event);
         start = cpu.reg_read(PC)?;
     }

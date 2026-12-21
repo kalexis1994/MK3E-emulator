@@ -1,6 +1,7 @@
 mod analog_inputs;
 mod board;
 mod board_profile;
+mod boot_timeline;
 mod cortex_m;
 mod custom;
 mod display_harness;
@@ -35,6 +36,7 @@ mod virtual_usb;
 pub use analog_inputs::{AnalogControl, INITIAL_FADERS};
 pub use board::{BoardReport, probe_unmodeled_hardware, simulate_board};
 pub use board_profile::inspect_board_profile;
+pub use boot_timeline::boot_timeline;
 pub use custom::{CableEndpoint, CustomFirmware, VirtualCable};
 pub use display_harness::{RenderedScene, render_scene};
 pub use early_entry::check_early_entry;

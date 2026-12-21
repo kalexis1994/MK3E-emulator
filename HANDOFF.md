@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [offline reset-to-USB replay](docs/boot-timeline.md) counts 321,158 stock instruction entries through D+ and exercises both PLL configurations. A single timeout recovers and a double timeout traps before LCD or USB. The RF 08 prefix can run silently in the emulator. Both physical trials returned too early for a completed countdown under the model. Application entry remains unresolved. No new installation was performed.
+
 The [official 1.2.1 three-monitor run](docs/official-update-timeline.md) matched the predicted application-mode request once, with a successful USB completion after 499.885 ms. MCC exited polling at state 5 and logged completion 1775 ms later. The normal USB profile, logo and program returned. MCC closed, both monitors stopped and the original logging configuration was verified. No custom firmware was involved. The earlier RF 08 request identity and custom execution remain unresolved.
 
 The [MCC log audit](docs/mcc-logging.md) identifies a usb notice that prints the translated polling exit state before MCC selects the download result. A manual startup and shutdown produced a [filtered log](tests/fixtures/mcc-log-startup.json) with two USB initialization warnings and no update markers. The original configuration hash was verified after shutdown. The subsequent live transfer established the polling exit. Cross-clock alignment is approximate.

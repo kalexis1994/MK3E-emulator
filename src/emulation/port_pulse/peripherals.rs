@@ -41,6 +41,7 @@ pub(super) struct Model {
     pub timer_active: bool,
     pub invalid: bool,
     pub edges: Vec<u32>,
+    pub after_countdown_instructions: u64,
 }
 
 impl Model {

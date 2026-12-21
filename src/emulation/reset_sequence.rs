@@ -7,7 +7,14 @@ pub(super) fn boot_to_main(image: &ApplicationImage) -> Result<Processor> {
 }
 
 pub(super) fn boot_with_survey(image: &ApplicationImage, survey: bool) -> Result<Processor> {
-    let mut cpu = create_processor(image)?;
+    boot_on(create_processor(image)?, image, survey)
+}
+
+pub(super) fn boot_on(
+    mut cpu: Processor,
+    image: &ApplicationImage,
+    survey: bool,
+) -> Result<Processor> {
     if survey {
         cpu.get_data_mut().visited_blocks = vec![false; image.bytes().len().div_ceil(2)];
         cpu.add_block_hook(

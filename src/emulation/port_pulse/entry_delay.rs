@@ -43,3 +43,48 @@ pub(super) fn execute(cpu: &mut Cpu, reset: u64) -> Result<u64> {
     );
     Ok(DELAY_DONE | 1)
 }
+
+// Stop an independent replay in the loop. Discarding it models an interruption,
+// without asserting that the keyboard reset or that the loader entered it.
+pub(in crate::emulation) fn timeline(
+    image: &crate::firmware::ApplicationImage,
+) -> Result<serde_json::Value> {
+    use super::{Fault, flash_cpu, inspect_vectors, peripherals, recorded_entry};
+    use sha2::{Digest, Sha256};
+    let reset = inspect_vectors(DELAYED.bytes, image.bytes())?.reset;
+    let mut interrupted = flash_cpu(DELAYED, Fault::None)?;
+    const PREFIX: u64 = 4;
+    const PAIRS: u64 = 2048;
+    interrupted.emu_start(reset, DELAY_DONE, 500_000, (PREFIX + PAIRS * 2) as usize)?;
+    let remaining = interrupted.reg_read(RegisterARM::R4)?;
+    ensure!(
+        interrupted.reg_read(RegisterARM::PC)? == DELAY_LOOP
+            && remaining == ITERATIONS - PAIRS
+            && interrupted.reg_read(RegisterARM::PRIMASK)? == 1,
+        "RF 08 did not stop in the register-only loop"
+    );
+
+    let mut cpu = recorded_entry(DELAYED, reset, false, 0, 0, Fault::None)?;
+    peripherals::install(&mut cpu, false)?;
+    cpu.emu_start(DELAYED.commit | 1, DELAYED.stop, 3_000_000, 500_000)?;
+    let state = cpu.get_data();
+    ensure!(
+        !state.invalid
+            && cpu.reg_read(RegisterARM::PC)? == DELAYED.stop
+            && state.edges == super::EXPECTED_MS,
+        "Unexpected RF 08 trace"
+    );
+    Ok(serde_json::json!({
+        "payload_sha256":format!("{:x}",Sha256::digest(DELAYED.bytes)),
+        "prefix_instructions": PREFIX,
+        "verified_loop_instructions": ITERATIONS*2,
+        "after_loop_through_first_pullup": state.after_countdown_instructions,
+        "total_through_first_pullup": PREFIX+ITERATIONS*2+state.after_countdown_instructions,
+        "loop_minimum_us_at_assumed_max_clock": ITERATIONS*2/MAX_CORE_MHZ,
+        "assumed_max_core_mhz": MAX_CORE_MHZ,
+        "first_pullup_from_synthetic_timer_ms": state.edges[0],
+        "primask_at_stop":cpu.reg_read(RegisterARM::PRIMASK)?,
+        "interrupted_replay":{"instructions":PREFIX+2*PAIRS,"iterations_remaining":remaining,
+            "ram_mapped":false,"peripherals_mapped":false,"host_visible_marker":false}
+    }))
+}

@@ -66,6 +66,8 @@ enum Command {
     BoardProfile,
     /// Record ordered bus events during the original display startup.
     LcdTrace,
+    /// Count stock reset-to-USB instructions and compare offline startup scenarios.
+    BootTimeline,
     /// Run the independent ARM display driver and simulated diagnostic request.
     NativeLcd,
     /// Compare native ARM startup observations under controlled faults, offline.
@@ -215,6 +217,11 @@ pub fn run() -> Result<()> {
             let [normal, timeout] = keylab61_lab::emulation::local_bank_previews(&image)?;
             normal.save_preview(&output.join("native-banks.png"))?;
             timeout.save_preview(&output.join("native-banks-clock-timeout.png"))?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::BootTimeline => {
+            let report = keylab61_lab::emulation::boot_timeline(&image)?;
+            output_files::write_json(&output, "boot-timeline.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::LcdTrace => {

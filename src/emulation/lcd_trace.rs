@@ -1,9 +1,14 @@
 //! Execute the original SPI routine with a bounded synthetic transmitter.
 //! Compare every physical-register write group with the ordinary fast hook.
-mod startup_clock;
+pub(super) mod startup_clock;
 use super::{
-    board::initialize_board, cortex_m::read_word, execution_trace::MachineState,
-    hardware_hooks::stop_on_error, lcd_bus::*, peripheral_registers, reset_sequence::boot_to_main,
+    board::initialize_board,
+    cortex_m::{Processor, read_word},
+    execution_trace::MachineState,
+    hardware_hooks::stop_on_error,
+    lcd_bus::*,
+    peripheral_registers,
+    reset_sequence::boot_to_main,
 };
 use crate::{display::startup_frame, firmware::ApplicationImage};
 use anyhow::{Result, ensure};
@@ -12,8 +17,8 @@ use sha2::{Digest, Sha256};
 use unicorn_engine::{HookType, MemType, RegisterARM, Unicorn};
 
 const USB_CONTROL: u64 = 0x4000_5c40;
-const USB_BCDR: u64 = 0x4000_5c58;
-const DPLUS_PULLUP: u32 = 1 << 15;
+pub(super) const USB_BCDR: u64 = 0x4000_5c58;
+pub(super) const DPLUS_PULLUP: u32 = 1 << 15;
 
 #[derive(Default)]
 pub(super) struct Trace {
@@ -81,8 +86,16 @@ fn access(
 }
 
 fn run(image: &ApplicationImage, stalled: bool) -> Result<Trace> {
-    let mut cpu = boot_to_main(image)?;
-    peripheral_registers::install(&mut cpu)?;
+    run_from_main(boot_to_main(image)?, stalled)
+}
+
+pub(super) fn run_from_main(mut cpu: Processor, stalled: bool) -> Result<Trace> {
+    prepare(&mut cpu, stalled)?;
+    finish(cpu, crate::firmware::routines::MAIN.address, stalled)
+}
+
+pub(super) fn prepare(cpu: &mut Processor, stalled: bool) -> Result<()> {
+    peripheral_registers::install(cpu)?;
     let mut trace = Trace::default();
     trace.bus.stalled = stalled;
     cpu.get_data_mut().lcd = Some(Box::new(trace));
@@ -105,7 +118,11 @@ fn run(image: &ApplicationImage, stalled: bool) -> Result<Trace> {
             true
         })?;
     }
-    let outcome = startup_clock::run_startup(&mut cpu);
+    Ok(())
+}
+
+pub(super) fn finish(mut cpu: Processor, start: u64, stalled: bool) -> Result<Trace> {
+    let outcome = startup_clock::run_startup(&mut cpu, start);
     if stalled {
         ensure!(
             cpu.get_data().lcd.as_ref().unwrap().attachment.is_none(),
