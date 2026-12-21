@@ -2,6 +2,7 @@
 use super::*;
 use sha2::{Digest, Sha256};
 mod machine;
+mod reset_comparison;
 include!(concat!(env!("OUT_DIR"), "/usb-entry-probe.rs"));
 const PROBE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/usb-entry-probe.bin"));
 const DEVICE: [u8; 18] = [18, 1, 0, 2, 0, 0, 0, 64, 9, 18, 1, 0, 5, 0, 1, 2, 0, 1];
@@ -107,10 +108,12 @@ pub fn check_usb_entry(image: &ApplicationImage) -> Result<Value> {
         }
     }
     machine::boot(vectors.reset, 2, 1, true, true)?;
+    let comparison = reset_comparison::run(vectors.reset)?;
     Ok(json!({
         "version":"0.0.5","payload_sha256":format!("{:x}",Sha256::digest(PROBE)),
         "image_bytes":PROBE.len(),"successful_runs":runs,"device":DEVICE,"configuration":CONFIG,
-        "reads_per_run":3,"clock_timeout_keeps_detached":true,"loader_present":false,
+        "reads_per_run":3,"reset_comparison":comparison,
+        "clock_timeout_keeps_detached":true,"loader_present":false,
         "physical_handoff_confirmed":false,"flash_ready":false
     }))
 }

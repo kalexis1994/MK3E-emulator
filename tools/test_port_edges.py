@@ -6,6 +6,7 @@ import struct
 import unittest
 
 from tools import keylab_port_edges as edges, port_edge_report as report, port_marker as marker
+from tools.usb_entry_marker import DEVICE as RF05_DEVICE
 
 ROOT = Path(__file__).resolve().parents[1]
 EDGES = ROOT / "out/edges-2faefa93082f/events.jsonl"
@@ -62,6 +63,37 @@ class PortEdgeTests(unittest.TestCase):
         self.emit(6, device(hub=8), 2)
         self.assertFalse(self.monitor.health()["bound"])
         self.assertEqual(self.log[-1]["event"], "error")
+
+    def test_failure_identity_requires_a_device_link_to_the_bound_hub(self):
+        self.emit(6, device(), 2)
+        for order in [(197, 61), (61, 197)]:
+            self.emit(60, struct.pack("<QI", 7, 4))
+            for event in order:
+                if event == 61:
+                    self.emit(61, struct.pack("<QQII", 7, 83941, 4, 1))
+                else:
+                    self.emit(197, struct.pack("<QIHHHIIII", 83941, 0, 0x1209, 1, 5, 1, 2, 3, 4))
+            self.assertEqual(self.log[-1], dict(event="failed_enumeration_identity",
+                                               candidate="rf05_candidate", time=5))
+        self.assertNotIn("83941", str(self.log))
+        self.assertEqual(edges.device_stage(device(descriptor=RF05_DEVICE)), "rf05_candidate")
+
+    def test_ambiguous_unlinked_and_stale_failures_never_identify_the_guest(self):
+        self.emit(6, device(), 2)
+        for problem in ("wrong_hub", "wrong_port", "wrong_device", "success", "changed",
+                        "truncated", "unknown_version", "conflicting"):
+            self.emit(60, struct.pack("<QI", 7, 4))
+            prefix = struct.pack("<QIHHHIIII", 19, 0, 0x1209, 1, 5, 1, 2, 3,
+                                 5 if problem == "wrong_port" else 4)
+            self.emit(197, prefix[:-1] if problem == "truncated" else prefix,
+                      int(problem == "unknown_version"))
+            if problem == "changed":
+                self.emit(100, struct.pack("<QIHH", 7, 4, 0, 1))
+            if problem == "conflicting":
+                self.emit(197, struct.pack("<QIHHHIIII", 19, 0, 0x1c75, 0x028c, 0x0200, 1, 2, 3, 4))
+            self.emit(61, struct.pack("<QQII", 8 if problem == "wrong_hub" else 7,
+                                      17 if problem == "wrong_device" else 19, 4, int(problem != "success")))
+        self.assertNotIn("failed_enumeration_identity", str(self.log))
 
     def test_calibration_checks_two_independent_sources(self):
         events = [port(False, 1), port(True, 50), port(True, 60, False),

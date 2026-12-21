@@ -1,5 +1,7 @@
 # RF 05 USB entry experiment
 
+The later [Windows history and reset comparison](usb-boot-history.md) checks removal records, OS descriptor caching and counter behavior across guest restarts.
+
 This trial asks whether the independent reset handler can answer the PC after the updater finishes. It has no LCD, pad, MIDI, storage or update service. A control endpoint is the only application output. Recovery depends on the original loader remaining available.
 
 ## Entry and recognition

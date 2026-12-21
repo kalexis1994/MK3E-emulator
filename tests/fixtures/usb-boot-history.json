@@ -1,0 +1,224 @@
+{
+  "sessions": {
+    "rf03": {
+      "source_sha256": "b1ca46764f910a686ec6423e6c46767db51075875847cae8ef6211c117731e4d",
+      "removals": [
+        {
+          "previous": "normal",
+          "returning": "update",
+          "delta_us": -12558,
+          "device_count": 11
+        },
+        {
+          "previous": "update",
+          "returning": "update",
+          "delta_us": -13312,
+          "device_count": 1
+        },
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": -427,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "stock": {
+      "source_sha256": "36dbd95901f612478cf27f0caa9a3be3be8f07bcaad27285fc9325a043ae12c4",
+      "removals": [
+        {
+          "previous": "normal",
+          "returning": "update",
+          "delta_us": 6182,
+          "device_count": 11
+        },
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": -2439,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "rf04": {
+      "source_sha256": "7699d1a96d4e6281e92734f51a122e631a6be55d58245cfd56f183150f7fadcb",
+      "removals": [
+        {
+          "previous": "normal",
+          "returning": "update",
+          "delta_us": 956,
+          "device_count": 11
+        },
+        {
+          "previous": "update",
+          "returning": "update",
+          "delta_us": 753,
+          "device_count": 1
+        },
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": -7754,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "rf05": {
+      "source_sha256": "5375a1c25cd45ec163f7dc5391fbd181ce17e20321c7c8a73c77170742431eea",
+      "removals": [
+        {
+          "previous": "normal",
+          "returning": "update",
+          "delta_us": -25928,
+          "device_count": 11
+        },
+        {
+          "previous": "update",
+          "returning": "update",
+          "delta_us": -7317,
+          "device_count": 1
+        },
+        {
+          "previous": "update",
+          "returning": "update",
+          "delta_us": -1011,
+          "device_count": 1
+        },
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": -370,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "manual": {
+      "source_sha256": "209b630b1a7e150eaafebe2584001db535c5828ae2dfadbf1733a878d5f3a870",
+      "removals": [
+        {
+          "previous": "normal",
+          "returning": "normal",
+          "delta_us": 8979,
+          "device_count": 11
+        },
+        {
+          "previous": "normal",
+          "returning": "update",
+          "delta_us": -3148,
+          "device_count": 11
+        },
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": -10534,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "rf07": {
+      "source_sha256": "c1a2fa6854d4fd6c525de52e7403504959cfc7ce47ed3c3ed250f92f64fa324a",
+      "removals": [
+        {
+          "previous": "normal",
+          "returning": "update",
+          "delta_us": -14051,
+          "device_count": 11
+        },
+        {
+          "previous": "update",
+          "returning": "update",
+          "delta_us": -19672,
+          "device_count": 1
+        },
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": -2641,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "official": {
+      "source_sha256": "a618cf0ce7e1aa43c3de56dc432f285bf051f65d81292bd35883b2ea8ef2b771",
+      "removals": [
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": 493,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "logo": {
+      "source_sha256": "ea6121047dc053506398cbf372f5e1cde6c143a92deea292f0f6efdba8a560a4",
+      "removals": [
+        {
+          "previous": "update",
+          "returning": "update",
+          "delta_us": 462,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    },
+    "logo_recovery": {
+      "source_sha256": "27e3050a38b83603784ce2a562eefaed8bd27a82ab0202412f1b2ea6aebac48b",
+      "removals": [
+        {
+          "previous": "update",
+          "returning": "normal",
+          "delta_us": 492,
+          "device_count": 1
+        }
+      ],
+      "shared_lab_removals": 0
+    }
+  },
+  "summary": {
+    "aligned_removals": 21,
+    "largest_absolute_delta_us": 25928,
+    "shared_lab_removals": 0,
+    "by_previous_profile": {
+      "normal": [
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "update": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "osvc": {
+    "normal": "no_valid_response",
+    "update": "no_valid_response",
+    "rf05": "no_key"
+  },
+  "application_entry": null,
+  "processor_reset": null,
+  "bootloader_rejection": null
+}

@@ -9,9 +9,13 @@ import sys
 import uuid
 
 PROVIDER = uuid.UUID("ac52ad17-cc01-4f85-8df5-4dce4333c99b").bytes_le
-EVENTS = {6, 43, 60, 61, 100, 160, 162}
+EVENTS = {6, 43, 60, 61, 100, 160, 162, 197}
 NORMAL = bytes.fromhex("12 01 00 02 00 00 00 40 75 1c 8c 02 01 12 01 02 03 01")
 UPDATE = bytes.fromhex("12 01 00 02 00 00 00 40 75 1c 8c 02 00 02 01 02 03 01")
+RF05 = bytes.fromhex("12 01 00 02 00 00 00 40 09 12 01 00 05 00 01 02 00 01")
+# Windows x64 USBHUB3 v0 event 197 through fid_PortNumber, with no trailing hub data.
+FAILURE_PREFIX = struct.Struct("<QI6sIIII")
+PROFILES = {NORMAL: "normal", UPDATE: "update", RF05: "rf05_candidate"}
 LIMIT = 600
 
 
@@ -26,7 +30,28 @@ def device_stage(data):
     descriptor = data[offset:offset+18]
     if len(descriptor) != 18:
         return "incomplete"
-    return {NORMAL: "normal", UPDATE: "update"}.get(descriptor, "other")
+    return PROFILES.get(descriptor, "other")
+
+
+class FailedEnumeration:
+    """Join event 197 to failed event 61 on the bound port, in either order."""
+    def __init__(self):
+        self.failed_device = None
+        self.candidates = {}
+
+    def observe(self, data, port):
+        device, _, revision, _, _, _, number = FAILURE_PREFIX.unpack_from(data)
+        if not device or number != port:
+            return
+        for descriptor, profile in PROFILES.items():
+            if revision == descriptor[8:14]:
+                self.candidates.setdefault(device, set()).add(profile)
+
+    def match(self):
+        identities = self.candidates.get(self.failed_device, set())
+        if len(identities) == 1:
+            return next(iter(identities))
+        return None
 
 
 class PortMonitor:
@@ -40,6 +65,7 @@ class PortMonitor:
         self.bad = 0
         self.samples = 0
         self.ambiguous = False
+        self.failure = None
 
     def health(self):
         return dict(event="health", bound=self.hub is not None and not self.ambiguous,
@@ -49,7 +75,13 @@ class PortMonitor:
         if event in (6, 43):
             if length < 20 or c.c_uint32.from_address(ptr + 16).value != self.port:
                 return
-        self.event(event, version, c.string_at(ptr, min(length, 4096 if event in (6, 43) else 24)), stamp)
+        limit = 4096 if event in (6, 43) else FAILURE_PREFIX.size if event == 197 else 24
+        self.event(event, version, c.string_at(ptr, min(length, limit)), stamp)
+
+    def report_failure(self, stamp):
+        if self.failure and (profile := self.failure.match()):
+            self.write(dict(event="failed_enumeration_identity", time=stamp, candidate=profile))
+            self.failure = None
 
     def event(self, event, version, data, stamp):
         if self.ambiguous or event not in EVENTS:
@@ -70,7 +102,15 @@ class PortMonitor:
                 self.hub = hub
                 self.write(dict(event="bound", stage=stage, time=stamp))
             elif event == 43 and hub == self.hub:
+                self.failure = None
                 self.write(dict(event="profile", stage=stage, time=stamp))
+            return
+
+        if event == 197:
+            # This event lacks the hub identifier. Never bind by port number alone.
+            if self.failure and version == 0 and len(data) >= FAILURE_PREFIX.size:
+                self.failure.observe(data, self.port)
+                self.report_failure(stamp)
             return
 
         if self.hub is None or len(data) < 8 or struct.unpack_from("<Q", data)[0] != self.hub:
@@ -84,14 +124,23 @@ class PortMonitor:
             return
         if event == 100:
             status, change = struct.unpack_from("<HH", data, 12)
+            if change & 1:
+                self.failure = None
             self.samples += 1
             self.write(dict(event="port", time=stamp, connected=bool(status & 1),
                             changed=bool(change & 1), reset=bool(status & 16),
                             reset_changed=bool(change & 16), enabled=bool(status & 2)))
         elif event == 60:
+            self.failure = FailedEnumeration()
             self.write(dict(event="enumerating", time=stamp))
         elif event == 61:
-            self.write(dict(event="enumerated", time=stamp, success=not any(data[20:24])))
+            success = not any(data[20:24])
+            self.write(dict(event="enumerated", time=stamp, success=success))
+            if success:
+                self.failure = None
+            elif self.failure:
+                self.failure.failed_device, = struct.unpack_from("<Q", data, 8)
+                self.report_failure(stamp)
         else:
             self.write(dict(event="descriptor_error", time=stamp,
                             descriptor="device" if event == 160 else "configuration"))
