@@ -2,6 +2,10 @@
 
 A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
 
+## Read the idle Update state on Windows
+
+See the [standalone DFU reader](docs/dfu-idle-reader.md) for the two verified read-only commands. The reader requires the tested Arturia driver and a single KeyLab already in Update with MCC closed. Use the portable tests for offline work.
+
 ## Inspect the update container
 
 The [DFU read map](docs/dfu-read-map.md) separates live public reads from historical MCC status replies. Run `python tools/dfu_timing.py` to compare the captured waits offline.

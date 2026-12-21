@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [standalone DFU reader](docs/dfu-idle-reader.md) verified GETSTATE and idle GETSTATUS through the installed driver with MCC closed. The [paired API and USBPcap evidence](tests/fixtures/dfu-idle-reads.json) contains four replies and eight frames. No firmware was transferred. The last verified mode for that separate experiment was Update. Check the live profile before further work.
+
 [RF 08](docs/entry-delay-trial.md) returned to Update before the register countdown could finish. Both actual transfers used a common clock per session. No pulse signature appeared. The official package restored normal operation. Neither a loader rejection nor a reset was established. Do not repeat RF 08.
 
 [After manifestation](docs/after-manifestation.md) matches seven historical tails to two passive boots. RF 07 and stock both appear to wait roughly 0.52 s before disconnect. This is an estimate. The paired observer was calibrated without writing firmware. The keyboard returned to normal.

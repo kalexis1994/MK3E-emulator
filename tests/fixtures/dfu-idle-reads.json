@@ -1,0 +1,89 @@
+{
+  "first": {
+    "stage": "update",
+    "profile_stable": true,
+    "replies": [
+      {
+        "event": "GETSTATE",
+        "reply_hex": "02",
+        "state": 2
+      }
+    ]
+  },
+  "second": {
+    "stage": "update",
+    "profile_stable": true,
+    "replies": [
+      {
+        "event": "GETSTATE",
+        "reply_hex": "02",
+        "state": 2
+      },
+      {
+        "event": "GETSTATUS",
+        "reply_hex": "000000000200",
+        "state": 2,
+        "status": 0,
+        "poll_ms": 0,
+        "string_index": 0
+      },
+      {
+        "event": "GETSTATE",
+        "reply_hex": "02",
+        "state": 2
+      }
+    ]
+  },
+  "events": [
+    {
+      "event": "starting",
+      "limit_seconds": 600,
+      "calibration_only": false
+    },
+    {
+      "event": "listening"
+    },
+    {
+      "event": "calibrated",
+      "source": "DFU state on verified update port"
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 1838,
+      "duration_us": 1838,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 8242823,
+      "duration_us": 1618,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "time_us": 8245823,
+      "duration_us": 2942,
+      "reply_hex": "000000000200",
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "time_us": 8248825,
+      "duration_us": 2958,
+      "reply_hex": "02",
+      "state": 2
+    },
+    {
+      "event": "stopped",
+      "replies": 4,
+      "frames": 8
+    }
+  ],
+  "application_entered": null,
+  "trace_sha256": "2e0a45ec02ac36503c468c2f5b07c95268d2a8331eb122572087487b418fae80"
+}
