@@ -85,10 +85,16 @@ impl Device {
     }
 }
 
-pub(crate) fn check(device: &mut Device) -> Result<()> {
+#[derive(Clone, Copy)]
+pub(crate) enum Diagnostic {
+    Surface,
+    Switches,
+}
+
+pub(crate) fn check(device: &mut Device, diagnostic: Diagnostic) -> Result<()> {
     device.request(HELLO)?;
     ensure!(device.surface, "Requires physical 0.0.11 capabilities");
-    let result = walk_lights(device);
+    let result = monitor_switches(device, diagnostic);
     let released = device.request(HELLO);
     result?;
     released?;
@@ -96,14 +102,25 @@ pub(crate) fn check(device: &mut Device) -> Result<()> {
     Ok(())
 }
 
-fn walk_lights(device: &mut Device) -> Result<()> {
+fn monitor_switches(device: &mut Device, diagnostic: Diagnostic) -> Result<()> {
     let mut last = None;
     let start = std::time::Instant::now();
-    println!("Light walk, then switch monitor. Press buttons in any order for 120 seconds.");
+    let seconds = match diagnostic {
+        Diagnostic::Surface => {
+            println!(
+                "Light walk, then switch monitor. Press buttons in any order for 120 seconds."
+            );
+            120
+        }
+        Diagnostic::Switches => {
+            println!("Switch monitor only. Press buttons in any order for 300 seconds.");
+            300
+        }
+    };
     let mut pins = (0, 0, 0);
-    while start.elapsed().as_secs() < 120 {
+    while start.elapsed().as_secs() < seconds {
         let index = (start.elapsed().as_millis() / 650) as usize;
-        if last != Some(index) && index <= LAMP_COUNT {
+        if matches!(diagnostic, Diagnostic::Surface) && last != Some(index) && index <= LAMP_COUNT {
             let mut colors = [[0; 3]; LAMP_COUNT];
             if index < LAMP_COUNT {
                 colors[index] = [[32, 0, 0], [0, 32, 0], [0, 0, 32]][index % 3];

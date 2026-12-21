@@ -6,7 +6,7 @@ mod tests;
 use super::*;
 use crate::panel_protocol::{HOLD, INHERIT, LAMP_COUNT, RELEASE};
 use diagnostics::Snapshot;
-pub(super) use diagnostics::check;
+pub(super) use diagnostics::{Diagnostic, check};
 use profile::Profile;
 use std::{collections::VecDeque, time::Instant};
 

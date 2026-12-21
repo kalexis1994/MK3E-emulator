@@ -161,9 +161,16 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
-        Some("surface-check") => surface::check(&mut Device::open(input, output)?)?,
+        Some("surface-check") => surface::check(
+            &mut Device::open(input, output)?,
+            surface::Diagnostic::Surface,
+        )?,
+        Some("switch-check") => surface::check(
+            &mut Device::open(input, output)?,
+            surface::Diagnostic::Switches,
+        )?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
-        _ => bail!("Expected ports, demo, panel-check, surface-check or bridge"),
+        _ => bail!("Expected ports, demo, panel-check, surface-check, switch-check or bridge"),
     }
     Ok(())
 }
