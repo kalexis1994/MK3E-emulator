@@ -2,7 +2,7 @@
 #![no_std]
 #![no_main]
 // The display-only build shares the USB stack but omits interactive drivers.
-#![cfg_attr(bank_display, allow(dead_code))]
+#![cfg_attr(any(bank_display, small_midi), allow(dead_code))]
 
 use core::{arch::global_asm, panic::PanicInfo};
 
@@ -24,6 +24,10 @@ mod led_bus;
 mod lights;
 mod midi;
 mod panel;
+#[cfg(small_midi)]
+mod small_display;
+#[cfg(small_midi)]
+mod small_wire;
 #[path = "../../custom-firmware/src/terminal.rs"]
 mod terminal;
 mod usb;
@@ -74,7 +78,19 @@ pub extern "C" fn startup_complete() -> ! {
         // SAFETY: reset established the stack and vector table. Only USB is enabled.
         unsafe { run() }
     }
-    #[cfg(not(bank_display))]
+    #[cfg(small_midi)]
+    {
+        if result.is_ok() {
+            small_display::initialize();
+            panel::write(0xe000_e014, 15_999);
+            panel::write(0xe000_e018, 0);
+            panel::write(0xe000_e010, 7);
+            usb::start();
+        }
+        // SAFETY: startup initialized the vector table and foreground state.
+        unsafe { run() }
+    }
+    #[cfg(not(any(bank_display, small_midi)))]
     start_instrument(result)
 }
 
@@ -128,6 +144,7 @@ pub extern "C" fn systick() {
         // Only SysTick writes the timebase.
         let now = TICKS.load(Relaxed).wrapping_add(1);
         TICKS.store(now, Relaxed);
+        #[cfg(not(small_midi))]
         midi::tick(now);
         signal();
     }
@@ -147,7 +164,9 @@ pub extern "C" fn service() {
             bulk::finish(&[]);
         }
     }
-    #[cfg(not(bank_display))]
+    #[cfg(small_midi)]
+    small_display::service(TICKS.load(core::sync::atomic::Ordering::Relaxed));
+    #[cfg(not(any(bank_display, small_midi)))]
     {
         endpoint::service(TICKS.load(core::sync::atomic::Ordering::Relaxed));
         lights::service();

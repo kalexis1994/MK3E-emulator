@@ -35,6 +35,15 @@ PRIVATE_CONFIG = bytes.fromhex("""
     09 05 02 02 40 00 00 00 00 05 25 01 01 01
     09 05 82 02 40 00 00 00 00 05 25 01 01 03
 """)
+SMALL_MIDI_CONFIG = bytes.fromhex("""
+    09 02 65 00 02 01 00 80 32
+    09 04 00 00 00 01 01 00 00 09 24 01 00 01 09 00 01 01
+    09 04 01 00 02 01 03 00 00 07 24 01 00 01 41 00
+    06 24 02 01 01 00 06 24 02 02 02 00
+    09 24 03 01 03 01 02 01 00 09 24 03 02 04 01 01 01 00
+    09 05 01 02 40 00 00 00 00 05 25 01 01 01
+    09 05 81 02 40 00 00 00 00 05 25 01 01 03
+""")
 PRIVATE_LABELS = {
     "SMALL 256 KiB single", "SMALL 256 KiB dual 1-2", "SMALL 256 KiB dual 2-1",
     "SMALL 512 KiB dual 1-2", "SMALL 512 KiB dual 2-1", "SMALL geometry unknown",
@@ -109,7 +118,7 @@ def capture(row, stage, *, probe_language=False, include_address=False, public_l
     if conventional_labels and (stage not in ("update", "normal") or not public_labels):
         raise ValueError("Additional labels require a verified public profile")
     entry = stage == marker.STAGE
-    private = entry or stage == "private-test"
+    private = entry or stage in ("private-test", "small-midi")
     port = row["port"]
     address = None
 
@@ -168,6 +177,14 @@ def capture(row, stage, *, probe_language=False, include_address=False, public_l
             if not string_descriptor(0, 0) or first != device():
                 raise ValueError("Language-list calibration failed")
         if private:
+            if stage == "small-midi":
+                if (first, full) != (PRIVATE_DEVICE, SMALL_MIDI_CONFIG):
+                    raise ValueError("Unexpected SMALL USB layout")
+                result["manufacturer"] = string_descriptor(1, 0x0409).decode("utf-16-le")
+                result["product"] = string_descriptor(2, 0x0409).decode("utf-16-le")
+                if first != device():
+                    raise ValueError("USB device changed while reading labels")
+                return result
             expected = (marker.DEVICE, marker.CONFIGURATION) if entry else (PRIVATE_DEVICE, PRIVATE_CONFIG)
             if (first, full) != expected:
                 raise ValueError("Shared PID has a different descriptor layout")
@@ -211,6 +228,11 @@ def capture(row, stage, *, probe_language=False, include_address=False, public_l
 
 
 def validate(stage, result):
+    if stage == "small-midi":
+        if (bytes(result["device"]), bytes(result["configuration"]), result["manufacturer"], result["product"]) != (
+                PRIVATE_DEVICE, SMALL_MIDI_CONFIG, "RackForge", "RackForge SMALL MIDI"):
+            raise ValueError("Unexpected SMALL display identity")
+        return
     if stage == "private-test":
         if (result.get("device") != list(PRIVATE_DEVICE)
                 or result.get("configuration") != list(PRIVATE_CONFIG)
@@ -230,14 +252,14 @@ def validate(stage, result):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["normal", "update", "restored", "private-test"])
+    parser.add_argument("stage", choices=["normal", "update", "restored", "private-test", "small-midi"])
     stage = parser.parse_args().stage
     OUT.mkdir(exist_ok=True)
     token = OUT / "usb-location.local"
     if stage != "normal" and not token.is_file():
         raise SystemExit("Missing port token from a normal capture")
     expected = None if stage == "normal" else token.read_text()
-    required = PRIVATE_ID if stage == "private-test" else STOCK_ID
+    required = PRIVATE_ID if stage in ("private-test", "small-midi") else STOCK_ID
     matches = [r for r in targets() if r["id"] == required
                and (expected is None or port_key(r) == expected)]
     if len(matches) != 1:

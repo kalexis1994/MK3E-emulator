@@ -15,7 +15,9 @@ UPDATE = bytes.fromhex("12 01 00 02 00 00 00 40 75 1c 8c 02 00 02 01 02 03 01")
 RF05 = bytes.fromhex("12 01 00 02 00 00 00 40 09 12 01 00 05 00 01 02 00 01")
 # Windows x64 USBHUB3 v0 event 197 through fid_PortNumber, with no trailing hub data.
 FAILURE_PREFIX = struct.Struct("<QI6sIIII")
-PROFILES = {NORMAL: "normal", UPDATE: "update", RF05: "rf05_candidate"}
+# This shared in-house test ID needs a second check of the interface layout.
+SMALL_LAB = bytes.fromhex("12 01 00 02 00 00 00 40 09 12 01 00 00 01 01 02 00 01")
+PROFILES = {NORMAL: "normal", UPDATE: "update", RF05: "rf05_candidate", SMALL_LAB: "small_lab_candidate"}
 LIMIT = 600
 
 

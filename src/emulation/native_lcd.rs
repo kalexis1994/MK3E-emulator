@@ -14,6 +14,8 @@ mod rehearsal;
 #[cfg(test)]
 mod reset_comparison;
 pub use rehearsal::rehearse_install;
+#[cfg(test)]
+mod small_midi;
 mod stream;
 mod usb;
 use super::{CustomFirmware, lcd_bus::*};

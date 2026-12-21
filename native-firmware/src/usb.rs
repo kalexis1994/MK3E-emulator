@@ -12,6 +12,18 @@ use core::sync::atomic::{AtomicU8, Ordering::Relaxed};
 const DEVICE: [u8; 18] = [18, 1, 0, 2, 0, 0, 0, 64, 9, 0x12, 1, 0, 0, 1, 1, 2, 0, 1];
 #[cfg(not(private_usb_test))]
 const DEVICE: [u8; 18] = [18, 1, 0, 2, 0, 0, 0, 64, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1];
+#[cfg(small_midi)]
+#[rustfmt::skip]
+const CONFIGURATION: [u8; 101] = [
+    9,2,101,0,2,1,0,0x80,50,
+    9,4,0,0,0,1,1,0,0, 9,0x24,1,0,1,9,0,1,1,
+    9,4,1,0,2,1,3,0,0, 7,0x24,1,0,1,65,0,
+    6,0x24,2,1,1,0, 6,0x24,2,2,2,0,
+    9,0x24,3,1,3,1,2,1,0, 9,0x24,3,2,4,1,1,1,0,
+    9,5,1,2,64,0,0,0,0, 5,0x25,1,1,1,
+    9,5,0x81,2,64,0,0,0,0, 5,0x25,1,1,3,
+];
+#[cfg(not(small_midi))]
 #[rustfmt::skip]
 const CONFIGURATION: [u8; 124] = [
     9,2,124,0,3,1,if cfg!(private_usb_test) {3} else {0},0x80,50,
@@ -60,7 +72,7 @@ pub fn hold_reset() {
     modify(0x4002_103c, 1 << 13, 0);
 }
 
-#[cfg_attr(bank_display, inline(never))]
+#[cfg_attr(any(bank_display, small_midi), inline(never))]
 fn clock_ready() -> bool {
     use crate::panel::modify;
     let rcc = 0x4002_1000;
@@ -80,7 +92,7 @@ fn clock_ready() -> bool {
     false
 }
 
-#[cfg_attr(bank_display, inline(never))]
+#[cfg_attr(any(bank_display, small_midi), inline(never))]
 pub fn start() {
     if !clock_ready() {
         return;
@@ -89,8 +101,8 @@ pub fn start() {
 }
 
 // Keep the conditional timeout branch short on ARMv6-M even with the inline PHY delay.
-#[cfg_attr(bank_display, inline(never))]
-#[cfg_attr(not(bank_display), inline(always))]
+#[cfg_attr(any(bank_display, small_midi), inline(never))]
+#[cfg_attr(not(any(bank_display, small_midi)), inline(always))]
 fn start_ready() {
     // STM32G0B1 hypothesis. Trim HSI48 against USB SOF, one 48,000-cycle
     // interval per frame. Synchronization requires actual host traffic.
@@ -174,6 +186,9 @@ fn string_descriptor(index: u8, language: u16, length: u16) -> u32 {
     let text: &[u8] = match (index, language) {
         (0, 0) => return transmit(&[4, 3, 9, 4][..usize::from(length).min(4)]),
         (1, 0x0409) => b"RackForge",
+        #[cfg(small_midi)]
+        (2, 0x0409) => b"RackForge SMALL MIDI",
+        #[cfg(not(small_midi))]
         (2, 0x0409) => b"RackForge SMALL Lab",
         (3, 0x0409) => crate::diagnostics::bank_label(),
         _ => return TX_STALL,
@@ -211,12 +226,24 @@ fn setup(packet: [u8; 8]) -> u32 {
         [0, 9, value @ 0..=1, 0, 0, 0, 0, 0] if addressed => {
             CONFIGURED.store(value, Relaxed);
             crate::bulk::configure(value == 1);
+            #[cfg(not(small_midi))]
             crate::midi::configure(value == 1);
             transmit(&[])
         }
         [0x80, 8, 0, 0, 0, 0, 1, 0] if addressed => transmit(&[configured]),
         [0x80, 0, 0, 0, 0, 0, 2, 0] if addressed => transmit(&[0, 0]),
+        #[cfg(small_midi)]
+        [0x81, 10, 0, 0, 0..=1, 0, 1, 0] if configured == 1 => transmit(&[0]),
+        #[cfg(small_midi)]
+        [1, 11, 0, 0, interface @ 0..=1, 0, 0, 0] if configured == 1 => {
+            if interface == 1 {
+                crate::bulk::configure(true);
+            }
+            transmit(&[])
+        }
+        #[cfg(not(small_midi))]
         [0x81, 10, 0, 0, 0..=2, 0, 1, 0] if configured == 1 => transmit(&[0]),
+        #[cfg(not(small_midi))]
         [1, 11, 0, 0, interface @ 0..=2, 0, 0, 0] if configured == 1 => {
             match interface {
                 0 => crate::bulk::configure(true),
@@ -268,6 +295,7 @@ pub extern "C" fn irq() {
         CONFIGURED.store(0, Relaxed);
         CONFIG_TAIL.store(0, Relaxed);
         crate::bulk::configure(false);
+        #[cfg(not(small_midi))]
         crate::midi::configure(false);
         write(ISTR, 0xffff ^ RESET);
         write(PMA, TX);
@@ -279,6 +307,7 @@ pub extern "C" fn irq() {
     if flags & CTR == 0 {
         return;
     }
+    #[cfg(not(small_midi))]
     if flags & 15 == 2 {
         crate::midi::complete();
         return;

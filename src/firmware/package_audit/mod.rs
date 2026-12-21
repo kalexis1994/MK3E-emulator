@@ -3,9 +3,13 @@ mod archive;
 mod header;
 mod logo_trial;
 mod rust_splash;
+#[cfg(test)]
+mod small_midi;
 pub use logo_trial::build_logo_trial;
 pub(crate) use logo_trial::logo_control_image;
 pub use rust_splash::build_rust_splash;
+#[cfg(test)]
+pub(crate) use small_midi::small_midi_package;
 pub(crate) mod startup;
 pub(crate) mod stock_capture;
 #[cfg(test)]

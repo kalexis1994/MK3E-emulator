@@ -4,6 +4,7 @@ use std::{env, path::PathBuf, process::Command};
 mod elf;
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=RF_SMALL_MIDI");
     println!("cargo:rerun-if-env-changed=RF_BANK_DISPLAY");
     println!("cargo:rerun-if-changed=build_support/elf.rs");
     compile_arm_image("custom-firmware", "keylab_custom", "bin");
@@ -89,6 +90,11 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let native = directory == "native-firmware";
     let private_test = native && env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some();
     let display = native && env::var("RF_BANK_DISPLAY").as_deref() == Ok("1");
+    let small_midi = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("1");
+    assert!(
+        !small_midi || (private_test && !display),
+        "SMALL MIDI requires the dedicated private USB build"
+    );
     assert!(
         !display || private_test,
         "Display probe needs the private USB profile"
@@ -130,6 +136,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
         .args(native.then_some("-Clink-arg=--undefined=usb_pullup"))
         .args(private_test.then_some("--cfg=private_usb_test"))
         .args(display.then_some("--cfg=bank_display"))
+        .args(small_midi.then_some("--cfg=small_midi"))
         .args(display.then_some("-Clink-arg=--undefined=LED_PLANES"))
         .arg("-o")
         .arg(&output)

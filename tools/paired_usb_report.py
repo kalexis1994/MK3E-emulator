@@ -77,9 +77,9 @@ def transfer(metadata, edges, usb):
     series = checked_cycles(metadata, edges)
     require(len(series) == 1, "Expected one reconnect")
     cycle = series[0]
-    require(cycle["stage"] in {"update", "normal"}, "Unknown profile")
+    require(cycle["stage"] in {"update", "normal", "small_lab_candidate"}, "Unknown profile")
     summary, languages = manifestation(usb)
-    require(languages, "Missing language reply")
+    require(languages or cycle["stage"] == "small_lab_candidate", "Missing language reply")
     final = summary["last_getstatus"]
     detached, connected = cycle["detached_us"], cycle["connected_us"]
     profile = connected + cycle["profile_us"]
@@ -91,7 +91,7 @@ def transfer(metadata, edges, usb):
         previous = row["time_us"]
     return dict(stage=cycle["stage"], manifest_to_disconnect_us=detached-final["time_us"],
                 detached_us=connected-detached, connect_to_profile_us=cycle["profile_us"],
-                profile_to_language_us=languages[0]["time_us"]-profile, application_entered=None)
+                profile_to_language_us=languages[0]["time_us"]-profile if languages else None, application_entered=None)
 
 
 def download_report(folder, reference):

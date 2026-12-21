@@ -1,6 +1,8 @@
 # MK3E-emulator · Engineering handoff
 
-**Start here.** The [Rust startup display](docs/rust-splash.md) executed inside build 746 on the real KeyLab Essential 61 mk3. The owner saw `RF RUST TICK 0010` and the program screen returned. The USB capture matched all 193,952 bytes and identified the normal profile. This experimental image was left installed. Standalone firmware is still unverified.
+**Start here.** The real KeyLab Essential 61 mk3 now runs the [standalone SMALL MIDI display](docs/small-midi.md), experimental 0.0.9. The PC sent 24 numbered screens, verified 24 acknowledgements and polled the last sequence. Desktop's headless gallery received 34 confirmations and one more on reconnect. The owner confirmed the visual changes and return to waiting. The physical keys, encoder and lights are disabled in this build. Keep the dedicated firmware separate from the default emulation profile.
+
+Earlier the [Rust startup display](docs/rust-splash.md) executed inside build 746. The owner saw `RF RUST TICK 0010` and the program screen returned. The USB capture matched all 193,952 bytes and identified the normal profile.
 
 [Native LCD and SMALL](docs/native-lcd.md) run from a separate ARM reset through modeled GPIO and SPI. The laboratory host uses EP0 for diagnostics, EP1 for SMALL and EP2 for MIDI through modeled exceptions. Use **OpenNativeLab.cmd** to exercise the native guest. Both [display trials](docs/update-package.md#second-display-trial) returned to MCU Flash. The independent [pad trial 0.0.3](docs/entry-signal.md#physical-result) also ended in MCU Flash. The [RF 04 trial](docs/gpio-display-trial.md) also returned to MCU Flash. The [RF 05 USB marker](docs/usb-entry-trial.md) was absent both immediately after the attempted installation and after a button-free power cycle. Official 1.2.1 restored normal operation after all five attempts.
 

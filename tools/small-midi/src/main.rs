@@ -1,0 +1,147 @@
+//! PC-side adapter for the dedicated SMALL display, never the vendor MIDI ports.
+use anyhow::{Context, Result, bail, ensure};
+use midir::{Ignore, MidiInput, MidiOutput};
+use std::{sync::mpsc, time::Duration};
+
+mod bridge;
+mod demo;
+#[path = "../../../custom-firmware/src/font.rs"]
+mod font;
+mod gallery;
+#[path = "../../../custom-firmware/src/geometry.rs"]
+mod geometry;
+#[path = "../../../custom-firmware/src/lcd.rs"]
+mod lcd;
+#[path = "../../../native-firmware/src/small_wire.rs"]
+#[allow(dead_code)]
+mod wire;
+
+const NAME: &str = "RackForge SMALL MIDI";
+const HELLO: &[u8] = b"RF\x01\x01\0\0";
+const CAPS: &[u8] = b"RF\x01\x02\x06\0\x80\x40\x01\0\0\x0f";
+const POLL: &[u8] = b"RF\x01\x04\0\0";
+
+struct Device {
+    _input: midir::MidiInputConnection<()>,
+    output: midir::MidiOutputConnection,
+    responses: mpsc::Receiver<Vec<u8>>,
+}
+impl Device {
+    fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
+        let sources: Vec<_> = input
+            .ports()
+            .into_iter()
+            .filter(|p| input.port_name(p).ok().as_deref() == Some(NAME))
+            .collect();
+        let sinks: Vec<_> = output
+            .ports()
+            .into_iter()
+            .filter(|p| output.port_name(p).ok().as_deref() == Some(NAME))
+            .collect();
+        let ([source], [sink]) = (sources.as_slice(), sinks.as_slice()) else {
+            bail!("Expected exactly one RackForge SMALL MIDI pair")
+        };
+        input.ignore(Ignore::None);
+        let (send, responses) = mpsc::sync_channel(1);
+        let listener = input
+            .connect(
+                source,
+                "SMALL replies",
+                move |_, bytes, _| {
+                    let mut packet = [0; 42];
+                    if let Some(n) = wire::decode(bytes, &mut packet) {
+                        let _ = send.try_send(packet[..n].to_vec());
+                    }
+                },
+                (),
+            )
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let connection = output
+            .connect(sink, "SMALL requests")
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        Ok(Self {
+            _input: listener,
+            output: connection,
+            responses,
+        })
+    }
+    fn request(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
+        ensure!(
+            packet == HELLO
+                || packet == POLL
+                || (packet.starts_with(b"RF\x01\x03")
+                    && packet.len() >= 23
+                    && packet.len() == 23 + 128 * packet[10].count_ones() as usize
+                    && packet.len() == 6 + u16::from_le_bytes([packet[4], packet[5]]) as usize),
+            "Invalid SMALL request"
+        );
+        let mut data = [0; wire::MAX_SYSEX];
+        let n = wire::encode(packet, &mut data).context("Invalid display request")?;
+        self.output
+            .send(&data[..n])
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let reply = self.responses.recv_timeout(Duration::from_millis(900))?;
+        if packet == HELLO {
+            ensure!(reply == CAPS, "Expected SMALL screen capabilities")
+        } else {
+            ensure!(
+                reply.len() == 10 && reply[..6] == *b"RF\x01\x05\x04\0",
+                "Display rejected the update"
+            );
+            if packet != POLL {
+                ensure!(reply[6..] == packet[6..10], "Wrong sequence")
+            }
+        }
+        Ok(reply)
+    }
+}
+fn main() -> Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("preview") {
+        std::fs::write("out/small-midi-check/preview.bin", demo::screen(12))?;
+        return Ok(());
+    }
+    let input = MidiInput::new("SMALL input")?;
+    let output = MidiOutput::new("SMALL output")?;
+    let mode = std::env::args().nth(1);
+    if std::env::var("RF_SMALL_GALLERY").as_deref() == Ok("1") {
+        let directory = std::path::PathBuf::from(
+            std::env::args_os()
+                .nth(1)
+                .context("Expected gallery test output")?,
+        );
+        return gallery::run(&mut Device::open(input, output)?, &directory);
+    }
+    match mode.as_deref() {
+        None | Some("ports") => {
+            for p in input.ports() {
+                println!("IN {}", input.port_name(&p)?);
+            }
+            for p in output.ports() {
+                println!("OUT {}", output.port_name(&p)?);
+            }
+        }
+        Some("demo") => demo::run(&mut Device::open(input, output)?)?,
+        Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
+        _ => bail!("Expected ports, demo or bridge"),
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn all_midi_packing_boundaries() {
+        for n in 6..=wire::MAX_PACKET {
+            let mut packet: Vec<_> = (0..n).map(|i| (i * 79) as u8).collect();
+            packet[..4].copy_from_slice(b"RF\x01\x03");
+            packet[4..6].copy_from_slice(&((n - 6) as u16).to_le_bytes());
+            let mut raw = [0; wire::MAX_SYSEX];
+            let size = wire::encode(&packet, &mut raw).unwrap();
+            let mut reply = [0; wire::MAX_PACKET];
+            assert_eq!(wire::decode(&raw[..size], &mut reply), Some(n));
+            assert_eq!(&reply[..n], packet);
+            raw[size - 2] ^= 1;
+            assert_eq!(wire::decode(&raw[..size], &mut reply), None);
+        }
+    }
+}

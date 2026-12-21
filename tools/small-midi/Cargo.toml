@@ -1,0 +1,12 @@
+[package]
+name = "rackforge-small-midi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+midir = "=0.11.0"
+anyhow = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
