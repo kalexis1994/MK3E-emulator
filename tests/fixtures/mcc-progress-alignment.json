@@ -1,0 +1,109 @@
+{
+  "sessions": {
+    "official": {
+      "log_sha256": "c0e285c480e7eca04f4ec258e21110c2fcd276f856fa80ef55690c32ddf4172e",
+      "hashes": [
+        "a618cf0ce7e1aa43c3de56dc432f285bf051f65d81292bd35883b2ea8ef2b771",
+        "f1dc66b6b4fe2640fd90733e84f178e7643a9fd6c5574034ef9bf62a2ec3bb43"
+      ],
+      "profile": "normal",
+      "pid": 652,
+      "samples": 1187,
+      "total_bytes": 193412,
+      "progress_bytes_near_logo": [
+        189504,
+        189696
+      ],
+      "models": {
+        "busy": {
+          "individual_misses": 78,
+          "minimum_extra_us": 252
+        },
+        "idle": {
+          "individual_misses": 0,
+          "minimum_extra_us": 0
+        }
+      },
+      "entering_app_after_manifest_us": [
+        31248,
+        41247
+      ],
+      "pending_mode_request_us": [
+        16897,
+        516782
+      ]
+    },
+    "trial": {
+      "log_sha256": "f918768404aa7763c2569a5ac50e70ce3205478e59ec36d232261f782870f192",
+      "hashes": [
+        "ea6121047dc053506398cbf372f5e1cde6c143a92deea292f0f6efdba8a560a4",
+        "eab1e1d608580dcfaa41231cfa2534c1336dae2c9898ba9b9cac7b44c4b9a405"
+      ],
+      "profile": "update",
+      "pid": 652,
+      "samples": 1187,
+      "total_bytes": 193412,
+      "progress_bytes_near_logo": [
+        189376,
+        189568,
+        189696
+      ],
+      "models": {
+        "busy": {
+          "individual_misses": 241,
+          "minimum_extra_us": 2399
+        },
+        "idle": {
+          "individual_misses": 0,
+          "minimum_extra_us": 0
+        }
+      },
+      "entering_app_after_manifest_us": [
+        35397,
+        44396
+      ],
+      "pending_mode_request_us": [
+        16661,
+        516455
+      ]
+    },
+    "recovery": {
+      "log_sha256": "f918768404aa7763c2569a5ac50e70ce3205478e59ec36d232261f782870f192",
+      "hashes": [
+        "27e3050a38b83603784ce2a562eefaed8bd27a82ab0202412f1b2ea6aebac48b",
+        "b4a137393e56858e9190f880e1166caa3290fdc5d77a78288dec0cb08cdffaa2"
+      ],
+      "profile": "normal",
+      "pid": 652,
+      "samples": 991,
+      "total_bytes": 193412,
+      "progress_bytes_near_logo": [
+        189312,
+        189568,
+        189760
+      ],
+      "models": {
+        "busy": {
+          "individual_misses": 156,
+          "minimum_extra_us": 2666
+        },
+        "idle": {
+          "individual_misses": 0,
+          "minimum_extra_us": 11
+        }
+      },
+      "entering_app_after_manifest_us": [
+        33689,
+        42688
+      ],
+      "pending_mode_request_us": [
+        20191,
+        519738
+      ]
+    }
+  },
+  "outbound_contents_verified": false,
+  "clock_error_bound_us": null,
+  "validation_result": null,
+  "application_entry": null
+}

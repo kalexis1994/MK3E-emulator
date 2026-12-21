@@ -17,7 +17,7 @@ else:
 SAMPLE = re.compile(r"state: (In Progress|Entering App Mode) transferred: (\d+)/(\d+)")
 
 
-def progress(lines):
+def progress_samples(lines):
     samples = []
     for line in lines:
         match = log.LINE.fullmatch(line.rstrip())
@@ -33,6 +33,12 @@ def progress(lines):
     require(all(a[0] <= b[0] and a[2] <= b[2] and a[1] == "In Progress"
                 for a, b in zip(samples, samples[1:])), "Unexpected sample order")
     require(samples[-1][1:] == ("Entering App Mode", total, total), "Missing final transition")
+    return samples
+
+
+def progress(lines):
+    samples = progress_samples(lines)
+    total = samples[-1][3]
     full = next(t for t, _, sent, _ in samples if sent == total)
     return dict(samples=len(samples), total_bytes=total, first_full_ms=full, entering_app_ms=samples[-1][0])
 
