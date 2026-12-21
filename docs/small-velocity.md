@@ -1,6 +1,16 @@
 # KeyLab Essential 61 mk3 row timing firmware 0.0.13
 
-This experimental profile extends [0.0.12](small-performance.md). The physical instrument still runs 0.0.12. The first installation of 0.0.13 needs a separate monitored trial. Subsequent timing experiments use the normal RackForge SMALL MIDI connection. Keep the firmware and shared lab USB identity private.
+This experimental profile extends [0.0.12](small-performance.md). The physical KeyLab is running 0.0.13. Subsequent timing experiments use the normal RackForge SMALL MIDI connection. Keep the firmware and shared lab USB identity private.
+
+## Physical results
+
+The [sanitized session record](../tests/fixtures/small-velocity.json) includes MCC progress, USB transfer comparison, port timing and the five-minute diagnostic. MCC completed the update. USBPcap matched all 33,640 submitted bytes across 526 blocks. The owner saw the waiting screen. Windows verified RackForge SMALL MIDI and the device answered the 0.0.13 timing requests. The USB comparison does not read back flash.
+
+At the default 12 µs, 37 attacks on nine keys produced 19 velocities from 13 through 127. Travel ranged from 1 to 215 ms. Every attack had a release. The first three low C attacks took 40, 25 and 3 ms and yielded velocities 32, 45 and 121. Several keys sounded simultaneously. Key 37 appeared in the cumulative first-only mask without a Note On. No individual snapshot captured that contact. A partial press and a spurious reading remain possible. The second-only mask stayed clear.
+
+The live settings changed without restarting the diagnostic. Peak row sweeps measured 316.44 µs at 12 µs, 246.44 µs at 8 µs, 442.44 µs at 20 µs and 316.44 µs after restoring 12 µs. The alternative waits were tested at rest. No faults or lost events were reported. A full sweep and pad strikes remain pending for this version. The improved travel measurements are consistent with row settling, but the new capture queue also changed the implementation.
+
+The ARM replay checks all eleven reported intervals for low and middle C against the recorded velocities. It verifies the mapping from measured contact intervals to note events. It cannot measure physical finger force or establish the electrical settling threshold.
 
 ## What changes
 

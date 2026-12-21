@@ -1,0 +1,141 @@
+{
+  "monitors": {
+    "download": {
+      "archive_sha256": "e817f7af164d8202d62ab89124c8dd1860f3095b41822f070bdeff12a52c4902",
+      "product_id": 652,
+      "expected_bytes": 33640,
+      "compared_bytes": 33640,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516212,
+      "detached_us": 176674,
+      "connect_to_profile_us": 290221,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 526,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 241,
+      "total_bytes": 33640,
+      "first_full_ms": 116752,
+      "entering_app_ms": 116752
+    },
+    "mcc_log_sha256": "6cb6014012d9aea23e8fb3f72f5b73beda0f22afa508807f6496573e2aaab7b3",
+    "edges_sha256": "6f9babff4888327b2786cd3bba5ddbebeabe59d5f0ab633322d0891fcb2e3f82",
+    "status_sha256": "1d51aff1e55417fa065160fe2a0f18d78924690e88e806a2d002799a597acc87",
+    "max_skew_us": 231,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "configuration_length": 101,
+    "performance_handshake": true,
+    "timing_handshake": true
+  },
+  "owner_observation": {
+    "waiting_screen": true
+  },
+  "diagnostics": {
+    "log_sha256": "1810b6529aa71e09aae8e33fd5a9befd8e133e5c2a3e97d2628179395e562e0f",
+    "released": true,
+    "attack": 160,
+    "release": 64,
+    "all_notes_released": true
+  },
+  "timing": [
+    {
+      "delay_us": 12,
+      "peak_sweep_us": 316.44,
+      "scans": 45733,
+      "first_only": "000000f541000005",
+      "second_only": "0000000000000000"
+    },
+    {
+      "delay_us": 8,
+      "peak_sweep_us": 246.44,
+      "scans": 3832,
+      "first_only": "0000000000000000",
+      "second_only": "0000000000000000"
+    },
+    {
+      "delay_us": 20,
+      "peak_sweep_us": 442.44,
+      "scans": 1790,
+      "first_only": "0000000000000000",
+      "second_only": "0000000000000000"
+    },
+    {
+      "delay_us": 12,
+      "peak_sweep_us": 316.44,
+      "scans": 249274,
+      "first_only": "0000000000000000",
+      "second_only": "0000000000000000"
+    }
+  ],
+  "keys": {
+    "attacks": 37,
+    "releases": 37,
+    "distinct_keys": 9,
+    "distinct_velocities": 19,
+    "minimum_velocity": 13,
+    "maximum_velocity": 127,
+    "zero_travel": 0,
+    "minimum_travel_ms": 1,
+    "maximum_travel_ms": 215
+  },
+  "initial_test": {
+    "low_c": [
+      {
+        "travel_ms": 40,
+        "velocity": 32
+      },
+      {
+        "travel_ms": 25,
+        "velocity": 45
+      },
+      {
+        "travel_ms": 3,
+        "velocity": 121
+      },
+      {
+        "travel_ms": 39,
+        "velocity": 33
+      },
+      {
+        "travel_ms": 215,
+        "velocity": 13
+      },
+      {
+        "travel_ms": 10,
+        "velocity": 88
+      },
+      {
+        "travel_ms": 1,
+        "velocity": 127
+      }
+    ],
+    "middle_c": [
+      {
+        "travel_ms": 36,
+        "velocity": 34
+      },
+      {
+        "travel_ms": 56,
+        "velocity": 26
+      },
+      {
+        "travel_ms": 57,
+        "velocity": 25
+      },
+      {
+        "travel_ms": 3,
+        "velocity": 121
+      }
+    ]
+  }
+}

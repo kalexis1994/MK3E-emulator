@@ -112,23 +112,43 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
 }
 
 fn verify_velocity_range(cpu: &mut Cpu<'_>) -> Result<()> {
-    // Compare the two physical test positions at the default delay.
-    for key in [0, 24] {
+    let capture: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/small-velocity.json"
+    )))?;
+    for (key, name) in [(0, "low_c"), (24, "middle_c")] {
         for (travel, velocity) in [(100, 13), (10, 88), (1, 127)] {
-            music::contacts(cpu, key, true, false)?;
-            ticks(cpu, usize::from(travel))?;
-            assert!(drain(cpu)?.is_empty());
-            music::contacts(cpu, key, true, true)?;
-            ticks(cpu, 1)?;
-            assert_eq!(drain(cpu)?, [[0x90, 36 + key, velocity, 0, travel, 0]]);
-            music::contacts(cpu, key, false, false)?;
-            ticks(cpu, 2)?;
-            assert_eq!(drain(cpu)?, [[0x80, 36 + key, 0, 0, 0, 0]]);
+            verify_strike(cpu, key, travel, velocity)?;
+        }
+        // Replay device-reported intervals, independent of host polling latency.
+        let measured = capture["initial_test"][name].as_array().unwrap();
+        assert!(!measured.is_empty());
+        for strike in measured {
+            verify_strike(
+                cpu,
+                key,
+                u16::try_from(strike["travel_ms"].as_u64().unwrap())?,
+                u8::try_from(strike["velocity"].as_u64().unwrap())?,
+            )?;
         }
     }
     let report = read_status(cpu)?;
     assert_eq!(&report[16..24], &((1u64 << 24) | 1).to_le_bytes());
     assert_eq!(&report[24..32], &[0; 8]);
+    Ok(())
+}
+
+fn verify_strike(cpu: &mut Cpu<'_>, key: u8, travel: u16, velocity: u8) -> Result<()> {
+    music::contacts(cpu, key, true, false)?;
+    ticks(cpu, usize::from(travel))?;
+    assert!(drain(cpu)?.is_empty());
+    music::contacts(cpu, key, true, true)?;
+    ticks(cpu, 1)?;
+    let [lo, hi] = travel.to_le_bytes();
+    assert_eq!(drain(cpu)?, [[0x90, 36 + key, velocity, 0, lo, hi]]);
+    music::contacts(cpu, key, false, false)?;
+    ticks(cpu, 2)?;
+    assert_eq!(drain(cpu)?, [[0x80, 36 + key, 0, 0, 0, 0]]);
     Ok(())
 }
 
