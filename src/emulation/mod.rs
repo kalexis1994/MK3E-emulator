@@ -58,6 +58,7 @@ pub use panel_events::{PanelAction, PanelEvent};
 pub use panel_inputs::PanelButton;
 pub use panel_lights::{PanelLights, Rgb};
 pub use port_pulse::{check_entry_delay, check_port_pulse};
+pub(crate) use update_replay::check_logo_member;
 pub use update_replay::{replay_update, replay_update_with_archives};
 pub use usb_descriptors::MidiPort;
 pub use usb_midi::{HostMessage, MidiCable};

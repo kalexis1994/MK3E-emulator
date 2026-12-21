@@ -30,6 +30,7 @@ macro_rules! fixture {
 }
 
 mod openlab;
+pub(crate) use openlab::check_logo_member;
 
 fn verify_reads(logs: Option<&Recordings>) -> Result<(usize, usize)> {
     let idle = fixture!("dfu-early-status");

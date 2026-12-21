@@ -1,0 +1,60 @@
+{
+  "monitors": {
+    "download": {
+      "archive_sha256": "7e0b461962479a81632a43766d971923ff02c89f7f3b2ee52948a100bbc35d3e",
+      "product_id": 652,
+      "expected_bytes": 193412,
+      "compared_bytes": 193412,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "dfu_pairs": 3023,
+    "final_status": "000100000700",
+    "timing": {
+      "stage": "normal",
+      "manifest_to_disconnect_us": 516195,
+      "detached_us": 125151,
+      "connect_to_profile_us": 327543,
+      "profile_to_language_us": 7119,
+      "application_entered": null
+    },
+    "mode_request": {
+      "submitted_us": 16603,
+      "request": "ARTURIA_APP_MODE_CANDIDATE",
+      "direction": "out",
+      "requested": 0,
+      "completed_us": 516284,
+      "returned": 0,
+      "usb_status": "0xc0000011"
+    },
+    "mode_phase": "failed",
+    "mcc_progress": {
+      "samples": 1185,
+      "total_bytes": 193412,
+      "first_full_ms": 68566,
+      "entering_app_ms": 68591
+    },
+    "mcc_alignment": {
+      "poll_exit_after_manifest_us": [
+        29937,
+        37937
+      ],
+      "burn_complete_after_manifest_us": [
+        571937,
+        579937
+      ],
+      "clock_error_bound_us": null
+    },
+    "mcc_log_sha256": "92fed2a0c7bd93cdac08c2d5300e06eaa855c2d8dc82589d32bfa91e9d9adc92",
+    "edges_sha256": "41e1286d44f9066bbce9a3647d415d8ee26c9bf68b8fcb6f3ee6fb0d43c68dd1",
+    "status_sha256": "9f32846ab6cd8e5be816c956a33d12f9096d37ec97c5d33369afeff2130261c1",
+    "max_skew_us": 20,
+    "flash_contents_verified": false
+  },
+  "owner_observation": {
+    "modified_logo_seen": true,
+    "normal_operation_returned": true
+  },
+  "verified_configuration_length": 215
+}

@@ -3,6 +3,15 @@ mod archives;
 mod history;
 mod member;
 
+pub(crate) fn check_logo_member(bytes: &[u8]) -> Result<()> {
+    let image = member::Member::read(bytes)?;
+    ensure!(
+        image.product == 652 && image.failures()?.is_empty(),
+        "RF TEST member failed the OpenLab model"
+    );
+    Ok(())
+}
+
 use super::{boot_paths::BootPath, stm32g0_usb::Profile, transfer_model};
 use anyhow::{Context, Result, ensure};
 use archives::Archive;

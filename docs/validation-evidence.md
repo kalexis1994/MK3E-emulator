@@ -61,7 +61,7 @@ python tools/paired_usb_report.py "out/paired-$tag" --compare-kle3 $reference
 
 The first command is passive and requires the usual elevated monitor session. The second runs offline after capture, checks log digests and source identity, then checks a complete verdict against the status sequence. Raw bytes cannot be replayed. A result of `bytes_match: true` means the observed host submissions equal the local member. A complete `false` means they differ. A null result, capture failure or missing comparison leaves the question open. The monitor can detect gaps in the expected sequence but cannot rule out completely invisible traffic. No outcome proves flash contents, validation or execution.
 
-This option has synthetic stream coverage only. Older 36-byte captures cannot be upgraded retrospectively.
+The [corrected logo trial](logo-trial.md#physical-result-with-corrected-sums) exercised this option on hardware and matched the full selected member. Older 36-byte captures cannot be upgraded retrospectively.
 
 ### What follows the last status
 

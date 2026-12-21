@@ -91,7 +91,7 @@ enum Command {
     WarmDisplay,
     /// Compare unmodified stock startup with a temporary first-page RAM marker in Unicorn.
     StockMarker,
-    /// Build and replay the fixed experimental 61-key logo archive, offline.
+    /// Build and replay the fixed RF TEST 61-key control with both additive sums, offline.
     LogoTrial,
     /// Exercise the RF 05 entry marker over a simulated control endpoint.
     UsbEntry,

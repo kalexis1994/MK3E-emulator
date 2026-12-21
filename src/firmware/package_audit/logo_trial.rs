@@ -15,7 +15,8 @@ mod font;
 const SOURCE: &str = "c57604bebb688f3c03d508ff5a24171fb142331edd64a1cdde815aad06dbfc93";
 const LOGO: &str = "a6b0748d1480ae6745a905cdcc7669795aae3006186776389e6d1c3f64374309";
 const TRIAL_PAYLOAD: &str = "5ba40287a7f3626f84c48685c3299eb3a8ca55ef12a484593ce2b3b8842ba340";
-const FILENAME: &str = "RackForge-61-LOGO-TEST-1.2.1-experimental.kle3";
+const FILENAME: &str = "RackForge-61-RF-TEST-SUM-1.2.1-experimental.kle3";
+const OLD_TRIAL: &str = "f1acbafb68b04676435c04af6e49d46f6413d274bb413673eb7051ec287ec4c7";
 const OFFSET: usize = (INITIAL_DATA_SOURCE - APPLICATION_START + STARTUP_BUFFER as u64
     - INITIALIZED_DATA.start) as usize;
 
@@ -48,7 +49,12 @@ pub(crate) fn logo_control_image(original: &ApplicationImage) -> Result<Applicat
     Ok(trial)
 }
 
-fn verify_difference(source: &[u8], candidate: &[u8], item: &archive::Entry) -> Result<usize> {
+fn verify_difference(
+    source: &[u8],
+    candidate: &[u8],
+    item: &archive::Entry,
+    corrected: bool,
+) -> Result<usize> {
     ensure!(source.len() == candidate.len(), "Archive size changed");
     let start = item.data_offset as usize + HEADER_SIZE + OFFSET;
     let local = item.local_header + 14;
@@ -58,9 +64,15 @@ fn verify_difference(source: &[u8], candidate: &[u8], item: &archive::Entry) -> 
         if a != b {
             ensure!(
                 (start..start + WIDTH).contains(&index)
+                    || (corrected
+                        && [
+                            item.data_offset as usize + 10,
+                            item.data_offset as usize + 63
+                        ]
+                        .contains(&index))
                     || (local..local + 4).contains(&index)
                     || (central..central + 4).contains(&index),
-                "Unexpected change outside logo and ZIP CRCs"
+                "Unexpected change outside logo and allowed checksums"
             );
             count += 1;
         }
@@ -70,6 +82,19 @@ fn verify_difference(source: &[u8], candidate: &[u8], item: &archive::Entry) -> 
         "Local CRC mismatch"
     );
     Ok(count)
+}
+
+// Scope the experiment to the already measured build 746 bitmap and its exact archive.
+fn update_logo_sums(member: &mut [u8]) -> Result<()> {
+    let (header, body) = member.split_at_mut(HEADER_SIZE);
+    ensure!(
+        digest(body) == TRIAL_PAYLOAD,
+        "Unexpected display trial body"
+    );
+    let sum_byte = |data: &[u8]| data.iter().copied().fold(0u8, u8::wrapping_sub);
+    header[10] = sum_byte(body);
+    header[63] = sum_byte(&header[..63]);
+    crate::emulation::check_logo_member(member)
 }
 
 fn prepare(path: &Path) -> Result<(Vec<u8>, Framebuffer, Value)> {
@@ -95,6 +120,23 @@ fn prepare(path: &Path) -> Result<(Vec<u8>, Framebuffer, Value)> {
     );
     let control = logo_control_image(&original)?;
     payload.copy_from_slice(control.bytes());
+    let archived = archive::encode_stored(&entries)?;
+    ensure!(
+        digest(&archived) == OLD_TRIAL,
+        "Could not reproduce the original logo control"
+    );
+    let previous = archive::read(&archived)?;
+    verify_difference(
+        &source,
+        &archived,
+        archive::entry(&previous, &original.member_name)?,
+        false,
+    )?;
+    let selected = entries
+        .iter_mut()
+        .find(|e| e.name == original.member_name)
+        .context("Missing RF TEST member")?;
+    update_logo_sums(&mut selected.data)?;
     let bytes = archive::encode_stored(&entries)?;
     let rebuilt = archive::read(&bytes)?;
     for (expected, actual) in entries.iter().zip(&rebuilt) {
@@ -104,7 +146,20 @@ fn prepare(path: &Path) -> Result<(Vec<u8>, Framebuffer, Value)> {
         );
     }
     let item = archive::entry(&rebuilt, &original.member_name)?;
-    let differences = verify_difference(&source, &bytes, item)?;
+    let differences = verify_difference(&source, &bytes, item, true)?;
+    let old = archive::entry(&previous, &original.member_name)?;
+    let changed_fields: Vec<_> = old
+        .data
+        .iter()
+        .zip(&item.data)
+        .enumerate()
+        .filter_map(|(i, (a, b))| (a != b).then_some(i))
+        .collect();
+    ensure!(
+        changed_fields == [10, 63],
+        "Unexpected difference from the archived RF TEST member"
+    );
+    crate::emulation::check_logo_member(&item.data)?;
     let trial = ApplicationImage {
         member_name: original.member_name.clone(),
         payload: item.data[HEADER_SIZE..].to_vec(),
@@ -116,7 +171,9 @@ fn prepare(path: &Path) -> Result<(Vec<u8>, Framebuffer, Value)> {
         "package_sha256":digest(&bytes),"bytes":bytes.len(),"changed_archive_bytes":differences,
         "model":"KeyLab Essential 61 mk3","product":652,"member":original.member_name,
         "payload_sha256":digest(trial.bytes()),"version_unchanged":"1.2.1",
-        "header_unchanged":true,"other_models_unchanged":true,"loader_acceptance":null,
+        "previous_package_sha256":OLD_TRIAL,"member_changes_from_previous":changed_fields,
+        "header_unchanged":false,"other_models_unchanged":true,"loader_acceptance":null,
+        "openlab_file_checks_pass":true,
         "display_text":"RF TEST","replay":replay
     });
     Ok((bytes, frame, report))
@@ -142,23 +199,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_61_key_logo_and_zip_crcs_change() -> Result<()> {
+    fn only_the_61_key_logo_and_checksums_change() -> Result<()> {
         let path = std::env::var_os("KEYLAB_FIRMWARE")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| crate::firmware::DEFAULT_PACKAGE.into());
         let (mut archive_bytes, _, report) = prepare(&path)?;
         assert_eq!(
-            report["package_sha256"],
+            report["previous_package_sha256"],
             "f1acbafb68b04676435c04af6e49d46f6413d274bb413673eb7051ec287ec4c7"
         );
-        assert_eq!(report["changed_archive_bytes"], 107);
+        assert_eq!(report["member_changes_from_previous"], json!([10, 63]));
+        assert_eq!(report["openlab_file_checks_pass"], true);
+        let physical: Value =
+            serde_json::from_str(include_str!("../../../tests/fixtures/corrected-logo.json"))?;
+        assert_eq!(
+            report["package_sha256"],
+            physical["monitors"]["download"]["archive_sha256"]
+        );
         assert_eq!(report["replay"]["changed_data_bytes"], 99);
         assert_eq!(report["replay"]["instruction_entries"], 321158);
         assert_eq!(report["replay"]["ram_overlay"], false);
         let entries = archive::read(&archive_bytes)?;
         let member = archive::entry(&entries, report["member"].as_str().unwrap())?;
         archive_bytes[member.data_offset as usize + HEADER_SIZE + OFFSET + WIDTH] ^= 1;
-        assert!(verify_difference(&fs::read(path)?, &archive_bytes, member).is_err());
+        assert!(verify_difference(&fs::read(path)?, &archive_bytes, member, true).is_err());
+        let mut damaged = member.data.clone();
+        damaged[HEADER_SIZE + OFFSET] ^= 1;
+        assert!(crate::emulation::check_logo_member(&damaged).is_err());
+        assert!(update_logo_sums(&mut damaged).is_err());
         Ok(())
     }
 }
