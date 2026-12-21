@@ -45,7 +45,7 @@ def read_exact(stream, count):
 
 
 def replies(stream, bus, device, *, midi_probe=False, verified_update=False, metrics=None, public_reads=False,
-            origin_us=None):
+            origin_us=None, activity=None):
     if not (1 <= bus <= 65535 and 1 <= device <= 127):
         raise ValueError("Invalid USB address")
     magic, major, minor, _, _, snap, link = GLOBAL.unpack(read_exact(stream, GLOBAL.size))
@@ -65,6 +65,10 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         if not 0 < caplen <= min(SNAP, wirelen) or usec >= 1_000_000:
             raise ValueError("Invalid packet extent")
         packet = read_exact(stream, caplen)
+        if activity is not None:
+            if origin_us is None:
+                raise ValueError("Activity window requires the shared clock")
+            activity.observe_frame(sec * 1_000_000 + usec - origin_us, packet, bus, device)
         if len(packet) < CONTROL.size:
             continue
         hdr, token, status, _, info, root, address, ep, kind, size, stage = CONTROL.unpack_from(packet)
@@ -146,6 +150,8 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
                 if not calibrated:
                     raise ValueError("Status received before calibration")
                 event = "GETSTATUS" if req == 3 else "GETSTATE"
+                if activity is not None and event == "GETSTATUS":
+                    activity.observe_status(now - initial, payload)
                 yield {"event": event,
                        "time_us": now - initial, "duration_us": now - sent,
                        "reply_hex": payload.hex(), **decode_reply(event, payload)}
@@ -159,7 +165,7 @@ def replies(stream, bus, device, *, midi_probe=False, verified_update=False, met
         raise ValueError("No calibration response")
 
 
-def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None):
+def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None, activity=None):
     """Run a single bounded device-filtered session with the installed Windows tool."""
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Run with Windows python -I -S")
@@ -198,7 +204,7 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None)
                 write(dict(event="listening"))
                 for event in replies(proc.stdout, bus, device, midi_probe=calibration,
                                      verified_update=not calibration, metrics=metrics,
-                                     public_reads=public_reads, origin_us=origin_us):
+                                     public_reads=public_reads, origin_us=origin_us, activity=activity):
                     if calibration and event["event"] != "calibrated":
                         raise ValueError("Unexpected status during calibration")
                     write(event)
@@ -210,6 +216,8 @@ def listen(bus, device, tag, calibration, public_reads=False, *, origin_us=None)
             finally:
                 finished.set()
                 watcher.join(3)
+                if activity is not None:
+                    metrics["activity"] = activity.result
                 write(dict(event="stopped", replies=count, **metrics))
 
 

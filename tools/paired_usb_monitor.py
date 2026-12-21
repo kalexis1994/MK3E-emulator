@@ -14,7 +14,7 @@ OUT = Path(__file__).resolve().parents[1] / "out"
 LIMIT = 300
 
 
-def monitor(port, bus, device, tag, baseline="update"):
+def monitor(port, bus, device, tag, baseline="update", trigger="manifest"):
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Use isolated Windows Python with -I -S")
     if not re.fullmatch("[a-f0-9]{12}", tag) or not 1 <= port <= 255:
@@ -28,6 +28,7 @@ def monitor(port, bus, device, tag, baseline="update"):
     folder.mkdir(exist_ok=False)
     run = runpy.run_path(str(Path(__file__).with_name("keylab_port_edges.py")))["run"]
     listen = runpy.run_path(str(Path(__file__).with_name("keylab_status.py")))["listen"]
+    activity = runpy.run_path(str(Path(__file__).with_name("usb_activity_window.py")))["ActivityWindow"](trigger)
     precise_time = c.WinDLL("kernel32").GetSystemTimePreciseAsFileTime
     precise_time.argtypes = [c.POINTER(c.c_uint64)]
     precise_time.restype = None
@@ -49,7 +50,7 @@ def monitor(port, bus, device, tag, baseline="update"):
             errors.append(type(exc).__name__)
 
     workers = [threading.Thread(target=observe, args=(run, (port, tag), dict(baseline=baseline))),
-               threading.Thread(target=observe, args=(listen, (bus, device, tag, False), {}))]
+               threading.Thread(target=observe, args=(listen, (bus, device, tag, False), dict(activity=activity)))]
     maximum_skew = 0
     try:
         for worker in workers:
@@ -85,7 +86,10 @@ if __name__ == "__main__":
     for option in ("port", "bus", "device"):
         parser.add_argument("--" + option, type=int, required=True)
     parser.add_argument("--session", required=True)
-    parser.add_argument("--from-normal", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--from-normal", action="store_true")
+    mode.add_argument("--idle-window", action="store_true", help="Calibrate timing after the first idle status")
     args = parser.parse_args()
     baseline = "normal" if args.from_normal else "update"
-    raise SystemExit(monitor(args.port, args.bus, args.device, args.session, baseline))
+    raise SystemExit(monitor(args.port, args.bus, args.device, args.session, baseline,
+                             "idle" if args.idle_window else "manifest"))

@@ -41,6 +41,41 @@ The first reply differs by 28.016 ms. Disconnect through profile differs by 28.6
 
 The [RF 07 guest](port-pulse-trial.md) has no descriptor handler. The sustained MCU Flash profile and single language reply show that Update was serving USB again. There is no positive marker of RF 07 execution. A loader decision and a brief application entry followed by an early reset remain observationally compatible. Repeating the same image would provide no unique entry signal.
 
+## Hub reset changes across twelve reconnects
+
+The [phase record](../tests/fixtures/usb-reconnect-phases.json) replays seven complete USBHUB3 traces with known hashes. There are eight manual boots, two diagnostic attempts and two official recoveries. Time zero for each reset-change column is the new connection. Disconnected time precedes that origin.
+
+| Transfer | Disconnected | Enumeration begins | First reset change | Second reset change | Enumeration ends | Profile |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| RF 07 | 104.494 ms | 100.210 ms | 150.268 ms | 234.695 ms | 296.968 ms | Update |
+| Official after RF 07 | 125.228 ms | 100.473 ms | 150.539 ms | 234.948 ms | 297.417 ms | Normal |
+| RF 08 | 104.497 ms | 100.193 ms | 150.256 ms | 234.186 ms | 295.502 ms | Update |
+| Official after RF 08 | 125.242 ms | 100.508 ms | 150.572 ms | 234.289 ms | 295.317 ms | Normal |
+
+All twelve reconnects had exactly two USB port reset-change indications. The first was 150.120–150.682 ms after connection and the second was 234.156–235.197 ms after connection. Every indication fell between enumeration start and completion. These events provide no evidence of a processor reset during the preceding disconnect.
+
+The official minus diagnostic disconnected intervals were 20.734 and 20.745 ms. The agreement across two pairs suggests a repeatable difference before host enumeration. The observation includes both sides of a disconnect and cannot locate the firmware decision. Manual disconnect intervals include the owner's power-off time and are excluded from the duration comparison.
+
+In the synchronized [RF 08 trial](entry-delay-trial.md), the final state 7 response preceded disconnect by 516.381 ms. Connection resumed at 620.878 ms and Update was identified at 935.611 ms. Under the recorded clock and execution assumptions even the entire interval from the initial GETSTATE request to the Update profile (1123.636 ms) was too short for the 2097.152 ms countdown. The observation excludes a completed countdown on that path. It leaves a skipped application and interrupted execution indistinguishable. The 3 µs spread in detached time across RF attempts has no precision guarantee and cannot bound the number of instructions executed.
+
+## Activity after a status reply
+
+Previous logs retained selected replies and a total frame count. They cannot reconstruct the placement of unclassified traffic. The [paired monitor](../tools/paired_usb_monitor.py) now starts a two-second window at the first exact state 7 reply. For up to 256 subsequent frames at the filtered USB address, it retains only relative time, control endpoint zero classification and submission, completion or failed completion using the [USBPcap header](https://desowin.org/usbpcap/captureformat.html). It never records payloads or request identifiers in this window. Overflow invalidates the report.
+
+The [activity report](../tools/usb_activity_report.py) requires the first language exchange as a cross-check after reconnection. It partitions the frames around disconnect, reconnect and profile detection. Events within the observed maximum clock deviation of a boundary stay separate. That deviation does not include all host scheduling or capture latency. A frame is a host-side observation. A completion can be delayed or cancelled. The filter cannot see all bus events, traffic at other addresses, or a processor running with USB detached.
+
+The [physical calibration](../tests/fixtures/usb-idle-window.json) used the optional `--idle-window` trigger, a verified Update profile and a single GETSTATE / GETSTATUS / GETSTATE sequence. With MCC closed, the next control submission appeared 73 µs after idle GETSTATUS. Completion was at 2998 µs. Both offsets exactly matched the independently decoded follow-up transaction in the same USBPcap stream. Clock deviation peaked at 93 µs. No port transition occurred. No firmware was loaded. The state 7 path and boundary handling have synthetic tests only.
+
+For any independently scheduled future capture, inspect successful and failed completions before the first disconnect. Compare them to a matched official capture. A different result could narrow the last visible activity of the updater. A positive claim of application entry still requires an application-specific observable absent from the controls. Missing activity alone cannot prove rejection. Keep the idle reader closed during transfers.
+
+```powershell
+python -m unittest tools.test_usb_activity
+python tools/usb_reconnect_phases.py
+python tools/usb_activity_report.py out/paired-27bdcad7eb5d --idle
+```
+
+The last two commands replay private logs. For a future paired transfer log, use the activity report without the idle flag.
+
 ## Clock and replay
 
 [ETW system time](https://learn.microsoft.com/en-us/windows/win32/etw/wnode-header) and [USBPcap packet timestamps](https://github.com/desowin/usbpcap/blob/master/USBPcapDriver/USBPcapBuffer.c#L485-L492) use different epochs. The [paired monitor](../tools/paired_usb_monitor.py) converts to microseconds relative to one origin. The first attempt stopped before the power cycles because the low-resolution watchdog showed an 8.367 ms deviation. The accepted run used the performance counter and precise system time. Maximum sampled deviation was 11 µs, with no reported ETW losses. This measures watchdog stability only. Capture and scheduling latency remain.

@@ -1,0 +1,210 @@
+{
+  "sessions": [
+    {
+      "sha256": "caa2eb8bd3f2c0b0e19670d9f348e2ddd8bc69dadebff17ffbb168fcd7cb0a55",
+      "baseline": "normal",
+      "boots": [
+        {
+          "label": "manual",
+          "profile": "normal",
+          "disconnected_us": 5788905,
+          "enumeration_start_us": 100215,
+          "reset_changes_us": [
+            150275,
+            234156
+          ],
+          "enumeration_end_us": 296494,
+          "profile_us": 316653
+        },
+        {
+          "label": "manual",
+          "profile": "update",
+          "disconnected_us": 2930082,
+          "enumeration_start_us": 100621,
+          "reset_changes_us": [
+            150682,
+            235197
+          ],
+          "enumeration_end_us": 296528,
+          "profile_us": 328394
+        },
+        {
+          "label": "manual",
+          "profile": "normal",
+          "disconnected_us": 1474862,
+          "enumeration_start_us": 100290,
+          "reset_changes_us": [
+            150383,
+            234178
+          ],
+          "enumeration_end_us": 295507,
+          "profile_us": 321680
+        }
+      ]
+    },
+    {
+      "sha256": "a3de0f5cdf1532718bfc82826938f37c99fc95bf68ff7ee697b0193244ad7128",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "manual",
+          "profile": "update",
+          "disconnected_us": 5199099,
+          "enumeration_start_us": 100063,
+          "reset_changes_us": [
+            150120,
+            234640
+          ],
+          "enumeration_end_us": 296973,
+          "profile_us": 317097
+        },
+        {
+          "label": "manual",
+          "profile": "normal",
+          "disconnected_us": 2898831,
+          "enumeration_start_us": 100534,
+          "reset_changes_us": [
+            150591,
+            234397
+          ],
+          "enumeration_end_us": 295762,
+          "profile_us": 324503
+        }
+      ]
+    },
+    {
+      "sha256": "efb9e8643d20045061563bb6ea9cd83e698b6895671f59a56e910341292916fa",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "manual",
+          "profile": "update",
+          "disconnected_us": 4097134,
+          "enumeration_start_us": 100083,
+          "reset_changes_us": [
+            150152,
+            234256
+          ],
+          "enumeration_end_us": 295625,
+          "profile_us": 316923
+        }
+      ]
+    },
+    {
+      "sha256": "5df8a43de890a32f78ac9b69b48b354e032e88c74bd211a28620403df00af8c1",
+      "baseline": "normal",
+      "boots": [
+        {
+          "label": "manual",
+          "profile": "update",
+          "disconnected_us": 3530926,
+          "enumeration_start_us": 100249,
+          "reset_changes_us": [
+            150333,
+            235076
+          ],
+          "enumeration_end_us": 299599,
+          "profile_us": 340436
+        }
+      ]
+    },
+    {
+      "sha256": "19dd00157c89f9cc3961fa93557651de9b3b05bd801a36097ef5a80464b23d4c",
+      "baseline": "normal",
+      "boots": [
+        {
+          "label": "manual",
+          "profile": "update",
+          "disconnected_us": 3160342,
+          "enumeration_start_us": 100341,
+          "reset_changes_us": [
+            150402,
+            234643
+          ],
+          "enumeration_end_us": 295966,
+          "profile_us": 328263
+        },
+        {
+          "label": "RF07",
+          "profile": "update",
+          "disconnected_us": 104494,
+          "enumeration_start_us": 100210,
+          "reset_changes_us": [
+            150268,
+            234695
+          ],
+          "enumeration_end_us": 296968,
+          "profile_us": 322849
+        },
+        {
+          "label": "stock07",
+          "profile": "normal",
+          "disconnected_us": 125228,
+          "enumeration_start_us": 100473,
+          "reset_changes_us": [
+            150539,
+            234948
+          ],
+          "enumeration_end_us": 297417,
+          "profile_us": 330799
+        }
+      ]
+    },
+    {
+      "sha256": "2f5e7b806fc155ff432d2a8356b608f51d28793085106b40c6c79c0213a75978",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "RF08",
+          "profile": "update",
+          "disconnected_us": 104497,
+          "enumeration_start_us": 100193,
+          "reset_changes_us": [
+            150256,
+            234186
+          ],
+          "enumeration_end_us": 295502,
+          "profile_us": 314733
+        }
+      ]
+    },
+    {
+      "sha256": "1c96ba093c9df1d9f8a9a0283349a8cbe588095003292b21eeca645efe49f21f",
+      "baseline": "update",
+      "boots": [
+        {
+          "label": "stock08",
+          "profile": "normal",
+          "disconnected_us": 125242,
+          "enumeration_start_us": 100508,
+          "reset_changes_us": [
+            150572,
+            234289
+          ],
+          "enumeration_end_us": 295317,
+          "profile_us": 320091
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "manual_boots": 8,
+    "transfer_boots": 4,
+    "reset_change_ranges_us": [
+      [
+        150120,
+        150682
+      ],
+      [
+        234156,
+        235197
+      ]
+    ],
+    "stock_minus_rf_disconnected_us": [
+      20734,
+      20745
+    ],
+    "processor_reset": null,
+    "application_entered": null
+  }
+}

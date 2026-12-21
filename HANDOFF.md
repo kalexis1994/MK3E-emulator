@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [reconnect comparison and activity monitor](docs/after-manifestation.md#hub-reset-changes-across-twelve-reconnects) tracks twelve reconnects. Every pair of USB reset changes fell inside host enumeration. RF 07 and RF 08 stayed detached for 104.494 and 104.497 ms respectively. The new passive timing window was calibrated on a live idle sequence with MCC closed. Its state 7 path has synthetic coverage only. Both observers exited. The last verified profile was Update. There was no firmware transfer. Application entry, processor reset and loader rejection remain unresolved.
+
 The [early status experiment and transfer comparison](docs/dfu-read-map.md#early-status-and-transfer-endings) recorded five idle status replies with MCC closed after a manual normal-to-Update boot. The first GETSTATUS completed 595.997 ms after host connection. All nine historical transfers had identical final status bytes and overlapping response times across outcomes. Validation and application entry remain unknown. Both monitors exited and the last verified profile was Update. This experiment did not write firmware.
 
 The [USB label comparison](docs/dfu-read-map.md#configuration-and-interface-strings) verified indices 4 and 5 on the physical device in both modes. The Rust package audit now resolves the MIDI jack strings by endpoint order. After the Update reads, the owner returned to the official program. The final profile was normal. No firmware was written in this experiment.

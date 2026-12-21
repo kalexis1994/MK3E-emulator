@@ -1,0 +1,24 @@
+{
+  "baseline": "update",
+  "clock": "system-relative-us",
+  "max_skew_us": 93,
+  "errors": [],
+  "edges_sha256": "5cca5ba9785183a0d554c666442a752cde6c6db7d972cfc26270691a5106f5b3",
+  "status_sha256": "55a025cd6991f4e1100317e48c2bdc4da932841237fc105f2024d7b9bca62e78",
+  "trigger": "idle",
+  "follow_up_start_us": 73,
+  "follow_up_end_us": 2998,
+  "activity": [
+    {
+      "offset_us": 73,
+      "phase": "submit",
+      "control_ep0": true
+    },
+    {
+      "offset_us": 2998,
+      "phase": "complete",
+      "control_ep0": true
+    }
+  ],
+  "application_entered": null
+}
