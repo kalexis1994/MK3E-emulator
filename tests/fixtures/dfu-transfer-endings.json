@@ -1,0 +1,156 @@
+{
+  "transfers": [
+    {
+      "label": "stock-2",
+      "profile": "normal",
+      "sha256": "884dadfbd29043baae297c5124d8302fa77904f8628ba555a5725776b34cb77f",
+      "pairs": 3023,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2971,
+      "last_idle_us": 2988,
+      "before_manifest_request_us": 2010,
+      "manifest_reply_us": 2987
+    },
+    {
+      "label": "0.0.4",
+      "profile": "update",
+      "sha256": "e0f5b581a7d49d46bbb784a0b47e743bac12e62ea1fe5c6c00f2e308eef59315",
+      "pairs": 47,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2975,
+      "last_idle_us": 2981,
+      "before_manifest_request_us": 2016,
+      "manifest_reply_us": 2980
+    },
+    {
+      "label": "0.0.4-recovery",
+      "profile": "normal",
+      "sha256": "4398eec091b892566635c31254a16e4d5e1621f32c22bd9a3659722b0d99d902",
+      "pairs": 3023,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2982,
+      "last_idle_us": 2982,
+      "before_manifest_request_us": 2016,
+      "manifest_reply_us": 2985
+    },
+    {
+      "label": "0.0.5",
+      "profile": "update",
+      "sha256": "9597d80869aa9039f78ba2885d3ca1cc4f4ccfc13e9aa71fd3ee19c691156396",
+      "pairs": 89,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2962,
+      "last_idle_us": 2973,
+      "before_manifest_request_us": 2022,
+      "manifest_reply_us": 2982
+    },
+    {
+      "label": "0.0.5-recovery",
+      "profile": "normal",
+      "sha256": "f358735202c045486b43a8a6800d499bdbc31f1326632af2bb2eac029b26e499",
+      "pairs": 3023,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2985,
+      "last_idle_us": 2982,
+      "before_manifest_request_us": 2042,
+      "manifest_reply_us": 2951
+    },
+    {
+      "label": "0.0.7",
+      "profile": "update",
+      "sha256": "5a46b8f6ff3f0edaa9a1d2bce9e2256387f9502208cc619d7b9828aa5044a864",
+      "pairs": 14,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2975,
+      "last_idle_us": 2985,
+      "before_manifest_request_us": 2020,
+      "manifest_reply_us": 2981
+    },
+    {
+      "label": "0.0.7-recovery",
+      "profile": "normal",
+      "sha256": "e8ae0cea8e9d6d671f05b659fec37688413ad7935693016401d3a2360f4af121",
+      "pairs": 3023,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2972,
+      "last_idle_us": 2979,
+      "before_manifest_request_us": 2020,
+      "manifest_reply_us": 2971
+    },
+    {
+      "label": "0.0.8",
+      "profile": "update",
+      "sha256": "4343d359e1da3d63439bc1a8172a3aa225a632e3ef5661e6d9ee89b0ce45cee1",
+      "pairs": 15,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2914,
+      "last_idle_us": 2982,
+      "before_manifest_request_us": 2019,
+      "manifest_reply_us": 2981
+    },
+    {
+      "label": "0.0.8-recovery",
+      "profile": "normal",
+      "sha256": "1616cec07a6054207598b8b4c2e051248a4ce4915d798e68e0d20c0679e5e59e",
+      "pairs": 3023,
+      "last_replies": [
+        "000000000400",
+        "000000000500",
+        "000100000700"
+      ],
+      "last_busy_us": 2980,
+      "last_idle_us": 2974,
+      "before_manifest_request_us": 2022,
+      "manifest_reply_us": 2977
+    }
+  ],
+  "comparison": {
+    "getstatus_count": 30569,
+    "distinct_endings": 1,
+    "manifest_reply_range_us": {
+      "normal": [
+        2951,
+        2987
+      ],
+      "update": [
+        2980,
+        2982
+      ]
+    },
+    "ranges_overlap": true,
+    "validation_passed": null,
+    "application_entered": null
+  }
+}

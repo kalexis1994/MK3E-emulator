@@ -14,7 +14,7 @@ OUT = Path(__file__).resolve().parents[1] / "out"
 LIMIT = 300
 
 
-def monitor(port, bus, device, tag):
+def monitor(port, bus, device, tag, baseline="update"):
     if sys.platform != "win32" or not sys.flags.isolated or not sys.flags.no_site:
         raise RuntimeError("Use isolated Windows Python with -I -S")
     if not re.fullmatch("[a-f0-9]{12}", tag) or not 1 <= port <= 255:
@@ -48,7 +48,7 @@ def monitor(port, bus, device, tag):
         except Exception as exc:
             errors.append(type(exc).__name__)
 
-    workers = [threading.Thread(target=observe, args=(run, (port, tag), dict(baseline="update"))),
+    workers = [threading.Thread(target=observe, args=(run, (port, tag), dict(baseline=baseline))),
                threading.Thread(target=observe, args=(listen, (bus, device, tag, False), {}))]
     maximum_skew = 0
     try:
@@ -74,7 +74,7 @@ def monitor(port, bus, device, tag):
             if worker.ident is not None:
                 worker.join()
     digests = [sha256((trace / "events.jsonl").read_bytes()).hexdigest() for trace in traces]
-    result = dict(clock="system-relative-us", max_skew_us=maximum_skew, errors=errors,
+    result = dict(baseline=baseline, clock="system-relative-us", max_skew_us=maximum_skew, errors=errors,
                   edges_sha256=digests[0], status_sha256=digests[1])
     (folder / "result.json").write_text(json.dumps(result), encoding="ascii")
     return int(bool(errors or maximum_skew > 5000))
@@ -85,5 +85,7 @@ if __name__ == "__main__":
     for option in ("port", "bus", "device"):
         parser.add_argument("--" + option, type=int, required=True)
     parser.add_argument("--session", required=True)
+    parser.add_argument("--from-normal", action="store_true")
     args = parser.parse_args()
-    raise SystemExit(monitor(args.port, args.bus, args.device, args.session))
+    baseline = "normal" if args.from_normal else "update"
+    raise SystemExit(monitor(args.port, args.bus, args.device, args.session, baseline))

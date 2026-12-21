@@ -7,10 +7,10 @@ from tools import dfu_boot_reader as reader, dfu_boot_report as report
 
 
 class BootReaderTests(unittest.TestCase):
-    def wait(self, stages):
+    def wait(self, stages, baseline="update"):
         with patch.object(reader.time, "perf_counter", side_effect=[0, 0, .01, .01, .4, .4]), \
              patch.object(reader.time, "sleep"):
-            reader.wait_for_update(Mock(side_effect=stages), 2, 1)
+            reader.wait_for_update(Mock(side_effect=stages), 2, 1, baseline)
 
     def test_requires_same_update_address(self):
         for absent in ("disconnected", "unavailable"):
@@ -19,6 +19,24 @@ class BootReaderTests(unittest.TestCase):
             for wrong in (("normal", 2), ("update", 3), ("unrecognized", 2)):
                 with self.assertRaises(ValueError):
                     self.wait(sequence + [wrong])
+
+    def test_normal_requires_verified_restart(self):
+        start = [("normal", 2), ("unavailable", None)]
+        self.wait(start + [("update", 2)], "normal")
+        for wrong in (("normal", 2), ("update", 3), ("unrecognized", 2)):
+            with self.assertRaises(ValueError):
+                self.wait(start + [wrong], "normal")
+        with self.assertRaises(ValueError):
+            self.wait([("normal", 2), ("update", 2)], "normal")
+
+    def test_early_status_stops_on_incomplete_sequence_or_changed_state(self):
+        normal = [dict(state=2)] * 3
+        for last in ([dict(state=10)], normal[:2], normal[:2]+[dict(state=10)]):
+            with patch.object(reader.time, "sleep"), \
+                 patch.object(reader.idle, "read_sequence", side_effect=[normal, last]) as read:
+                rows = reader.sample(None, None, lambda: True, early_status=True)
+            self.assertEqual(len(rows), 2)
+            self.assertTrue(all(call.kwargs["include_status"] for call in read.call_args_list))
 
     def test_no_reads_on_change(self):
         with patch.object(reader.idle, "read_sequence") as read:

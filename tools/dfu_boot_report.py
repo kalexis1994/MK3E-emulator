@@ -14,7 +14,9 @@ else:
 
 
 def analyze(metadata, edges, usb):
-    cycles = paired.checked_cycles(metadata, edges)
+    baseline = metadata.get("baseline", "update")
+    require(baseline in ("normal", "update"), "Unexpected baseline")
+    cycles = paired.checked_cycles(metadata, edges, baseline)
     require(len(cycles) == 1 and cycles[0]["stage"] == "update", "Expected one manual Update restart")
     cycle = cycles[0]
     profile = cycle["connected_us"] + cycle["profile_us"]
@@ -48,6 +50,7 @@ def analyze(metadata, edges, usb):
 def compare(report, driver):
     require(driver["restart"] and driver["profile"] == "update", "Missing driver restart record")
     offsets = [0, 50, 250, 1000, 3000]
+    early_status = report.get("baseline") == "normal"
     groups = driver["samples"]
     require(groups and [s["target_ms"] for s in groups] == offsets[:len(groups)],
             "Unexpected sample schedule")
@@ -56,14 +59,16 @@ def compare(report, driver):
         require(replies and replies[0]["event"] == "GETSTATE", "Expected a state read")
         if replies[0]["state"] != 2:
             require(len(replies) == 1 and index == len(groups)-1, "Reads after nonidle state")
-        elif index < len(offsets)-1:
+        elif not early_status and index < len(offsets)-1:
             require(len(replies) == 1 and index+1 < len(groups), "Incomplete idle baseline")
         else:
             require(len(replies) >= 2 and replies[1]["event"] == "GETSTATUS", "Missing status")
             status = replies[1]
-            idle = status["status"] == 0 and status["state"] == 2 and status["poll_ms"] == 0
+            idle = status["reply_hex"] == "000000000200"
             expected = ["GETSTATE", "GETSTATUS"] + (["GETSTATE"] if idle else [])
             require([r["event"] for r in replies] == expected, "Unexpected status follow-up")
+            continued = idle and replies[-1]["state"] == 2 and index < len(offsets)-1
+            require(continued == (index+1 < len(groups)), "Incomplete schedule or reads after change")
     api = [reply for sample in groups for reply in sample["replies"]]
     observed = report["replies_after_profile"]
     require(len(observed) == len(api), "Driver and capture counts differ")

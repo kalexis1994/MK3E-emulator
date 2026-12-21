@@ -12,14 +12,15 @@ else:
     from port_edge_report import cycles, require, validate_session
 
 
-def checked_events(metadata, edges):
+def checked_events(metadata, edges, baseline="update"):
+    require(metadata.get("baseline", "update") == baseline, "Unexpected initial profile")
     require(metadata["clock"] == "system-relative-us" and metadata["errors"] == []
             and 0 <= metadata["max_skew_us"] <= 5000, "Clock check failed")
-    return validate_session(edges, baseline="update")
+    return validate_session(edges, baseline=baseline)
 
 
-def checked_cycles(metadata, edges):
-    return cycles(checked_events(metadata, edges))
+def checked_cycles(metadata, edges, baseline="update"):
+    return cycles(checked_events(metadata, edges, baseline))
 
 
 def calibration(metadata, edges, usb):

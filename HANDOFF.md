@@ -6,6 +6,8 @@ Working branch `codex/keylab-native-lcd` starts at `4beb5ec` in MK3E-emulator. T
 
 ## Boot diagnostics on the second PC
 
+The [early status experiment and transfer comparison](docs/dfu-read-map.md#early-status-and-transfer-endings) recorded five idle status replies with MCC closed after a manual normal-to-Update boot. The first GETSTATUS completed 595.997 ms after host connection. All nine historical transfers had identical final status bytes and overlapping response times across outcomes. Validation and application entry remain unknown. Both monitors exited and the last verified profile was Update. This experiment did not write firmware.
+
 The [USB label comparison](docs/dfu-read-map.md#configuration-and-interface-strings) verified indices 4 and 5 on the physical device in both modes. The Rust package audit now resolves the MIDI jack strings by endpoint order. After the Update reads, the owner returned to the official program. The final profile was normal. No firmware was written in this experiment.
 
 The [manual Update restart](docs/dfu-idle-reader.md#first-observed-state-after-a-manual-update-restart) test captured a first GETSTATE reply 400.179 ms after USB connection, 83.256 ms after the Update profile. It matched the steady reading. The observed boot was manual with the official firmware installed. The timing does not establish application entry or explain RF 08. The observers exited. The owner left the keyboard in Update.

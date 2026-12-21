@@ -15,13 +15,18 @@ else:
 OFFSETS_MS = (0, 50, 250, 1000, 3000)
 
 
-def wait_for_update(port_status, original_address, deadline):
+def wait_for_update(port_status, original_address, deadline, initial_stage="update"):
     """Only a sustained absence followed by the same verified address can arm the reader."""
     absent_since = None
     while time.perf_counter() < deadline:
         stage, address = port_status()
         now = time.perf_counter()
-        if stage == "update":
+        if stage == "normal" and initial_stage == "normal" and absent_since is None:
+            if address != original_address:
+                raise ValueError("Unexpected normal address")
+        elif stage == "update":
+            if initial_stage == "normal" and (absent_since is None or now - absent_since < 0.25):
+                raise ValueError("Missing sustained disconnect before Update")
             if address != original_address:
                 raise ValueError("Address changed, stop and check the capture filter")
             if absent_since is not None and now - absent_since >= 0.25:
@@ -36,7 +41,7 @@ def wait_for_update(port_status, original_address, deadline):
     raise TimeoutError("No verified Update restart")
 
 
-def sample(api, handle, still_connected):
+def sample(api, handle, still_connected, *, early_status=False):
     origin = time.perf_counter_ns()
     rows = []
     for offset in OFFSETS_MS:
@@ -45,21 +50,21 @@ def sample(api, handle, still_connected):
             time.sleep(remaining / 1_000_000_000)
         if not still_connected():
             raise ValueError("Port no longer matches the Update device")
-        replies = idle.read_sequence(api, handle, include_status=offset == OFFSETS_MS[-1])
+        include_status = early_status or offset == OFFSETS_MS[-1]
+        replies = idle.read_sequence(api, handle, include_status=include_status)
         rows.append(dict(target_ms=offset, replies=replies))
-        if any(reply["state"] != idle.DFU_IDLE for reply in replies):
+        if (include_status and len(replies) != 3) or any(
+                reply["state"] != idle.DFU_IDLE for reply in replies):
             break
     return rows
 
 
-def observe(restart):
+def observe(restart, *, from_normal=False):
     idle.check_environment()
-    before = idle.update_profile()
-    row, = [r for r in usb.targets() if r["id"] == usb.STOCK_ID and r["status"] == "OK"]
-    if usb.port_key(row) != before[0]:
-        raise ValueError("USB port changed")
+    initial_stage = "normal" if from_normal else "update"
+    restart = restart or from_normal
+    row, expected = idle.verified_profile(initial_stage)
     api = idle.load_reader()
-    expected = before[1]
     address = expected["address"]
     port = row["port"]
     with usb.hub_reader(row) as query:
@@ -73,11 +78,11 @@ def observe(restart):
         def connected():
             return port_status() == ("update", address)
 
-        if not connected():
+        if port_status() != (initial_stage, address):
             raise ValueError("Unexpected initial USB profile")
         if restart:
             print("Waiting for one manual Update restart", file=sys.stderr, flush=True)
-            wait_for_update(port_status, address, time.perf_counter() + 150)
+            wait_for_update(port_status, address, time.perf_counter() + 150, initial_stage)
             deadline = time.perf_counter() + 3
             while True:
                 idle.driver.success(api.TUSBAUDIO_EnumerateDevices())
@@ -86,16 +91,23 @@ def observe(restart):
                 if time.perf_counter() >= deadline or not connected():
                     raise TimeoutError("No Arturia driver after restart")
                 time.sleep(0.02)
-            if boot.verify(row, "update") != (address, 27):
+            current = usb.capture(row, "update", include_address=True)
+            usb.validate("update", current)
+            if current["address"] != address or (not from_normal and current != expected):
                 raise ValueError("Update profile changed")
+            expected = current
         with idle.update_handle(api, expected["configuration"]) as handle:
-            samples = sample(api, handle, connected)
-    if idle.update_profile() != before:
+            samples = sample(api, handle, connected, early_status=from_normal)
+    if idle.update_profile() != (usb.port_key(row), expected):
         raise ValueError("USB profile changed during measurement")
     return dict(restart=restart, profile="update", samples=samples)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--after-restart", action="store_true", help="Wait for one manual Update reboot")
-    print(json.dumps(observe(parser.parse_args().after_restart), indent=2))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--after-restart", action="store_true", help="Wait for one manual Update reboot")
+    mode.add_argument("--from-normal", action="store_true",
+                      help="Wait for normal to Update and check status at every idle sample")
+    args = parser.parse_args()
+    print(json.dumps(observe(args.after_restart, from_normal=args.from_normal), indent=2))

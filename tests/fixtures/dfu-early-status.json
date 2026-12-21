@@ -1,0 +1,258 @@
+{
+  "baseline": "normal",
+  "clock": "system-relative-us",
+  "max_skew_us": 576,
+  "errors": [],
+  "edges_sha256": "5df8a43de890a32f78ac9b69b48b354e032e88c74bd211a28620403df00af8c1",
+  "status_sha256": "539b979e8acb6279059d51c130a9c444d10150c32e0ee7a957aac4abffab0ab1",
+  "connect_to_profile_us": 340436,
+  "language_after_profile_us": [
+    7550
+  ],
+  "replies_after_profile": [
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 227036,
+      "end_us": 228552,
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "reply_hex": "000000000200",
+      "start_us": 254130,
+      "end_us": 255561,
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 296483,
+      "end_us": 298614,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 302355,
+      "end_us": 303554,
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "reply_hex": "000000000200",
+      "start_us": 333807,
+      "end_us": 335554,
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 341760,
+      "end_us": 343550,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 490351,
+      "end_us": 491557,
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "reply_hex": "000000000200",
+      "start_us": 495477,
+      "end_us": 497553,
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 518641,
+      "end_us": 520550,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 1250280,
+      "end_us": 1251551,
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "reply_hex": "000000000200",
+      "start_us": 1283850,
+      "end_us": 1285624,
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 1309568,
+      "end_us": 1311548,
+      "state": 2
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 3231272,
+      "end_us": 3232558,
+      "state": 2
+    },
+    {
+      "event": "GETSTATUS",
+      "reply_hex": "000000000200",
+      "start_us": 3269997,
+      "end_us": 3271561,
+      "state": 2,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    {
+      "event": "GETSTATE",
+      "reply_hex": "02",
+      "start_us": 3276994,
+      "end_us": 3278546,
+      "state": 2
+    }
+  ],
+  "first_reply_after_connect_us": 568988,
+  "application_entered": null,
+  "driver": {
+    "restart": true,
+    "profile": "update",
+    "samples": [
+      {
+        "target_ms": 0,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 50,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 250,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 1000,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      },
+      {
+        "target_ms": 3000,
+        "replies": [
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          },
+          {
+            "event": "GETSTATUS",
+            "reply_hex": "000000000200",
+            "state": 2,
+            "status": 0,
+            "poll_ms": 0,
+            "string_index": 0
+          },
+          {
+            "event": "GETSTATE",
+            "reply_hex": "02",
+            "state": 2
+          }
+        ]
+      }
+    ]
+  },
+  "all_states_idle": true
+}

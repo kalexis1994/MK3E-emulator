@@ -44,13 +44,18 @@ def check_environment():
         raise ValueError("Unexpected kernel driver")
 
 
-def update_profile():
+def verified_profile(stage):
     devices = [row for row in usb.targets() if row["id"] == usb.STOCK_ID]
     if len(devices) != 1 or devices[0]["status"] != "OK":
         raise ValueError("Expected exactly one healthy KeyLab")
     row = devices[0]
-    sample = usb.capture(row, "update", include_address=True)
-    usb.validate("update", sample)
+    sample = usb.capture(row, stage, include_address=True)
+    usb.validate(stage, sample)
+    return row, sample
+
+
+def update_profile():
+    row, sample = verified_profile("update")
     return usb.port_key(row), sample
 
 
@@ -79,7 +84,7 @@ def read_sequence(api, handle, include_status):
     if include_status and first["state"] == DFU_IDLE:
         status = read_reply(api, handle, Read.GETSTATUS)
         rows.append(status)
-        if status["state"] == DFU_IDLE and status["status"] == 0 and status["poll_ms"] == 0:
+        if status["state"] == DFU_IDLE and status["status"] == 0 and status["poll_ms"] == 0 and status["string_index"] == 0:
             rows.append(read_reply(api, handle, Read.GETSTATE))
     return rows
 

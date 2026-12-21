@@ -90,3 +90,30 @@ The [Rust decoder](../src/firmware/package_audit/usb_modes/public_strings.rs) re
 | 3 | ALV | 13 | 14 |
 
 Run `.\build.ps1 run --locked -- package-audit` offline for the decoded profiles. The original PC can reproduce the evidence with `python tools/usb_label_evidence.py out/status-4c6579edbd06`. With MCC closed and no transfer active, `python tools/dfu_string_labels.py` checks the Update strings and state. The public cross-check is `python tools/driver_readback.py normal --conventional-labels` or the same command with `update` for that mode.
+
+## Early status and transfer endings
+
+The [manual boot record](../tests/fixtures/dfu-early-status.json) starts in normal 1.2.1 with MCC closed. The owner powered off and held the Update buttons on the next power-on. USBHUB3 reported a disconnect, a new connection and then the Update profile 340.436 ms later. The maximum observed clock deviation was 576 µs. The first GETSTATE completed at 568.988 ms from the connection event.
+
+The reader issued GETSTATE, GETSTATUS and a second GETSTATE at each sample. Only state 02 allowed GETSTATUS. Any status other than 00 00 00 00 02 00 stopped the sequence. All fifteen replies agreed between the driver and USBPcap. The separate language response was excluded. No firmware was transferred.
+
+| Target offset from reader start | Actual GETSTATUS completion from USB connection | Status bytes |
+| ---: | ---: | --- |
+| 0 ms | 595.997 ms | 00 00 00 00 02 00 |
+| 50 ms | 675.990 ms | 00 00 00 00 02 00 |
+| 250 ms | 837.989 ms | 00 00 00 00 02 00 |
+| 1000 ms | 1626.060 ms | 00 00 00 00 02 00 |
+| 3000 ms | 3611.997 ms | 00 00 00 00 02 00 |
+
+The schedule is a target. The first sequence took longer than 50 ms. Time zero is the host connection event, which occurs after power-on. Earlier states and changes between samples remain unobserved. This is a reference for a manual boot with a working application installed.
+
+The [transfer comparison](../tests/fixtures/dfu-transfer-endings.json) checks all 30,569 recorded GETSTATUS responses from nine previous transfers. The same three replies ended every trace in order. They were 00 00 00 00 04 00, 00 00 00 00 05 00 and 00 01 00 00 07 00. The last reply reports manifestation with a 1 ms poll timeout. No later GETSTATUS appears in these captures.
+
+| Subsequent USB profile | Transfers | Time from final GETSTATUS request to reply | Gap before final request |
+| --- | ---: | ---: | ---: |
+| Normal after official 1.2.1 | 5 | 2.951–2.987 ms | 2.010–2.042 ms |
+| Update after RF 04, 05, 07 or 08 | 4 | 2.980–2.982 ms | 2.016–2.022 ms |
+
+Both measured ranges overlap across profiles. The gap starts at the previous reply and includes host activity. The observed intervals cannot isolate device processing time. The [synchronized RF 08 comparison](entry-delay-trial.md) puts disconnection 516.381 ms after the last response for RF 08 and 515.845 ms for recovery. There is no captured DFU verdict during that interval. Neither a validation failure nor a reset after entry can be deduced from the measured responses. Repeating idle reads after recovery cannot recover that interval.
+
+For offline verification run `python -m unittest tools.test_dfu_transfer_endings`. On the capture PC, run `python tools/dfu_boot_report.py out/paired-77520f61f811` and `python tools/dfu_transfer_endings.py`. The reader and paired monitor both support `--from-normal` for the manual test. Keep MCC closed. Never run the idle reader alongside an updater.

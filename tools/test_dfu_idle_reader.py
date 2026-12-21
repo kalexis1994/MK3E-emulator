@@ -60,7 +60,7 @@ class ReadTests(unittest.TestCase):
                 self.assertEqual(len(reader.query_device(self.api, CONFIG, True)), 1)
 
     def test_no_retry_on_status_change(self):
-        for payload in ("000100000700", "000100000200", "010000000a00"):
+        for payload in ("000100000700", "000100000200", "010000000a00", "000000000201", "010000000200"):
             self.responses = ["02", payload]
             self.assertEqual(len(reader.query_device(self.api, CONFIG, True)), 2)
 
