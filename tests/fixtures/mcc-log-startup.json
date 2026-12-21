@@ -1,0 +1,18 @@
+{
+  "clock": "relative_ms",
+  "progress_samples": 0,
+  "markers": [
+    {
+      "elapsed_ms": 7,
+      "kind": "started"
+    },
+    {
+      "elapsed_ms": 53246,
+      "kind": "closed"
+    }
+  ],
+  "usb_log_lines": 2,
+  "usb_clock_offset_us": null,
+  "application_entered": null,
+  "bootloader_rejected": null
+}

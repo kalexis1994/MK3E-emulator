@@ -1,0 +1,51 @@
+{
+  "driver_api_sha256": "0d03da6c7a530c70fd0db18675e26cdd8ab74e3772e2d686201c73704f2b15ab",
+  "mcc_sha256": "dd28d192c9b057f8ff994f50512d852f76b45378317499de09e432d6033aaf8e",
+  "path": {
+    "last_entry_selects_app_transition": true,
+    "driver_change_precedes_success_sleeps": true,
+    "enumerates_device_instances": true,
+    "direct_mode_recheck_after_update_open": true,
+    "direct_mode_recheck_after_app_open": false,
+    "rediscovery_counter_default_ms": 120000,
+    "observed_runtime_branch": null,
+    "application_entered": null
+  },
+  "timing": {
+    "attributes": 11,
+    "reference_increment_100ns": 156250,
+    "increment_observed_during_update": false,
+    "adjusted_sleep_arguments_ms": {
+      "1": 16,
+      "100": 112,
+      "200": 208,
+      "1000": 1008
+    },
+    "captures": {
+      "diagnostic": {
+        "profile": "update",
+        "poll_ms": 1,
+        "next_action": "return_from_download",
+        "modeled_sleep_argument_ms": 16,
+        "submit_us": 17014,
+        "submit_minus_modeled_sleep_us": 1014,
+        "submit_to_disconnect_us": 499119,
+        "observed_sleep_us": null,
+        "matched_mode_change": null
+      },
+      "recovery": {
+        "profile": "normal",
+        "poll_ms": 1,
+        "next_action": "return_from_download",
+        "modeled_sleep_argument_ms": 16,
+        "submit_us": 30826,
+        "submit_minus_modeled_sleep_us": 14826,
+        "submit_to_disconnect_us": 500038,
+        "observed_sleep_us": null,
+        "matched_mode_change": null
+      }
+    }
+  },
+  "half_second_cause": null,
+  "bootloader_rejected": null
+}

@@ -1,0 +1,56 @@
+{
+  "mcc_sha256": "dd28d192c9b057f8ff994f50512d852f76b45378317499de09e432d6033aaf8e",
+  "messages": [
+    {
+      "category": "init",
+      "level": "notice",
+      "prefix": "MIDI Control Center started.",
+      "emit_rva": "0x391ba5"
+    },
+    {
+      "category": "exit",
+      "level": "notice",
+      "prefix": "MIDI Control Center closed.",
+      "emit_rva": "0x392078"
+    },
+    {
+      "category": "midi",
+      "level": "notice",
+      "prefix": "Beginning firmware burn...",
+      "emit_rva": "0x425921"
+    },
+    {
+      "category": "usb",
+      "level": "notice",
+      "prefix": "Firmware Update Progress: ",
+      "emit_rva": "0x4a3b08"
+    },
+    {
+      "category": "usb",
+      "level": "error",
+      "prefix": "The device is blocked in \"",
+      "emit_rva": "0x4a3cb4"
+    },
+    {
+      "category": "usb",
+      "level": "notice",
+      "prefix": "Finished: ",
+      "emit_rva": "0x4a3dfb"
+    },
+    {
+      "category": "midi",
+      "level": "notice",
+      "prefix": "Firmware burn completed.",
+      "emit_rva": "0x425bf6"
+    },
+    {
+      "category": "midi",
+      "level": "error",
+      "prefix": "Error during burn: ",
+      "emit_rva": "0x425eea"
+    }
+  ],
+  "clock": "relative_ms",
+  "finished_field": "mcc_progress_state",
+  "observed_terminal_state": null
+}

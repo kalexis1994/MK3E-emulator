@@ -1,0 +1,106 @@
+{
+  "diagnostic": {
+    "transfer": {
+      "version": "0.0.8",
+      "pairs": 15,
+      "terminal_reply": "000100000700",
+      "initial_states": [
+        2
+      ],
+      "first_status_us": 47010,
+      "dfu_replies": 32,
+      "hashes": [
+        "d2b4757ffa999b64e8cec58a28d82fe27765b43b51d7b776043eafb165c2b0ef",
+        "b8ce62bc0042b5ce035042422cfb7d3aea331a73bdb0286293fc03b6dda5bb86"
+      ],
+      "max_skew_us": 112,
+      "conditional_minimum_us": 2097152,
+      "changes_after_manifest_us": [
+        516133,
+        620585
+      ],
+      "pulse_candidates_us": [],
+      "language_after_manifest_us": [
+        945004
+      ],
+      "application_entered": null,
+      "bootloader_rejected": null,
+      "reset_detected": null,
+      "timing": {
+        "stage": "update",
+        "manifest_to_disconnect_us": 516133,
+        "detached_us": 104452,
+        "connect_to_profile_us": 317034,
+        "profile_to_language_us": 7385,
+        "application_entered": null
+      },
+      "manifest_to_profile_us": 937619,
+      "initial_state_request_to_profile_us": 1125531,
+      "observation": "update_before_countdown_could_finish"
+    },
+    "first_control": null,
+    "submit_us": 17014,
+    "completion_us": 516289,
+    "submit_to_disconnect_us": 499119,
+    "completion_minus_disconnect_us": 156,
+    "event_spacing_us": 499275,
+    "post_profile_frames": 22,
+    "failed_completions_after_profile_us": [
+      4451
+    ]
+  },
+  "recovery": {
+    "transfer": {
+      "pairs": 3023,
+      "terminal_reply": "000100000700",
+      "timing": {
+        "stage": "normal",
+        "manifest_to_disconnect_us": 530864,
+        "detached_us": 125277,
+        "connect_to_profile_us": 331487,
+        "profile_to_language_us": 7371,
+        "application_entered": null
+      },
+      "initial_states": [
+        2
+      ],
+      "first_status_us": 2113979,
+      "dfu_replies": 6048,
+      "hashes": [
+        "5498cfdbd5d70d107b69bcd96c23683c7196c28b8ab0ec3fa472bceeb63d0b4b",
+        "7e28aac2558cedcb44958eb637736bfe1f42fa2636a6912a94ed35d1c9fdf0a9"
+      ],
+      "max_skew_us": 18,
+      "manifest_to_profile_us": 987628,
+      "language_after_manifest_us": [
+        994999,
+        1021000,
+        1023989
+      ]
+    },
+    "first_control": {
+      "request": "other",
+      "submitted_us": 30826,
+      "completed_us": 531036,
+      "phase": "complete"
+    },
+    "submit_us": 30826,
+    "completion_us": 531036,
+    "submit_to_disconnect_us": 500038,
+    "completion_minus_disconnect_us": 172,
+    "event_spacing_us": 500210,
+    "post_profile_frames": 50,
+    "failed_completions_after_profile_us": [
+      4445
+    ]
+  },
+  "comparison": {
+    "stock_minus_rf_submit_us": 13812,
+    "stock_minus_rf_submit_to_disconnect_us": 919,
+    "stock_minus_rf_detached_us": 20825,
+    "same_control_request": null,
+    "application_entered": null,
+    "bootloader_rejected": null,
+    "processor_reset": null
+  }
+}

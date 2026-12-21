@@ -1,0 +1,34 @@
+{
+  "driver_sha256": "080dcd2262548dfe6be3bb1cd28004bb3e1508188aec06ec507e0cd523aa0783",
+  "api_sha256": "0d03da6c7a530c70fd0db18675e26cdd8ab74e3772e2d686201c73704f2b15ab",
+  "profile": {
+    "package_sha256": "bcde0be6866335cc9e3f3b4ad78c648f1949389121368b7f33cc067d38df4582",
+    "install": "_Install_8.ntamd64",
+    "package_protocol": 2,
+    "installed_protocol": 2
+  },
+  "predicted_label": "ARTURIA_APP_MODE_CANDIDATE",
+  "default_timeout_ms": 5000,
+  "captures": {
+    "diagnostic": {
+      "profile": "update",
+      "submission_to_disconnect_us": 499119,
+      "matched_request_duration_us": null,
+      "classifier_label": null,
+      "request_identified": false,
+      "driver_timeout_expired": null
+    },
+    "recovery": {
+      "profile": "normal",
+      "submission_to_disconnect_us": 500038,
+      "matched_request_duration_us": 500210,
+      "classifier_label": "other",
+      "request_identified": false,
+      "driver_timeout_expired": null,
+      "shorter_than_default_timeout": true
+    }
+  },
+  "transfer_origin_confirmed": false,
+  "application_entered": null,
+  "bootloader_rejected": null
+}

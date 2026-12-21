@@ -6,11 +6,11 @@ from pathlib import Path
 if __package__:
     from . import paired_usb_report as paired
     from .port_edge_report import require
-    from .usb_activity_window import TRIGGERS, LIMIT_US, MAX_EVENTS
+    from .usb_activity_window import TRIGGERS, LIMIT_US, MAX_EVENTS, APP_MODE_LABEL
 else:
     import paired_usb_report as paired
     from port_edge_report import require
-    from usb_activity_window import TRIGGERS, LIMIT_US, MAX_EVENTS
+    from usb_activity_window import TRIGGERS, LIMIT_US, MAX_EVENTS, APP_MODE_LABEL
 
 
 def window(rows, trigger):
@@ -26,6 +26,29 @@ def window(rows, trigger):
         require(previous <= frame["offset_us"] <= LIMIT_US and type(frame["control_ep0"]) is bool
                 and frame["phase"] in {"submit", "complete", "failed"}, "Invalid activity event")
         previous = frame["offset_us"]
+    first = record.get("first_control")
+    if first is not None:
+        require(frames and frames[0] == dict(offset_us=first["submitted_us"], phase="submit", control_ep0=True),
+                "Unmatched initial control request")
+        if "completed_us" in first:
+            require(first["phase"] in ("complete", "failed")
+                    and dict(offset_us=first["completed_us"], phase=first["phase"], control_ep0=True) in frames[1:],
+                    "Unmatched initial control completion")
+    candidates = record.get("app_mode_candidates", [])
+    for candidate in candidates:
+        require(trigger == "manifest" and candidate["request"] == APP_MODE_LABEL
+                and candidate["family"] == "class" and candidate["direction"] == "out",
+                "Invalid mode candidate")
+        start = candidate["submitted_us"]
+        require(dict(offset_us=start, phase="submit", control_ep0=True) in frames,
+                "Missing mode submission")
+        if "completed_us" in candidate:
+            end = candidate["completed_us"]
+            require(start <= end and candidate["phase"] in ("complete", "failed")
+                    and dict(offset_us=end, phase=candidate["phase"], control_ep0=True) in frames,
+                    "Missing mode completion")
+    if first and first["request"] == APP_MODE_LABEL:
+        require(candidates and candidates[0] == first, "Inconsistent initial mode candidate")
     return record
 
 
@@ -81,7 +104,9 @@ def transfer_activity(metadata, edges, rows):
     require(dict(offset_us=start, phase="submit", control_ep0=True) in frames
             and dict(offset_us=end, phase="complete", control_ep0=True) in frames,
             "Missing first language exchange in the window")
-    return dict(**metadata, timing=timing, activity=classify_frames(frames, timing, metadata["max_skew_us"]),
+    return dict(**metadata, timing=timing, first_control=record.get("first_control"),
+                app_mode_candidates=record.get("app_mode_candidates"),
+                activity=classify_frames(frames, timing, metadata["max_skew_us"]),
                 application_entered=None, processor_reset=None)
 
 

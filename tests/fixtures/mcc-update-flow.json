@@ -1,0 +1,123 @@
+{
+  "mcc_sha256": "dd28d192c9b057f8ff994f50512d852f76b45378317499de09e432d6033aaf8e",
+  "driver_api_sha256": "0d03da6c7a530c70fd0db18675e26cdd8ab74e3772e2d686201c73704f2b15ab",
+  "operations": [
+    {
+      "api": "TUSBAUDIO_LoadFirmwareImageFromFile",
+      "caller_rvas": [
+        "0x4a3704"
+      ],
+      "manager_rva": "0xaeb780",
+      "dll_export_rva": "0x2090"
+    },
+    {
+      "api": "TUSBAUDIO_StartDfuDownload",
+      "caller_rvas": [
+        "0x4a3877"
+      ],
+      "manager_rva": "0xaebb20",
+      "dll_export_rva": "0x2390"
+    },
+    {
+      "api": "TUSBAUDIO_GetDfuStatus",
+      "caller_rvas": [
+        "0x4a39b2"
+      ],
+      "manager_rva": "0xaebc40",
+      "dll_export_rva": "0x1d30"
+    },
+    {
+      "api": "TUSBAUDIO_EndDfuProc",
+      "caller_rvas": [
+        "0x4a36c2",
+        "0x4a388a",
+        "0x4a423a"
+      ],
+      "manager_rva": "0xaebe00",
+      "dll_export_rva": "0x19a0"
+    }
+  ],
+  "progress": {
+    "nominal_poll_ms": 25,
+    "conditional_counter_limit": 30000,
+    "loop_exit_codes": [
+      5,
+      6,
+      7
+    ],
+    "states": [
+      {
+        "driver": 0,
+        "mcc": 0,
+        "label": "Idle"
+      },
+      {
+        "driver": 1,
+        "mcc": 1,
+        "label": "Initializing"
+      },
+      {
+        "driver": 2,
+        "mcc": 3,
+        "label": "Entering Dfu Mode"
+      },
+      {
+        "driver": 3,
+        "mcc": 4,
+        "label": "In Progress"
+      },
+      {
+        "driver": 4,
+        "mcc": 5,
+        "label": "Entering App Mode"
+      },
+      {
+        "driver": 5,
+        "mcc": 6,
+        "label": "Finished"
+      },
+      {
+        "driver": 6,
+        "mcc": 7,
+        "label": "Failed"
+      }
+    ],
+    "unused_label": "Busy",
+    "result_flag_stored_after_cleanup": true
+  },
+  "driver": {
+    "status_reads_local_fields": true,
+    "worker_zero_return": 5,
+    "worker_nonzero_return": 6,
+    "conditional_app_transition": 4,
+    "cleanup_wait_argument_ms": 200,
+    "cleanup_can_retry": true,
+    "measured_cleanup_duration_us": null
+  },
+  "download_result": {
+    "worker_error_bits": 32,
+    "progress_byte_bits": 8,
+    "rediscovery_timeout": {
+      "worker_error": "0xee000003",
+      "progress_byte": 3,
+      "manager_result": 4,
+      "manager_label": "Timeout",
+      "uses_byte_message": false,
+      "observed_in_trial": null
+    },
+    "zero_manager_result_by_mcc_state": {
+      "5": true,
+      "6": true,
+      "7": false
+    },
+    "nonzero_manager_result": false,
+    "stalled_progress_result": false,
+    "zero_manager_result_state_7_byte_zero_fallback": "DFU Status is OK. The device may have been disconected.",
+    "outer_loop_has_separate_continue_flag": true,
+    "actual_worker_error": null,
+    "actual_dialog_source": null
+  },
+  "runtime_path": null,
+  "post_manifest_request": null,
+  "application_entered": null
+}
