@@ -76,6 +76,10 @@ enum Command {
     EntrySignal,
     /// Decode the isolated 0.0.4 ARM probe from simulated LCD pin transitions.
     GpioDisplay,
+    /// Replay an early one-page signal on a previously initialized LCD, offline.
+    WarmDisplay,
+    /// Compare unmodified stock startup with a temporary first-page RAM marker in Unicorn.
+    StockMarker,
     /// Exercise the RF 05 entry marker over a simulated control endpoint.
     UsbEntry,
     /// Trace RF 06 from its first instruction with only flash and SRAM mapped.
@@ -189,6 +193,19 @@ pub fn run() -> Result<()> {
         Command::UsbEntry => {
             let report = keylab61_lab::emulation::check_usb_entry(&image)?;
             output_files::write_json(&output, "usb-entry.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::StockMarker => {
+            let (before, after, report) = keylab61_lab::emulation::check_stock_marker(&image)?;
+            before.save_preview(&output.join("stock-baseline.png"))?;
+            after.save_preview(&output.join("stock-marker.png"))?;
+            output_files::write_json(&output, "stock-marker.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::WarmDisplay => {
+            let (frame, report) = keylab61_lab::emulation::check_warm_display(&image)?;
+            frame.save_preview(&output.join("warm-display.png"))?;
+            output_files::write_json(&output, "warm-display.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::GpioDisplay => {

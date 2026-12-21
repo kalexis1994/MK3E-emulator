@@ -16,6 +16,9 @@ fn main() {
     let gpio = compile_arm_image("gpio-display-probe", "keylab_gpio_display", "elf");
     export_symbols(&gpio, &["gpio_stop"]);
     extract_flash_image(gpio);
+    let warm = compile_arm_image("warm-display-probe", "keylab_warm_display", "elf");
+    export_symbols(&warm, &["marker_stop"]);
+    extract_flash_image(warm);
     let usb_entry = compile_arm_image("usb-entry-probe", "keylab_usb_entry", "elf");
     export_symbols(&usb_entry, &["poll_start", "poll_end", "entry_failed"]);
     extract_flash_image(usb_entry);
@@ -90,6 +93,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             directory,
             "entry-probe"
                 | "gpio-display-probe"
+                | "warm-display-probe"
                 | "usb-entry-probe"
                 | "early-entry-probe"
                 | "port-pulse-probe"

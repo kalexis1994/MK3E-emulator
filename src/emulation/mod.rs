@@ -44,11 +44,11 @@ pub use encoder_history::{EncoderRejection, EncoderSlot};
 pub use execution_trace::ExecutionTrace;
 pub use gesture::Gesture;
 pub use instrument::{Instrument, SCAN_INTERVAL_MS};
-pub use lcd_trace::trace_display;
+pub use lcd_trace::{check_stock_marker, trace_display};
 pub use midi_output::SerialTransfer;
 pub use native_lcd::{
-    NativeTerminal, check_entry_signal, check_gpio_display, check_usb_entry, diagnose_boot,
-    local_bank_previews, native_display, rehearse_install,
+    NativeTerminal, check_entry_signal, check_gpio_display, check_usb_entry, check_warm_display,
+    diagnose_boot, local_bank_previews, native_display, rehearse_install,
 };
 pub use panel_events::{PanelAction, PanelEvent};
 pub use panel_inputs::PanelButton;

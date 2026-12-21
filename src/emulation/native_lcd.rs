@@ -4,7 +4,7 @@ pub use boot_diagnostics::diagnose_boot;
 mod usb_entry_probe;
 pub use usb_entry_probe::check_usb_entry;
 mod gpio_display_probe;
-pub use gpio_display_probe::check_gpio_display;
+pub use gpio_display_probe::{check_gpio_display, check_warm_display};
 mod entry_probe;
 pub use entry_probe::check_entry_signal;
 mod interrupt;

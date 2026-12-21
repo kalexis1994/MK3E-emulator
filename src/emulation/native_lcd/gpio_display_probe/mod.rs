@@ -2,7 +2,9 @@
 use super::*;
 use sha2::{Digest, Sha256};
 mod pins;
+mod warm;
 use pins::Pins;
+pub use warm::check_warm_display;
 
 include!(concat!(env!("OUT_DIR"), "/gpio-display-probe.rs"));
 const PROBE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gpio-display-probe.bin"));

@@ -1,6 +1,7 @@
 //! Execute the original SPI routine with a bounded synthetic transmitter.
 //! Compare every physical-register write group with the ordinary fast hook.
 pub(super) mod startup_clock;
+mod stock_marker;
 use super::{
     board::initialize_board,
     cortex_m::{Processor, read_word},
@@ -14,6 +15,7 @@ use crate::{display::startup_frame, firmware::ApplicationImage};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+pub use stock_marker::check_stock_marker;
 use unicorn_engine::{HookType, MemType, RegisterARM, Unicorn};
 
 const USB_CONTROL: u64 = 0x4000_5c40;
@@ -39,6 +41,7 @@ pub(super) fn begin(cpu: &mut Cpu<'_>) -> Result<()> {
     let handle = cpu.reg_read(RegisterARM::R0)?;
     let port = read_word(cpu, handle)?;
     let pins = read_word(cpu, GPIO + 0x10)?;
+    let source = cpu.reg_read(RegisterARM::R1)?;
     let size = cpu.reg_read(RegisterARM::R2)?;
     ensure!(
         u64::from(port) == SPI && (1..=128).contains(&size),
@@ -46,7 +49,7 @@ pub(super) fn begin(cpu: &mut Cpu<'_>) -> Result<()> {
     );
     let lcd = cpu.get_data_mut().lcd.as_mut().unwrap();
     lcd.calls += 1;
-    lcd.events.push(json!({"kind":"send","handle":format!("{handle:08X}"),"base":format!("{port:08X}"),"pins":format!("{pins:04X}"),"bytes":size}));
+    lcd.events.push(json!({"kind":"send","source":format!("{source:08X}"),"handle":format!("{handle:08X}"),"base":format!("{port:08X}"),"pins":format!("{pins:04X}"),"bytes":size}));
     Ok(())
 }
 
@@ -83,6 +86,31 @@ fn access(
         trace.bus.write(address, width, value)?;
     }
     Ok(())
+}
+
+/// A modeled stock application fixture. The physical loader state is unknown.
+pub(super) struct WarmPanel {
+    pub clock: u32,
+    pub modes: u32,
+    pub output_type: u32,
+    pub levels: u32,
+    pub frame: crate::display::Framebuffer,
+}
+
+pub(super) fn warm_panel(image: &ApplicationImage) -> Result<WarmPanel> {
+    let mut cpu = boot_to_main(image)?;
+    prepare(&mut cpu, false)?;
+    startup_clock::run_startup(&mut cpu, crate::firmware::routines::MAIN.address)?;
+    let trace = cpu.get_data().lcd.as_ref().unwrap();
+    trace.bus.finish()?;
+    ensure!(trace.attachment.is_some(), "Stock startup incomplete");
+    Ok(WarmPanel {
+        clock: read_word(&cpu, 0x4002_1034)?,
+        modes: read_word(&cpu, GPIO)?,
+        output_type: read_word(&cpu, GPIO + 4)?,
+        levels: read_word(&cpu, GPIO + 0x10)?,
+        frame: startup_frame(&trace.bus.transfers)?,
+    })
 }
 
 fn run(image: &ApplicationImage, stalled: bool) -> Result<Trace> {

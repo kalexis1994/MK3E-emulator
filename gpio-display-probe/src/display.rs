@@ -48,7 +48,7 @@ fn edge_delay() {
     }
 }
 
-fn send(data: bool, bytes: &[u8]) {
+pub(crate) fn send(data: bool, bytes: &[u8]) {
     write(SET_RESET, if data { DATA_MODE } else { DATA_MODE << 16 });
     write(SET_RESET, SELECT << 16);
     for byte in bytes {
