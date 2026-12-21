@@ -31,7 +31,7 @@ SECTIONS {
     } > FLASH :vectors
     /* Unicorn stops at the first instruction here, before entering idle. */
     .ready : { KEEP(*(.ready)) } > FLASH :code
-    .text : { *(.text .text.*) *(.rodata .rodata.*) } > FLASH :code
+    .text : { *(.text .text.*) *(.rodata .rodata.*) . = ALIGN(4); } > FLASH :code
     .data : ALIGN(4) {
         __data_start = .;
         KEEP(*(.data .data.*))

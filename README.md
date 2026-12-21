@@ -12,6 +12,8 @@ Run `./build.ps1 run --locked -- board-profile` to trace the stock timer interru
 
 ## Native LCD and diagnostic experiments
 
+Run `./build.ps1 run --locked -- gpio-display` to reconstruct the [RF 04 diagnostic](docs/gpio-display-trial.md) from emulated display pin transitions. The physical attempt ended in MCU Flash and the owner restored 1.2.1. The archive is retained for offline analysis only.
+
 Run `./build.ps1 run --locked -- entry-signal` to compare the [independent pad signal](docs/entry-signal.md) with the stock LED encoder offline. The report separates the owner's stock MIDI observation from simulated reset execution. The [physical 0.0.3 trial](docs/entry-signal.md#physical-result) ended in update mode and required official restoration. Do not reinstall it.
 
 Run `./build.ps1 run --locked -- diagnose-boot --output out/diagnostics` for an offline comparison of 16 native boot paths. [Boot diagnostics](docs/boot-diagnostics.md) explains how to distinguish missing LCD activity from missing USB attachment, compare a local build with the two archived trial hashes and observe an owner-coordinated power cycle separately.

@@ -1,0 +1,138 @@
+{
+  "package": {
+    "package": "RackForge-61-LCD-0.0.4.kle3",
+    "sha256": "fa0ffd06af5cae525e2ecdf83110906f016f3fa6a4cbba9dbae6813542a76b63",
+    "version": "0.0.4",
+    "model": "KeyLab Essential 61 mk3",
+    "payload_sha256": "722f415d653525ca9cefa01bcdd24da4d1cd244875cffc616f8451b1d16f346b",
+    "bytes": 3509,
+    "application_bytes": 2884,
+    "application_end_exclusive": "0x8008344",
+    "experimental": true,
+    "field_0a_0b": "00 01, meaning unknown",
+    "reserved_region_protection": "unknown",
+    "erase_scope": "unknown",
+    "loader_acceptance": "unknown",
+    "official_image": false
+  },
+  "hub_sha256": "7699d1a96d4e6281e92734f51a122e631a6be55d58245cfd56f183150f7fadcb",
+  "verified_modes": [
+    "normal",
+    "update",
+    "update",
+    "normal"
+  ],
+  "diagnostic": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 96,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 95,
+    "leading_busy_idle_pairs": 47,
+    "status_codes": {
+      "0": 95
+    },
+    "states": {
+      "4": 47,
+      "5": 47,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 94,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 47,
+      "000000000500": 47,
+      "000100000700": 1
+    },
+    "median_duration_us": 2979,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 1084238,
+      "duration_us": 68982,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 1506236,
+      "duration_us": 2980,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "e0f5b581a7d49d46bbb784a0b47e743bac12e62ea1fe5c6c00f2e308eef59315"
+  },
+  "recovery": {
+    "scope": "Device status replies only. No outbound payloads or boot verification.",
+    "total_replies": 6048,
+    "getstate": [
+      2
+    ],
+    "getstatus_count": 6047,
+    "leading_busy_idle_pairs": 3023,
+    "status_codes": {
+      "0": 6047
+    },
+    "states": {
+      "4": 3023,
+      "5": 3023,
+      "7": 1
+    },
+    "poll_ms": {
+      "0": 6046,
+      "1": 1
+    },
+    "reply_counts": {
+      "000000000400": 3023,
+      "000000000500": 3023,
+      "000100000700": 1
+    },
+    "median_duration_us": 2979,
+    "longest_getstatus": {
+      "ordinal": 1,
+      "event": "GETSTATUS",
+      "time_us": 3129208,
+      "duration_us": 2113979,
+      "reply_hex": "000000000400",
+      "state": 4,
+      "status": 0,
+      "poll_ms": 0,
+      "string_index": 0
+    },
+    "last_getstatus": {
+      "event": "GETSTATUS",
+      "time_us": 30336161,
+      "duration_us": 2985,
+      "reply_hex": "000100000700",
+      "state": 7,
+      "status": 0,
+      "poll_ms": 1,
+      "string_index": 0
+    },
+    "custom_firmware_acceptance": "unknown",
+    "flash_ready": false,
+    "trace_sha256": "4398eec091b892566635c31254a16e4d5e1621f32c22bd9a3659722b0d99d902"
+  },
+  "recovery_vs_stock": {
+    "matching_stock_status_sequence": true,
+    "differences": [],
+    "median_duration_delta_us": 41,
+    "longest_duration_delta_us": -14
+  },
+  "same_terminal_reply": true,
+  "diagnostic_mode_after_transfer": "update",
+  "mode_after_recovery": "normal",
+  "application_entered": null,
+  "flash_contents_verified": false
+}

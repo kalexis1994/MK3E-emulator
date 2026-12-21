@@ -50,13 +50,20 @@ ENTRY_SIGNAL = Diagnostic(
     "0c9d03a6d8b8b1387311b7699de7bde4717947f699c351613c74d42bb1a12313")
 
 
+GPIO_DISPLAY = Diagnostic(
+    OUT.parent / "gpio-display-004" / "RackForge-61-LCD-0.0.4.kle3",
+    "0.0.4", "RackForge_61_gpio__fw0_0_4_1__2026_12_20.bin",
+    "722f415d653525ca9cefa01bcdd24da4d1cd244875cffc616f8451b1d16f346b", 2884,
+    "6193280971c1db261896cf46a056c4e54036127de4c4c670e860f94e9725a029")
+
+
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
 
 
 def verified_probe(build=ARCHIVE):
-    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL), "Unreviewed build")
+    require(build in (ARCHIVE, CANDIDATE, ENTRY_SIGNAL, GPIO_DISPLAY), "Unreviewed build")
     data = (build.path.parent / "probe.bin").read_bytes()
     require(sha256(data).hexdigest() == build.digest and len(data) == build.length, "Different probe")
     vectors = struct.unpack_from("<48I", data)

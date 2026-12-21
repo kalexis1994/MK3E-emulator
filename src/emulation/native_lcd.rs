@@ -1,6 +1,8 @@
 //! Trace the independent LCD from reset with no stock code hooks, SVC or mailbox.
 mod boot_diagnostics;
 pub use boot_diagnostics::diagnose_boot;
+mod gpio_display_probe;
+pub use gpio_display_probe::check_gpio_display;
 mod entry_probe;
 pub use entry_probe::check_entry_signal;
 mod interrupt;

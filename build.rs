@@ -13,6 +13,9 @@ fn main() {
     let entry = compile_arm_image("entry-probe", "keylab_entry_probe", "elf");
     export_symbols(&entry, &["marker_stop", "hold_frame", "hold_loop"]);
     extract_flash_image(entry);
+    let gpio = compile_arm_image("gpio-display-probe", "keylab_gpio_display", "elf");
+    export_symbols(&gpio, &["gpio_stop"]);
+    extract_flash_image(gpio);
     export_symbols(
         &native,
         &[
@@ -45,7 +48,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             "cargo:warning=Shared 1209:0001 identity for in-house USB tests only. Not unique. Do not redistribute devices."
         );
     }
-    let layout = if native || directory == "entry-probe" {
+    let layout = if native || matches!(directory, "entry-probe" | "gpio-display-probe") {
         "startup-probe"
     } else {
         directory

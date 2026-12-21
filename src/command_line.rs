@@ -72,6 +72,8 @@ enum Command {
     DiagnoseBoot,
     /// Check an isolated ARM pad signal against the stock LED encoder in Unicorn.
     EntrySignal,
+    /// Decode the isolated 0.0.4 ARM probe from simulated LCD pin transitions.
+    GpioDisplay,
     /// Rehearse native installation and restoration on a RAM-only flash model.
     RehearseInstall,
     /// Print verified firmware addresses.
@@ -157,6 +159,12 @@ pub fn run() -> Result<()> {
         Command::RehearseInstall => {
             let report = keylab61_lab::emulation::rehearse_install(&image)?;
             output_files::write_json(&output, "rehearse-install.json", &report)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
+        Command::GpioDisplay => {
+            let (frame, report) = keylab61_lab::emulation::check_gpio_display(&image)?;
+            frame.save_preview(&output.join("gpio-display.png"))?;
+            output_files::write_json(&output, "gpio-display.json", &report)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Command::EntrySignal => {
