@@ -7,6 +7,8 @@ struct DisplayLink {
     packet: [u8; MAX_PACKET],
     used: usize,
     last_complete: u32,
+    #[cfg(small_panel)]
+    panel: crate::small_panel::PanelSession,
 }
 
 static mut DISPLAY: Option<DisplayLink> = None;
@@ -20,12 +22,16 @@ pub fn initialize() {
             packet: [0; MAX_PACKET],
             used: 0,
             last_complete: 0,
+            #[cfg(small_panel)]
+            panel: Default::default(),
         });
     }
 }
 
 impl DisplayLink {
     fn disconnect(&mut self, now: u32) {
+        #[cfg(small_panel)]
+        self.panel.disconnect();
         if self.terminal.active() {
             let _ = Panel::default().frame(&waiting::render().bytes, 255);
         }
@@ -71,22 +77,34 @@ impl DisplayLink {
             if self.packet[..size] == *b"RF\x01\x01\0\0" {
                 self.disconnect(now);
             }
-            let mut response = [0; 16];
-            self.terminal.exchange(
-                &self.packet[..size],
-                |lcd, mask, _| Panel::default().frame(&lcd.bytes, mask).ok(),
-                |kind, body| {
-                    response[..6].copy_from_slice(&[b'R', b'F', 1, kind, body.len() as u8, 0]);
-                    if kind == 2 {
-                        // This profile has a display only. It does not drive unverified pins.
-                        response[6..12].copy_from_slice(&[128, 64, 1, 0, 0, 15]);
-                    } else if body.len() == 4 {
-                        response[6..10].copy_from_slice(body);
-                    }
-                },
-            )?;
-            self.last_complete = now;
-            return send(&response[..6 + response[4] as usize], reply);
+            #[cfg(small_panel)]
+            {
+                let mut response = [0; 36];
+                let count =
+                    self.panel
+                        .exchange(&mut self.terminal, &self.packet[..size], &mut response)?;
+                self.last_complete = now;
+                return send(&response[..count], reply);
+            }
+            #[cfg(not(small_panel))]
+            {
+                let mut response = [0; 16];
+                self.terminal.exchange(
+                    &self.packet[..size],
+                    |lcd, mask, _| Panel::default().frame(&lcd.bytes, mask).ok(),
+                    |kind, body| {
+                        response[..6].copy_from_slice(&[b'R', b'F', 1, kind, body.len() as u8, 0]);
+                        if kind == 2 {
+                            // This profile has a display only. It does not drive unverified pins.
+                            response[6..12].copy_from_slice(&[128, 64, 1, 0, 0, 15]);
+                        } else if body.len() == 4 {
+                            response[6..10].copy_from_slice(body);
+                        }
+                    },
+                )?;
+                self.last_complete = now;
+                return send(&response[..6 + response[4] as usize], reply);
+            }
         }
         Some(0)
     }

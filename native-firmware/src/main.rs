@@ -24,8 +24,12 @@ mod led_bus;
 mod lights;
 mod midi;
 mod panel;
+#[cfg(small_panel)]
+mod panel_settings;
 #[cfg(small_midi)]
 mod small_display;
+#[cfg(small_panel)]
+mod small_panel;
 #[cfg(small_midi)]
 mod small_wire;
 #[path = "../../custom-firmware/src/terminal.rs"]
@@ -82,6 +86,8 @@ pub extern "C" fn startup_complete() -> ! {
     {
         if result.is_ok() {
             small_display::initialize();
+            #[cfg(small_panel)]
+            small_panel::initialize();
             panel::write(0xe000_e014, 15_999);
             panel::write(0xe000_e018, 0);
             panel::write(0xe000_e010, 7);
@@ -144,6 +150,8 @@ pub extern "C" fn systick() {
         // Only SysTick writes the timebase.
         let now = TICKS.load(Relaxed).wrapping_add(1);
         TICKS.store(now, Relaxed);
+        #[cfg(small_panel)]
+        small_panel::scan(now);
         #[cfg(not(small_midi))]
         midi::tick(now);
         signal();
@@ -166,6 +174,8 @@ pub extern "C" fn service() {
     }
     #[cfg(small_midi)]
     small_display::service(TICKS.load(core::sync::atomic::Ordering::Relaxed));
+    #[cfg(small_panel)]
+    lights::service();
     #[cfg(not(any(bank_display, small_midi)))]
     {
         endpoint::service(TICKS.load(core::sync::atomic::Ordering::Relaxed));

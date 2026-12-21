@@ -90,7 +90,8 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let native = directory == "native-firmware";
     let private_test = native && env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some();
     let display = native && env::var("RF_BANK_DISPLAY").as_deref() == Ok("1");
-    let small_midi = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("1");
+    let panel = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("panel");
+    let small_midi = panel || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("1");
     assert!(
         !small_midi || (private_test && !display),
         "SMALL MIDI requires the dedicated private USB build"
@@ -137,6 +138,7 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
         .args(private_test.then_some("--cfg=private_usb_test"))
         .args(display.then_some("--cfg=bank_display"))
         .args(small_midi.then_some("--cfg=small_midi"))
+        .args(panel.then_some("--cfg=small_panel"))
         .args(display.then_some("-Clink-arg=--undefined=LED_PLANES"))
         .arg("-o")
         .arg(&output)

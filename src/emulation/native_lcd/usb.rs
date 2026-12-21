@@ -437,7 +437,7 @@ pub(super) fn receive(cpu: &mut Cpu<'_>) -> Result<Vec<u8>> {
     let len = (descriptor >> 16) as usize;
     ensure!(
         descriptor & 0xffff == 192
-            && (6..=if option_env!("RF_SMALL_MIDI") == Some("1") {
+            && (6..=if matches!(option_env!("RF_SMALL_MIDI"), Some("1" | "panel")) {
                 64
             } else {
                 42

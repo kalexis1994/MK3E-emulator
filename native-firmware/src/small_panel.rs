@@ -1,0 +1,139 @@
+//! Dedicated SMALL panel. SysTick owns sampling, the foreground owns SPI and DMA.
+use crate::{
+    bulk::critical, gestures::Gestures, inputs::Inputs, led_bus, lights, panel::Panel,
+    panel_settings::PanelSettings, terminal::Terminal,
+};
+
+#[derive(Default)]
+struct Scanner {
+    inputs: Inputs,
+    gestures: Gestures,
+    settings: PanelSettings,
+    enabled: bool,
+}
+
+static mut SCANNER: Option<Scanner> = None;
+
+pub fn initialize() {
+    crate::inputs::configure();
+    led_bus::configure();
+    lights::service();
+    // SAFETY: reset has interrupts masked until initialization is complete.
+    unsafe {
+        SCANNER = Some(Scanner::default());
+    }
+}
+
+pub fn scan(now: u32) {
+    // SAFETY: only SysTick calls scan. All foreground access masks interrupts.
+    let Some(scanner) = (unsafe { &mut *(&raw mut SCANNER) }) else {
+        return;
+    };
+    let options = scanner.settings;
+    let (buttons, steps) = scanner.inputs.scan_steps(options.transitions as i8);
+    if scanner.enabled {
+        let motion = if options.reverse { -steps } else { steps };
+        scanner
+            .gestures
+            .scan_with_hold(buttons, motion, now, options.hold_ms.into());
+    }
+}
+
+fn with_scanner<T>(operation: impl FnOnce(&mut Scanner) -> T) -> T {
+    critical(|| {
+        // SAFETY: only called by foreground code with SysTick masked until return.
+        let scanner = unsafe { &mut *(&raw mut SCANNER) };
+        operation(scanner.as_mut().expect("Panel initialized before USB"))
+    })
+}
+
+fn arm(settings: PanelSettings, enabled: bool) {
+    with_scanner(|s| {
+        s.settings = settings;
+        s.enabled = enabled;
+        s.gestures = Gestures::default();
+        s.gestures.suppress_held(s.inputs.acquire());
+    });
+}
+
+#[derive(Default)]
+pub struct PanelSession {
+    linked: bool,
+    settings: PanelSettings,
+    colors: [[u8; 3]; 4],
+}
+
+impl PanelSession {
+    pub fn disconnect(&mut self) {
+        *self = Self::default();
+        arm(self.settings, false);
+        lights::soft(self.colors);
+    }
+
+    fn refresh_lights(&self) {
+        let scale = self.settings.brightness as u16;
+        lights::soft(
+            self.colors
+                .map(|rgb| rgb.map(|value| ((value as u16 * scale + 31) / 63) as u8)),
+        );
+    }
+
+    fn configure(&mut self, packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
+        if !self.linked {
+            return None;
+        }
+        let next = PanelSettings::parse(packet)?;
+        let old = self.settings;
+        if next.hold_ms != old.hold_ms
+            || next.transitions != old.transitions
+            || next.reverse != old.reverse
+        {
+            arm(next, true);
+        }
+        self.settings = next;
+        self.refresh_lights();
+        reply[..11].copy_from_slice(&next.packet());
+        reply[3] = 7;
+        Some(11)
+    }
+
+    pub fn exchange(
+        &mut self,
+        terminal: &mut Terminal,
+        packet: &[u8],
+        reply: &mut [u8; 36],
+    ) -> Option<usize> {
+        if packet[3] == 6 {
+            return self.configure(packet, reply);
+        }
+        let was_active = terminal.active();
+        terminal.exchange(
+            packet,
+            |lcd, mask, colors| {
+                if mask != 0 {
+                    Panel::default().frame(&lcd.bytes, mask).ok()?;
+                }
+                self.colors = colors;
+                self.refresh_lights();
+                Some(())
+            },
+            |kind, body| {
+                reply[..6].copy_from_slice(&[b'R', b'F', 1, kind, body.len() as u8, 0]);
+                reply[6..6 + body.len()].copy_from_slice(body);
+            },
+        )?;
+        if reply[3] == 2 {
+            reply[11] = 15;
+            self.linked = true;
+            return Some(12);
+        }
+        if !was_active {
+            arm(self.settings, true);
+        }
+        // 36 raw bytes pack to at most 48 SysEx bytes, one USB IN transfer.
+        // Leave up to six more gestures queued for the next poll.
+        let count = with_scanner(|s| s.gestures.drain_batch(&mut reply[10..]))?;
+        reply[4] = 4 + count as u8;
+        Some(10 + count)
+    }
+}

@@ -50,7 +50,7 @@ pub enum Work {
 
 // Only called from privileged foreground with interrupts enabled. Keep the
 // masked section bounded to a PMA copy. LCD updates run with IRQs enabled.
-fn critical<T>(f: impl FnOnce() -> T) -> T {
+pub(crate) fn critical<T>(f: impl FnOnce() -> T) -> T {
     // SAFETY: service runs in thread mode and never nests critical sections.
     unsafe { core::arch::asm!("cpsid i", options(nostack)) }
     let result = f();

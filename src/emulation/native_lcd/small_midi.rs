@@ -1,7 +1,11 @@
 //! Run the dedicated display guest through real Thumb reset, USB IRQs and SPI.
 use super::*;
+mod panel;
 #[path = "../../../native-firmware/src/small_wire.rs"]
 mod wire;
+fn panel_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("panel")
+}
 
 fn enumerate(cpu: &mut Cpu<'_>) -> Result<()> {
     usb::reset(cpu)?;
@@ -66,7 +70,11 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
     enumerate(cpu)?;
     assert_eq!(
         exchange(cpu, HELLO, false)?,
-        b"RF\x01\x02\x06\0\x80\x40\x01\0\0\x0f"
+        if panel_profile() {
+            b"RF\x01\x02\x06\0\x80\x40\x01\x04\x01\x0f"
+        } else {
+            b"RF\x01\x02\x06\0\x80\x40\x01\0\0\x0f"
+        }
     );
     let mut present = vec![0; 1047];
     present[..11].copy_from_slice(b"RF\x01\x03\x11\x04\x01\0\0\0\xff");
@@ -108,7 +116,11 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
     assert!(cpu.get_data().bus.transfers.is_empty());
     interrupt::tick(cpu)?;
     assert_eq!(decode_frame(&cpu.get_data().bus.transfers)?, *waiting);
-    assert_eq!((cpu.get_data().scans, cpu.get_data().led_frames), (0, 0));
+    assert_eq!(cpu.get_data().scans, 0);
+    assert_eq!(
+        cpu.get_data().led_frames,
+        if panel_profile() { 1 } else { 0 }
+    );
     Ok(())
 }
 
@@ -116,7 +128,8 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
 #[ignore = "Dedicated isolated USB MIDI screen profile"]
 fn verify_small_midi_display() -> Result<()> {
     ensure!(
-        option_env!("RF_SMALL_MIDI") == Some("1") && cfg!(feature = "private-usb-test"),
+        matches!(option_env!("RF_SMALL_MIDI"), Some("1" | "panel"))
+            && cfg!(feature = "private-usb-test"),
         "Wrong profile"
     );
     let reference = ApplicationImage::open(std::path::Path::new(crate::firmware::DEFAULT_PACKAGE))?;
@@ -134,6 +147,9 @@ fn verify_small_midi_display() -> Result<()> {
         let waiting = frame(&cpu.get_data().bus)?;
         cpu.get_data_mut().bus.transfers.clear();
         verify_session(&mut cpu, &waiting)?;
+        if panel_profile() {
+            panel::verify_controls(&mut cpu, &waiting)?;
+        }
         waiting.save_preview(&output.join("waiting.png"))?;
         if output.join("preview.bin").is_file() {
             let data = std::fs::read(output.join("preview.bin"))?;

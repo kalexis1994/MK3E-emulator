@@ -1,11 +1,19 @@
-//! One isolated display-only ARM build for the owner's 61-key instrument.
+//! Reviewed SMALL MIDI lab profiles for the owner's 61-key instrument.
 use super::*;
 use crate::emulation::check_logo_member;
 use std::io::{Cursor, Write};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
-const NAME: &str = "RackForge_61_SMALL__fw0_0_9_1__2026_12_21.bin";
-const FINGERPRINT: &str = "efa5dfb77184e3820ed9f45a8bf2bebc3792ae0efdd689c9f52d9428cbbe7cb7";
+const DISPLAY_FINGERPRINT: &str =
+    "efa5dfb77184e3820ed9f45a8bf2bebc3792ae0efdd689c9f52d9428cbbe7cb7";
+// The new source layout shifts six Rust panic locations in the display-only guest.
+// Seven bytes of line/column metadata changed. Exercise this rebuild offline only.
+const DISPLAY_REPLAY_FINGERPRINT: &str =
+    "f0f8daa59f3b42c6def86fb2063f8fab57b3cb01ce44e4fe4d7a06ed6ae9d09d";
+const PANEL_FINGERPRINT: &str = "377296e97730b85df3485577d46c923470b083600a545c85c8b2481b9a490391";
+fn panel_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("panel")
+}
 
 pub(crate) struct DisplayPackage {
     archive: Vec<u8>,
@@ -14,9 +22,21 @@ pub(crate) struct DisplayPackage {
 
 impl DisplayPackage {
     pub(crate) fn save(self) -> Result<()> {
-        let output = Path::new("out/small-midi-009");
+        ensure!(
+            panel_profile() || digest(&self.application) == DISPLAY_FINGERPRINT,
+            "Use the preserved 0.0.9 package for the display-only profile"
+        );
+        let output = Path::new(if panel_profile() {
+            "out/small-panel-010"
+        } else {
+            "out/small-midi-009"
+        });
         std::fs::create_dir_all(output)?;
-        let path = output.join("RackForge-61-SMALL-0.0.9.kle3");
+        let path = output.join(if panel_profile() {
+            "RackForge-61-PANEL-0.0.10.kle3"
+        } else {
+            "RackForge-61-SMALL-0.0.9.kle3"
+        });
         let mut file = File::create_new(&path)?;
         file.write_all(&self.archive)?;
         file.sync_all()?;
@@ -27,10 +47,23 @@ impl DisplayPackage {
 }
 
 pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
+    let (version, name, fingerprint) = if panel_profile() {
+        (
+            "0.0.10",
+            "RackForge_61_PANEL__fw0_0_10_1__2026_12_21.bin",
+            PANEL_FINGERPRINT,
+        )
+    } else {
+        (
+            "0.0.9",
+            "RackForge_61_SMALL__fw0_0_9_1__2026_12_21.bin",
+            DISPLAY_REPLAY_FINGERPRINT,
+        )
+    };
     ensure!(
         cfg!(feature = "private-usb-test")
-            && option_env!("RF_SMALL_MIDI") == Some("1")
-            && digest(NATIVE) == FINGERPRINT
+            && matches!(option_env!("RF_SMALL_MIDI"), Some("1" | "panel"))
+            && digest(NATIVE) == fingerprint
             && NATIVE.len().is_multiple_of(8),
         "Unexpected display build: {}",
         digest(NATIVE)
@@ -44,13 +77,13 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
     let sum = |bytes: &[u8]| bytes.iter().copied().fold(0u8, u8::wrapping_sub);
     header[10] = sum(NATIVE);
     header[63] = sum(&header[..63]);
-    let manifest = json!({"version_number":"0.0.9","date":"2026_12_21","vendorid":"0x1C75",
-        "method":"dfu","images":[{"image_num":0,"file_name":NAME,"productid":"652"}]});
+    let manifest = json!({"version_number":version,"date":"2026_12_21","vendorid":"0x1C75",
+        "method":"dfu","images":[{"image_num":0,"file_name":name,"productid":"652"}]});
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
     writer.start_file("info.json", options)?;
     writer.write_all(&serde_json::to_vec_pretty(&manifest)?)?;
-    writer.start_file(NAME, options)?;
+    writer.start_file(name, options)?;
     writer.write_all(&header)?;
     writer.write_all(NATIVE)?;
     let archive = writer.finish()?.into_inner();
@@ -61,7 +94,7 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
         "Unexpected manifest"
     );
     let mut member = Vec::new();
-    zip.by_name(NAME)?.read_to_end(&mut member)?;
+    zip.by_name(name)?.read_to_end(&mut member)?;
     check_logo_member(&member)?;
     let application = member.split_off(HEADER_SIZE);
     ensure!(

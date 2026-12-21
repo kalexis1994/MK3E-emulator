@@ -22,7 +22,7 @@ pub fn screen(step: u8) -> [u8; 1024] {
 }
 pub fn run(device: &mut Device) -> Result<()> {
     device.request(HELLO)?;
-    println!("SMALL ready, 128 x 64, display only");
+    println!("SMALL ready, 128 x 64, physical panel = {}", device.panel);
     for i in 1..=24 {
         let mut packet = b"RF\x01\x03\x11\x04\0\0\0\0\xff".to_vec();
         packet[6] = i;
@@ -33,7 +33,7 @@ pub fn run(device: &mut Device) -> Result<()> {
         std::thread::sleep(Duration::from_millis(400));
     }
     ensure!(
-        device.request(POLL)?[6..] == 24u32.to_le_bytes(),
+        device.request(POLL)?[6..10] == 24u32.to_le_bytes(),
         "Lost last frame"
     );
     Ok(())

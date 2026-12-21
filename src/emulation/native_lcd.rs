@@ -212,7 +212,12 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             ensure!(width == 4, "Invalid control register width");
         }
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
-            led_bus::access(cpu, address, width, value, 0)?;
+            let idle_slots = if option_env!("RF_SMALL_MIDI") == Some("panel") {
+                256
+            } else {
+                0
+            };
+            led_bus::access(cpu, address, width, value, idle_slots)?;
         }
         SET | CLEAR if value == 1 << 14 => {
             let low = cpu.get_data().buttons_low;

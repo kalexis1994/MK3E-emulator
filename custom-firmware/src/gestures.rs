@@ -28,13 +28,17 @@ impl Gestures {
     }
 
     pub fn scan(&mut self, buttons: u32, detents: i32, now: u32) {
+        self.scan_with_hold(buttons, detents, now, 650)
+    }
+
+    pub fn scan_with_hold(&mut self, buttons: u32, detents: i32, now: u32, hold_ms: u32) {
         let pressed = buttons & !self.down;
         for (i, key) in [BACK, PREVIOUS, NEXT, ACCEPT].into_iter().enumerate() {
             if pressed & key != 0 {
                 self.since[i] = now;
             }
             if self.down & key != 0 && self.held & key == 0 {
-                if now.wrapping_sub(self.since[i]) >= 650 {
+                if now.wrapping_sub(self.since[i]) >= hold_ms {
                     self.push(5 + i as u8);
                     self.held |= key;
                 } else if buttons & key == 0 {
@@ -59,6 +63,20 @@ impl Gestures {
         output[..self.used].copy_from_slice(&self.queue[..self.used]);
         let count = self.used;
         self.used = 0;
+        Some(count)
+    }
+
+    #[cfg(small_panel)]
+    pub fn drain_batch(&mut self, output: &mut [u8]) -> Option<usize> {
+        if self.overflow {
+            return None;
+        }
+        let count = self.used.min(output.len());
+        output[..count].copy_from_slice(&self.queue[..count]);
+        if count < self.used {
+            self.queue.copy_within(count..self.used, 0);
+        }
+        self.used -= count;
         Some(count)
     }
 }

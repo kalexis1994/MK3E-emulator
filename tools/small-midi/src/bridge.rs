@@ -1,4 +1,4 @@
-//! Expose a local SMALL v1 terminal with virtual controls and a physical display.
+//! Adapt Desktop's ordered stream to the dedicated physical MIDI panel.
 use super::*;
 use std::{
     io::{self, Read, Write},
@@ -16,7 +16,9 @@ pub(super) fn session(
     peer.set_write_timeout(Some(Duration::from_secs(1)))?;
     while events.try_recv().is_ok() {}
     let mut linked = false;
-    let mut lights = [0; 12];
+    let mut profile = mapping::Profile::new()?;
+    let mut route = frame_route::FrameRoute::default();
+    let scripted = std::env::var("RF_SMALL_GALLERY").as_deref() == Ok("1");
     loop {
         let mut packet = vec![0; 6];
         peer.read_exact(&mut packet)?;
@@ -27,21 +29,41 @@ pub(super) fn session(
         );
         packet.resize(6 + size, 0);
         peer.read_exact(&mut packet[6..])?;
-        let mut reply = device.request(&packet)?;
+        let mut reply;
         let mut finish = false;
         if !linked {
-            // Desktop requires four keys and an encoder. The console supplies them.
-            reply[9..11].copy_from_slice(&[4, 1]);
+            reply = device.request(&packet)?;
+            if !device.panel {
+                // Keep the display-only 0.0.9 profile usable with the console.
+                reply[9..11].copy_from_slice(&[4, 1]);
+                println!("Display only. Using console controls.");
+            } else {
+                println!("Physical panel linked.");
+            }
             linked = true;
         } else {
+            if device.panel && !scripted {
+                profile.reload(device)?;
+            }
+            let request = route.forward(&packet, &profile.active, device.sequence)?;
+            reply = device.request(&request)?;
+            reply[6..10].copy_from_slice(&route.desktop_sequence.to_le_bytes());
             if packet[3] == 3 {
                 finish = committed(&packet)?;
+                if !device.panel {
+                    println!("Virtual key RGB {:?}", &request[11..23]);
+                }
             }
-            if size >= 17 && lights != packet[11..23] {
-                lights.copy_from_slice(&packet[11..23]);
-                println!("Virtual key RGB {lights:?}");
+            if scripted {
+                reply.truncate(10);
             }
-            reply.extend(events.try_iter().take(32));
+            for event in &mut reply[10..] {
+                *event = profile.active.event(*event);
+            }
+            if !scripted && reply.len() > 10 {
+                println!("Panel input {:?}", &reply[10..]);
+            }
+            reply.extend(events.try_iter().take(42 - reply.len()));
             reply[4] = (reply.len() - 6) as u8;
         }
         peer.write_all(&reply)?;
@@ -55,7 +77,7 @@ pub fn run(device: &mut Device) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", 47861))?;
     let (send, events) = mpsc::sync_channel(32);
     println!(
-        "Ready for Link KeyLab. Enter 1-4 for taps, 5-8 for holds, p for press, < or > to turn."
+        "Ready for Link KeyLab. Edit panel.txt for live tuning. Console fallback: 1-4 tap, 5-8 hold, p push, < or > turn."
     );
     std::thread::spawn(move || {
         for byte in io::stdin().lock().bytes().map_while(Result::ok) {

@@ -6,7 +6,9 @@ use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
 const TIM: usize = 0x4000_0400;
 const DMA: usize = 0x4002_0044;
 const PC: usize = 0x5000_0800;
-const COUNT: usize = 1034;
+// The panel guest must leave PC6 low after the final data bit. DMA completion
+// precedes the last preload, so include a full latch interval at zero duty.
+const COUNT: usize = if cfg!(small_panel) { 1034 + 256 } else { 1034 };
 static mut WAVE: [u16; COUNT] = [0; COUNT];
 static READY: AtomicBool = AtomicBool::new(false);
 pub static PENDING: AtomicBool = AtomicBool::new(false);
@@ -50,7 +52,7 @@ pub fn service(planes: &[u16; 18]) {
     let wave = unsafe { &mut *(&raw mut WAVE) };
     wave[0] = 5;
     wave[1..170].fill(0);
-    wave[170..].fill(5);
+    wave[170..1034].fill(5);
     // Physical positions of soft keys 1..4 and pads 1..8, zero based.
     for (lamp, slot) in [9, 8, 7, 6, 25, 24, 23, 22, 32, 33, 34, 35]
         .into_iter()

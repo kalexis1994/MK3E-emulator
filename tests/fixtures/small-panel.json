@@ -1,0 +1,75 @@
+{
+  "monitors": {
+    "download": {
+      "archive_sha256": "a79fed27ee72768a4e1cfded814ea9172759e21a4fa3919291f1b772a96d90f9",
+      "product_id": 652,
+      "expected_bytes": 22992,
+      "compared_bytes": 22992,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516281,
+      "detached_us": 178749,
+      "connect_to_profile_us": 289169,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 360,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 179,
+      "total_bytes": 22992,
+      "first_full_ms": 81945,
+      "entering_app_ms": 81970
+    },
+    "mcc_log_sha256": "3b1667665f3129717957c07a3b3629d6c11b262c27b16effb7114cd74787a31b",
+    "edges_sha256": "704402b22bb1773ffafd4a1a3a73330b01c8e3f98f1d642983272f9bdba71425",
+    "status_sha256": "adac3c8dec0c26953f144895efdd06de7fa1b1a478626e18056916ecb598ea23",
+    "max_skew_us": 19,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "configuration_length": 101
+  },
+  "panel": {
+    "capabilities": [
+      128,
+      64,
+      1,
+      4,
+      1,
+      15
+    ],
+    "brightness": 45,
+    "counts": {
+      "LEFT": 57,
+      "RIGHT": 57,
+      "KEY 1": 1,
+      "KEY 2": 1,
+      "KEY 3": 1,
+      "KEY 4": 1
+    },
+    "non_rotation_events": [
+      "KEY 1",
+      "KEY 2",
+      "KEY 3",
+      "KEY 4"
+    ],
+    "dial_final": 0,
+    "log_sha256": "6332d7ef7153bf03ad7158dc5faf01aa82b606f581ff1e564832fed07f4227c7",
+    "released": true
+  },
+  "owner_observation": {
+    "soft_key_colors": [
+      "red",
+      "green",
+      "blue",
+      "purple"
+    ],
+    "lcd_changed_on_taps": true
+  }
+}

@@ -7,7 +7,13 @@ mod bridge;
 mod demo;
 #[path = "../../../custom-firmware/src/font.rs"]
 mod font;
+mod frame_route;
 mod gallery;
+mod mapping;
+mod panel_check;
+#[path = "../../../native-firmware/src/panel_settings.rs"]
+mod panel_settings;
+use panel_settings::PanelSettings;
 #[path = "../../../custom-firmware/src/geometry.rs"]
 mod geometry;
 #[path = "../../../custom-firmware/src/lcd.rs"]
@@ -19,12 +25,15 @@ mod wire;
 const NAME: &str = "RackForge SMALL MIDI";
 const HELLO: &[u8] = b"RF\x01\x01\0\0";
 const CAPS: &[u8] = b"RF\x01\x02\x06\0\x80\x40\x01\0\0\x0f";
+const PANEL_CAPS: &[u8] = b"RF\x01\x02\x06\0\x80\x40\x01\x04\x01\x0f";
 const POLL: &[u8] = b"RF\x01\x04\0\0";
 
 struct Device {
     _input: midir::MidiInputConnection<()>,
     output: midir::MidiOutputConnection,
     responses: mpsc::Receiver<Vec<u8>>,
+    sequence: u32,
+    panel: bool,
 }
 impl Device {
     fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
@@ -63,11 +72,15 @@ impl Device {
             _input: listener,
             output: connection,
             responses,
+            sequence: 0,
+            panel: false,
         })
     }
     fn request(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
+        let config = PanelSettings::parse(packet);
         ensure!(
             packet == HELLO
+                || (self.panel && config.is_some())
                 || packet == POLL
                 || (packet.starts_with(b"RF\x01\x03")
                     && packet.len() >= 23
@@ -82,15 +95,28 @@ impl Device {
             .map_err(|e| anyhow::anyhow!("{e}"))?;
         let reply = self.responses.recv_timeout(Duration::from_millis(900))?;
         if packet == HELLO {
-            ensure!(reply == CAPS, "Expected SMALL screen capabilities")
+            self.panel = reply == PANEL_CAPS;
+            self.sequence = 0;
+            ensure!(reply == CAPS || self.panel, "Expected SMALL capabilities")
+        } else if let Some(settings) = config {
+            let mut expected = settings.packet();
+            expected[3] = 7;
+            ensure!(reply == expected, "Panel settings not confirmed");
         } else {
             ensure!(
-                reply.len() == 10 && reply[..6] == *b"RF\x01\x05\x04\0",
-                "Display rejected the update"
+                (10..=36).contains(&reply.len())
+                    && reply[..4] == *b"RF\x01\x05"
+                    && (self.panel || reply.len() == 10)
+                    && reply[10..].iter().all(|code| (1..=11).contains(code)),
+                "Panel rejected the update or sent invalid gestures"
             );
             if packet != POLL {
-                ensure!(reply[6..] == packet[6..10], "Wrong sequence")
+                self.sequence = u32::from_le_bytes(packet[6..10].try_into()?);
             }
+            ensure!(
+                reply[6..10] == self.sequence.to_le_bytes(),
+                "Wrong sequence"
+            );
         }
         Ok(reply)
     }
@@ -121,8 +147,9 @@ fn main() -> Result<()> {
             }
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
+        Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
-        _ => bail!("Expected ports, demo or bridge"),
+        _ => bail!("Expected ports, demo, panel-check or bridge"),
     }
     Ok(())
 }

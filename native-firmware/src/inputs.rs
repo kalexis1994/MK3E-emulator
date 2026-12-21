@@ -10,6 +10,17 @@ const BUTTON_ROW: u32 = 1 << 14;
 const DIAL_ROW: u32 = 1 << 11;
 
 pub fn configure() {
+    #[cfg(not(small_panel))]
+    configure_keybed();
+    #[cfg(small_panel)]
+    {
+        modify(0x4002_1034, 0, 7);
+        let _ = read(0x4002_1034);
+    }
+    configure_panel();
+}
+
+fn configure_keybed() {
     modify(0x4002_1034, 0, 15);
     let _ = read(0x4002_1034);
     // The 61-key scanner uses PC0..3 and PC5 as address outputs.
@@ -18,6 +29,9 @@ pub fn configure() {
     modify(C + 4, 0x2f, 0);
     modify(0x5000_0c00, 0x33fff, 0);
     modify(0x5000_0c0c, 0x33fff, 0x11555);
+}
+
+fn configure_panel() {
     for (port, mask) in [(A, 0xc03c_0000), (B, 0x000f_0000), (C, 0x003c_0000)] {
         modify(port, mask, 0);
         modify(port + 12, mask, mask & 0x5555_5555);
@@ -93,6 +107,10 @@ pub struct Inputs {
 
 impl Inputs {
     pub fn scan(&mut self) -> (u32, i32) {
+        self.scan_steps(2)
+    }
+
+    pub fn scan_steps(&mut self, transitions: i8) -> (u32, i32) {
         let (raw, phase) = sample();
         let changed = (raw ^ self.previous[0]) | (raw ^ self.previous[1]);
         self.stable = (self.stable & changed) | (raw & !changed);
@@ -106,8 +124,8 @@ impl Inputs {
                 _ => {}
             }
         }
-        let detent = self.motion / 2;
-        self.motion %= 2;
+        let detent = self.motion / transitions;
+        self.motion %= transitions;
         (self.stable, detent as i32)
     }
 
