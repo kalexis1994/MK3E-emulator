@@ -10,7 +10,7 @@ pub(super) enum Profile {
     Normal,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(super) struct UsbPeripheral {
     // Only model the BCDR pull-up bit. Host edges do not identify actual register writes.
     bcdr: u32,
@@ -20,6 +20,10 @@ pub(super) struct UsbPeripheral {
 }
 
 impl UsbPeripheral {
+    pub fn profile(&self) -> Option<Profile> {
+        self.profile
+    }
+
     pub fn connect(&mut self) -> Result<()> {
         ensure!(self.bcdr & DPLUS_PULLUP == 0, "USB already attached");
         self.bcdr |= DPLUS_PULLUP;

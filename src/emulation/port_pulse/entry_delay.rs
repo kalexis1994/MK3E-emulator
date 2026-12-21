@@ -3,6 +3,9 @@ use super::{Cpu, Probe};
 use anyhow::{Result, ensure};
 use unicorn_engine::RegisterARM;
 
+mod capture_windows;
+const PREFIX: u64 = 4;
+
 include!(concat!(env!("OUT_DIR"), "/entry-delay-probe.rs"));
 pub(super) const DELAYED: Probe = Probe {
     number: 8,
@@ -53,7 +56,6 @@ pub(in crate::emulation) fn timeline(
     use sha2::{Digest, Sha256};
     let reset = inspect_vectors(DELAYED.bytes, image.bytes())?.reset;
     let mut interrupted = flash_cpu(DELAYED, Fault::None)?;
-    const PREFIX: u64 = 4;
     const PAIRS: u64 = 2048;
     interrupted.emu_start(reset, DELAY_DONE, 500_000, (PREFIX + PAIRS * 2) as usize)?;
     let remaining = interrupted.reg_read(RegisterARM::R4)?;
@@ -75,6 +77,7 @@ pub(in crate::emulation) fn timeline(
         "Unexpected RF 08 trace"
     );
     Ok(serde_json::json!({
+        "capture_windows":capture_windows::replay(reset)?,
         "payload_sha256":format!("{:x}",Sha256::digest(DELAYED.bytes)),
         "prefix_instructions": PREFIX,
         "verified_loop_instructions": ITERATIONS*2,

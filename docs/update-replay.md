@@ -29,4 +29,6 @@ The full local run compares 48,710 download status replies, 12 initial state rep
 
 ## Interpretation
 
+Read the [boot path comparison](boot-paths.md) for the alternative histories simulated from the same detached controller state. The corresponding ARM countdown replay runs with `boot-timeline`.
+
 The [reference study](stm32g0-dfu-comparison.md) explains the differences from ST examples. The mode-switch timeline starts at the final GETSTATUS completion. Times and reconnect profiles are measured inputs. Neither the logo trial nor its recovery provides an independent instruction trace. Both have the same modeled DFU ending. The report leaves processor reset, image rejection and application entry unknown. The [Unicorn boot timeline](boot-timeline.md) starts separately at application reset.

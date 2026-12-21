@@ -68,6 +68,17 @@ fn stock_startup_and_controlled_interruptions_have_distinct_execution_paths() ->
         .as_u64()
         .unwrap();
     assert_eq!(minimum, 2097152);
+    for (key, budget, remaining) in [
+        ("first", 71_912_704, 31_152_514),
+        ("repeat", 72_033_984, 31_091_874),
+    ] {
+        let window = &rf08["capture_windows"][key];
+        assert_eq!(window["instruction_budget"], budget);
+        assert_eq!(window["iterations_remaining"], remaining);
+        assert_eq!(window["model_stop"], "register_only_loop");
+        assert_eq!(window["uninterrupted_completion_before_profile"], false);
+        assert_eq!(window.get("physical_application_entry"), Some(&Value::Null));
+    }
     let first: Value = serde_json::from_str(include_str!("fixtures/entry-delay-trial.json"))?;
     let repeat: Value = serde_json::from_str(include_str!("fixtures/entry-delay-activity.json"))?;
     assert_eq!(rf08["payload_sha256"], first["package"]["payload_sha256"]);

@@ -1,5 +1,7 @@
 //! Offline behavioral replay. No ROM, package, live device, or loader decision is involved.
 mod arturia_update;
+mod boot_paths;
+mod profile_timing;
 mod public_descriptors;
 mod recordings;
 mod stm32g0_usb;
@@ -186,6 +188,8 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
         logs,
     )?];
     let logo = fixture!("logo-trial");
+    let profile_comparison =
+        profile_timing::compare_logo_pair(&fixture!("usb-reconnect-phases"), &logo)?;
     for key in ["trial", "recovery"] {
         let session = &logo[key];
         transitions.push(paired_transition(
@@ -198,6 +202,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
         )?);
     }
     let downloads = endings.len() + transitions.len();
+    let controls = boot_paths::check_controls(&transitions, &fixture!("usb-entry-trial"))?;
     let mut status_count = 0;
     for report in endings.iter().chain(&transitions) {
         status_count += report["pairs"].as_u64().context("Missing pair count")? * 2 + 1;
@@ -210,6 +215,7 @@ pub fn replay_update(captures: Option<&Path>) -> Result<Value> {
             "modeled_download_statuses":status_count,"idle_reads":idle_count,"upload_probe_events":upload_count,
             "raw_events_compared": raw_events, "public_string_reads":descriptor_reads},
         "historical_endings":endings,"transitions":transitions,
+        "boot_controls":controls,"detach_comparison":profile_comparison,
         "timing_and_profiles":"observed_inputs","bootloader_binary_executed":false,
         "application_entry":null,"bootloader_rejection":null,"processor_reset":null
     }))

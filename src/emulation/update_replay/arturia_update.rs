@@ -1,5 +1,6 @@
 //! Device-specific behavior observed on the KeyLab. Keep the profile an external input.
 use super::{
+    boot_paths::{self, Candidate},
     stm32g0_usb::{Profile, UsbPeripheral},
     usb_dfu::{Dfu, State},
 };
@@ -21,6 +22,7 @@ pub(super) struct Reconnection {
     pub reconnect_us: u64,
     pub profile_us: u64,
     pub observed_profile: Profile,
+    pub candidate_paths: Vec<Candidate>,
 }
 
 pub(super) struct KeyLabUpdate {
@@ -126,11 +128,12 @@ impl KeyLabUpdate {
         );
         let disconnect_us = self.usb.advance(until_disconnect_us)?;
         self.usb.disconnect()?;
+        let candidate_paths =
+            boot_paths::compare_paths(&self.usb, detached_us, enumeration_us, observed_profile)?;
         let reconnect_us = self.usb.advance(detached_us)?;
-        self.usb.connect()?;
         let profile_us = self.usb.advance(enumeration_us)?;
-        self.usb.enumerate(observed_profile)?;
         Ok(Reconnection {
+            candidate_paths,
             mode_request_duration_us,
             disconnect_us,
             reconnect_us,

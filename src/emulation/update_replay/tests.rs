@@ -123,3 +123,55 @@ fn missing_reordered_or_changed_replies_fail_comparison() -> Result<()> {
 fn requested_local_logs_must_be_present() {
     assert!(replay_update(Some(std::path::Path::new("tests/fixtures"))).is_err());
 }
+
+#[test]
+fn changing_observation_does_not_change_the_simulated_paths() -> Result<()> {
+    let run = |profile| -> Result<serde_json::Value> {
+        let (mut keyboard, _) = download(64)?;
+        keyboard.request_application_mode(20)?;
+        let port = keyboard.replay_reconnection(500, 100, 300, 501, profile)?;
+        Ok(serde_json::to_value(port.candidate_paths)?)
+    };
+    let update = run(Profile::Update)?;
+    let normal = run(Profile::Normal)?;
+    let mut compatible = Vec::new();
+    for (candidate, control) in update
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(normal.as_array().unwrap())
+    {
+        assert_eq!(candidate["steps"], control["steps"]);
+        assert_eq!(candidate["predicted_usb"], control["predicted_usb"]);
+        if candidate["consistent_with_profile"] == true {
+            compatible.push(candidate["path"].as_str().unwrap());
+            assert_eq!(control["consistent_with_profile"], false);
+        }
+    }
+    assert_eq!(
+        compatible,
+        ["stay_in_loader", "application_then_return_to_loader"]
+    );
+    Ok(())
+}
+
+#[test]
+fn controls_refute_a_session_only_explanation_and_a_transfer_summary_rule() -> Result<()> {
+    let report = replay_update(None)?;
+    let controls = &report["boot_controls"];
+    assert_eq!(
+        controls["logo_pair"]["counterexample_to_summary_determining_profile"],
+        true
+    );
+    assert_eq!(
+        controls["rf05"]["counterexample_to_update_lasting_only_one_session"],
+        true
+    );
+    let comparison = &report["detach_comparison"];
+    assert_eq!(comparison["normal"]["samples"], 4);
+    assert_eq!(comparison["update"]["samples"], 3);
+    assert_eq!(comparison["logo_pair"][0]["distance_us"]["update"], 0);
+    assert_eq!(comparison["logo_pair"][1]["distance_us"]["normal"], 43);
+    assert_eq!(comparison["logo_pair"][1]["inside_either_range"], false);
+    Ok(())
+}

@@ -52,6 +52,8 @@ SPI CR1 0347 selects [PCLK divided by two](https://raw.githubusercontent.com/STM
 
 ## RF 08 and the physical observations
 
+The [capture window replay](boot-paths.md#rf08-instruction-budgets) also runs the exact linked guest up to two independent instruction limits. Each limit gives the guest the full time from the first state request through USB profile recognition.
+
 The replay checks the linked payload hash against the [trial package record](../tests/fixtures/entry-delay-trial.json). It executes four setup instructions and the verified two-instruction loop 67,108,864 times with only flash mapped. Another 14,631 modeled entries lead to the first D+ request. The first pulse is 602 simulated milliseconds from the later timer start. This synthetic timer has a different origin from the reset count.
 
 A fresh replay stops deliberately after 4,100 instructions with 67,106,816 iterations left. It reaches no RAM or peripheral and emits no USB marker. This illustrates an interrupted prefix without asserting a physical reset.
