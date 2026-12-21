@@ -5,6 +5,7 @@ use super::*;
 pub(super) mod protocol;
 use protocol::*;
 mod adc;
+mod row_settling;
 pub(in crate::emulation::native_lcd) use adc::Adc;
 
 pub(super) fn selected() -> bool {
@@ -214,6 +215,7 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     verify_chord(cpu)?;
     verify_pads(cpu)?;
     verify_recovery(cpu)?;
+    row_settling::compare(cpu)?;
     start(cpu)?;
     for closed in [true, false, true] {
         for key in 0..61 {

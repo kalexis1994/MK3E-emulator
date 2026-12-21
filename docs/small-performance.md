@@ -2,6 +2,21 @@
 
 This private ARM profile extends [0.0.11](small-surface.md). The display, switch and light protocols continue to use the existing RackForge SMALL MIDI pair. A host explicitly arms a separate performance scanner and polls it over RF SysEx. It returns MIDI note messages inside the RF envelope and one pressure value per pad. The standard Desktop bridge still handles display, buttons and lights. Standalone MIDI streaming to a DAW and routing into Desktop's audio engine remain separate work.
 
+## Physical results on firmware 0.0.12
+
+The [sanitized record](../tests/fixtures/small-performance.json) pairs the closed MCC session with the two USB monitors and the performance diagnostic. All 31,632 bytes sent to the device matched the selected member. The monitor did not read back flash. The owner saw the waiting screen, the device reappeared as RackForge SMALL MIDI and the new capability exchange and scanner commands succeeded.
+
+* The sweep delivered notes 36–96 in order with matching releases. The chord registered 60, 64 and 67 simultaneously. All 71 recorded key attacks had zero measured travel and velocity 127, including the repeated middle C. The simulated velocity curves therefore cannot compensate for the physical scanning error.
+* During the sweep, 58 keys showed an additional first-contact bit on the same column of the next row in scan order. The three exceptions correspond to unused positions beyond key 61. These were contact bits, not additional note events.
+* For slow middle C, the first and second masks already contained key 25 when the first active snapshot arrived. Key 57 appeared only in the first mask 745 ms later. Slow low C showed an analogous extra bit for key 49 after 1,180 ms, but no Note On. These differences are between host snapshots, not precise travel measurements.
+* All eight pads arrived in order, followed by another pad 1 strike. The nine attacks had matching releases, with velocities from 44 to 105. Varying pressure on pad 1 produced 20 distinct nonzero readings from 62 to 121. No ADC fault was reported. The largest raw reading observed before the pad test was 9. This session did not calibrate each pad against a known force.
+
+### Reproducing the velocity failure
+
+The [row settling replay](../src/emulation/native_lcd/small_midi/performance/row_settling.rs) applies each selected row's active-low contacts to the following row as well. With the unchanged 0.0.12 ARM image, that single assumption reproduces maximum velocity, zero travel and the extra bit pattern across all 61 positions. It also matches the sequence of masks for slow middle C. The low C omission requires an additional assumption in this model, a short second-only reading before the first recorded snapshot. The host did not capture such a reading. The replay checks states and order, not elapsed time.
+
+The first follow-up experiment should vary the delay between selecting and reading a row, record the intermediate contact transitions and compare against both the clean and residual models. The current loop waits 16 NOPs before the read. Keep the velocity curves unchanged for that comparison. Require independent A-only intervals, no extra contact bits, variable velocity, paired releases and a responsive USB session.
+
 ## Diagnostic session
 
 Use the matching bridge with other clients closed. The normal bridge and the diagnostic are alternative users of one MIDI pair.

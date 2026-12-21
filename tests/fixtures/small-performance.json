@@ -1,0 +1,309 @@
+{
+  "monitors": {
+    "download": {
+      "archive_sha256": "4909a1bb85c21001aee70d29170c09a6ba911e276d3e906cc59270877eafb66d",
+      "product_id": 652,
+      "expected_bytes": 31632,
+      "compared_bytes": 31632,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516862,
+      "detached_us": 179375,
+      "connect_to_profile_us": 290802,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 495,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 230,
+      "total_bytes": 31632,
+      "first_full_ms": 62898,
+      "entering_app_ms": 62924
+    },
+    "mcc_log_sha256": "f1f146d037fef56aa5ebbc10a7b427efbbeb8ecf653fd8c699fe7c91c80ae96b",
+    "edges_sha256": "0733b1e8fe8e16131c219d532e72cfc9dad5f31c2a6496ffdf96b2a439a58b21",
+    "status_sha256": "85ee5070c86449882d7c35e636707b7a0e665683fdb0ea2a5a66182fb0a05149",
+    "max_skew_us": 64,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "configuration_length": 101,
+    "performance_handshake": true
+  },
+  "owner_observation": {
+    "waiting_screen": true
+  },
+  "diagnostics": {
+    "log_sha256": "b3d3fb73f71a23515d999eaa319f90f04e444725e211eebee5adb3df26bbf503",
+    "released": true,
+    "attack": 160,
+    "release": 64
+  },
+  "keybed": {
+    "sweep_notes": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96
+    ],
+    "chord": [
+      60,
+      64,
+      67
+    ],
+    "paired_attacks": 71,
+    "velocities": [
+      127
+    ],
+    "travel_ms": [
+      0
+    ],
+    "extra_first_contact_by_key": [
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      57,
+      58,
+      59,
+      60,
+      61,
+      null,
+      null,
+      null,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "slow_middle_c": {
+      "note_on": true,
+      "snapshots": [
+        {
+          "offset_ms": 0,
+          "first": "0000000001000000",
+          "second": "0000000001000000",
+          "down": "0000000001000000"
+        },
+        {
+          "offset_ms": 745,
+          "first": "0100000001000000",
+          "second": "0000000001000000",
+          "down": "0000000001000000"
+        },
+        {
+          "offset_ms": 8396,
+          "first": "0000000001000000",
+          "second": "0000000001000000",
+          "down": "0000000001000000"
+        },
+        {
+          "offset_ms": 9526,
+          "first": "0000000000000000",
+          "second": "0000000000000000",
+          "down": "0000000000000000"
+        }
+      ]
+    },
+    "slow_low_c": {
+      "note_on": false,
+      "snapshots": [
+        {
+          "offset_ms": 0,
+          "first": "0000000000000001",
+          "second": "0000000000000001",
+          "down": "0000000000000000"
+        },
+        {
+          "offset_ms": 1180,
+          "first": "0001000000000001",
+          "second": "0000000000000001",
+          "down": "0000000000000000"
+        },
+        {
+          "offset_ms": 6772,
+          "first": "0000000000000001",
+          "second": "0000000000000001",
+          "down": "0000000000000000"
+        },
+        {
+          "offset_ms": 8607,
+          "first": "0000000000000000",
+          "second": "0000000000000000",
+          "down": "0000000000000000"
+        }
+      ]
+    }
+  },
+  "pads": {
+    "paired_attacks": 9,
+    "order": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      1
+    ],
+    "notes": [
+      40,
+      41,
+      42,
+      43,
+      36,
+      37,
+      38,
+      39,
+      40
+    ],
+    "velocities": [
+      98,
+      105,
+      98,
+      96,
+      84,
+      65,
+      80,
+      44,
+      96
+    ],
+    "peaks": [
+      3155,
+      3389,
+      3155,
+      3083,
+      2700,
+      2108,
+      2567,
+      1410,
+      3072
+    ],
+    "max_before_pad_test": [
+      7,
+      9,
+      6,
+      8,
+      8,
+      9,
+      9,
+      8
+    ],
+    "held_pad_1_pressure": {
+      "minimum": 62,
+      "maximum": 121,
+      "distinct": 20
+    },
+    "reported_adc_faults": 0
+  }
+}
