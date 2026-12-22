@@ -1,0 +1,137 @@
+{
+  "firmware": "0.0.15",
+  "monitors": {
+    "download": {
+      "archive_sha256": "938af8dcd20ec6a4d84738c0569696ec67570b7a06cc329203a564bca3407299",
+      "product_id": 652,
+      "expected_bytes": 59920,
+      "compared_bytes": 59920,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516535,
+      "detached_us": 175169,
+      "connect_to_profile_us": 290500,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 937,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 397,
+      "total_bytes": 59920,
+      "first_full_ms": 71437,
+      "entering_app_ms": 71462
+    },
+    "mcc_log_sha256": "198cd25bbe5b95ce5670da8257b57f7d081d426d0cced83b4f9fdf3f6d24d4bc",
+    "edges_sha256": "26807cce69c575bd71e7afb82da4e627e26c342794cfd3e022456c3dbcbf8b9c",
+    "status_sha256": "e87c028f6d23524d15dd73203c859438ff38f01542d8e86256284cb1bec826cd",
+    "max_skew_us": 29,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "configuration_bytes": 101,
+    "refresh_hz": 30
+  },
+  "owner_observation": {
+    "awaiting_connection": true,
+    "played_chord": false
+  },
+  "row_delay_us": 12,
+  "desktop_rendering_included": false,
+  "optical_measurement": false,
+  "automatic": {
+    "log_sha256": "8d287bff77ed1ad4b36f09961b27b3746ac6afebec7861cf722f8ca1a8448306",
+    "scenes": [
+      {
+        "scene": "Menu",
+        "frames": 150,
+        "fps": 29.98,
+        "cycle_p95_us": 22584,
+        "worst_us": 23071,
+        "ack_gap_max_us": 37638,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.5,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true
+      },
+      {
+        "scene": "Meters",
+        "frames": 150,
+        "fps": 30.0,
+        "cycle_p95_us": 20930,
+        "worst_us": 21164,
+        "ack_gap_max_us": 35709,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.5,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true
+      },
+      {
+        "scene": "Full",
+        "frames": 150,
+        "fps": 15.78,
+        "cycle_p95_us": 65028,
+        "worst_us": 65849,
+        "ack_gap_max_us": 65960,
+        "missed_deadlines": 150,
+        "scans_per_s": 1002.5,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": false
+      }
+    ]
+  },
+  "playing": {
+    "log_sha256": "d813ba75e60f23bedd00038ca36c3867588512a59e2e3ced3e42bc53b20d63a3",
+    "scenes": [
+      {
+        "scene": "Meters",
+        "frames": 900,
+        "fps": 30.0,
+        "cycle_p95_us": 20834,
+        "worst_us": 21196,
+        "ack_gap_max_us": 35881,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.3,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true
+      }
+    ],
+    "dial_left": 13,
+    "dial_right": 10,
+    "fader_1_adc": [
+      0,
+      4095
+    ],
+    "key_attacks": [
+      {
+        "note": 60,
+        "velocity": 14,
+        "travel_ms": 95
+      },
+      {
+        "note": 60,
+        "velocity": 91,
+        "travel_ms": 9
+      },
+      {
+        "note": 60,
+        "velocity": 121,
+        "travel_ms": 3
+      }
+    ],
+    "key_releases": [
+      60,
+      60,
+      60
+    ]
+  }
+}

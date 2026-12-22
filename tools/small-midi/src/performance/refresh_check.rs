@@ -8,6 +8,7 @@ use crate::{
 };
 use anyhow::Context;
 
+mod playing;
 const COUNT: usize = 150;
 const PERIOD: Duration = Duration::from_nanos(1_000_000_000 / 30);
 
@@ -67,17 +68,17 @@ fn present(sequence: u32, pixels: [u8; 1024]) -> Vec<u8> {
     frame
 }
 
-pub(crate) fn run(device: &mut Device) -> Result<()> {
+pub(crate) fn run(device: &mut Device, playing: bool) -> Result<()> {
     device.request(HELLO)?;
     ensure!(device.refresh, "Requires SMALL refresh 0.0.15");
-    let result = measure(device);
+    let result = measure(device, playing);
     let released = device.request(HELLO);
     result?;
     released?;
     Ok(())
 }
 
-fn measure(device: &mut Device) -> Result<()> {
+fn measure(device: &mut Device, playing: bool) -> Result<()> {
     device.request(&present(1, image(Scene::Menu, 0)))?;
     ensure!(
         arm(device, settings(std::iter::empty())?)? == 0,
@@ -85,12 +86,19 @@ fn measure(device: &mut Device) -> Result<()> {
     );
     std::thread::sleep(Duration::from_millis(100));
     let mut passed = true;
-    for scene in [Scene::Menu, Scene::Meters, Scene::Full] {
+    let (scenes, count) = if playing {
+        playing::wait_for_dial(device)?;
+        (&[Scene::Meters][..], 900)
+    } else {
+        (&[Scene::Menu, Scene::Meters, Scene::Full][..], COUNT)
+    };
+    for &scene in scenes {
+        let mut motion = playing::Activity::default();
         // Do not count the transition into a different workload.
         let mut previous = image(scene, 0);
         device.request(&present(device.sequence + 1, previous))?;
-        let mut cycles = Vec::with_capacity(COUNT);
-        let mut intervals = Vec::with_capacity(COUNT);
+        let mut cycles = Vec::with_capacity(count);
+        let mut intervals = Vec::with_capacity(count);
         let mut misses = 0;
         let mut lost = 0;
         let mut invalid = 0;
@@ -98,22 +106,27 @@ fn measure(device: &mut Device) -> Result<()> {
         let scans = timing::scan_count(device)?;
         let start = Instant::now();
         let mut scheduled = start;
-        for step in 1..=COUNT {
+        for step in 1..=count {
             std::thread::sleep(scheduled.saturating_duration_since(Instant::now()));
             let begin = Instant::now();
             let next = image(scene, step);
-            device.request(&changed_pages(device.sequence + 1, &previous, &next))?;
+            let reply = device.request(&changed_pages(device.sequence + 1, &previous, &next))?;
             previous = next;
             let ack = Instant::now();
             if let Some(last) = last_ack.replace(ack) {
                 intervals.push(ack.duration_since(last));
             }
             LiveSurface::check_switches(device)?;
-            lost = NoteBatch::drain(&device.exchange_raw(EVENTS)?)?.lost;
-            controls::analog_sample(&device.exchange_raw(ANALOG)?)?.context("No ADC sample")?;
+            let batch = NoteBatch::drain(&device.exchange_raw(EVENTS)?)?;
+            lost = batch.lost;
+            let (_, analog) =
+                controls::analog_sample(&device.exchange_raw(ANALOG)?)?.context("No ADC sample")?;
             invalid |= controls::rotary_sample(&device.exchange_raw(ROTARY)?)?
                 .context("No encoder sample")?
                 .invalid;
+            if playing {
+                motion.observe(&reply[10..], &batch, analog[0]);
+            }
             let finished = Instant::now();
             cycles.push(finished.duration_since(begin));
             scheduled += PERIOD;
@@ -133,15 +146,18 @@ fn measure(device: &mut Device) -> Result<()> {
         let ok = misses == 0
             && lost == 0
             && invalid == 0
-            && intervals[COUNT - 2] <= Duration::from_millis(50)
+            && intervals[count - 2] <= Duration::from_millis(50)
             && fps >= 29.9
             && (990.0..=1010.0).contains(&scan_hz);
         println!(
-            "{scene:?} frames={COUNT} fps={fps:.2} cycle_p95_us={} worst_us={} ack_gap_max_us={} missed_deadlines={misses} scans_per_s={scan_hz:.1} lost={lost} invalid_encoders={invalid:x} pass={ok}",
-            cycles[(COUNT * 95).div_ceil(100) - 1].as_micros(),
-            cycles[COUNT - 1].as_micros(),
+            "{scene:?} frames={count} fps={fps:.2} cycle_p95_us={} worst_us={} ack_gap_max_us={} missed_deadlines={misses} scans_per_s={scan_hz:.1} lost={lost} invalid_encoders={invalid:x} pass={ok}",
+            cycles[(count * 95).div_ceil(100) - 1].as_micros(),
+            cycles[count - 1].as_micros(),
             intervals.last().unwrap().as_micros()
         );
+        if playing {
+            motion.report();
+        }
         passed &= ok;
     }
     ensure!(

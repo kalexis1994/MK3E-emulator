@@ -199,9 +199,10 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
-        Some("refresh-check") => {
-            performance::refresh_check::run(&mut Device::open(input, output)?)?
-        }
+        Some("refresh-check" | "refresh-play") => performance::refresh_check::run(
+            &mut Device::open(input, output)?,
+            mode.as_deref() == Some("refresh-play"),
+        )?,
         Some("frame-check") => performance::frame_check::run(&mut Device::open(input, output)?)?,
         Some("performance-check") => {
             let thresholds = performance::settings(std::env::args().skip(2))?;
@@ -217,7 +218,7 @@ fn main() -> Result<()> {
         )?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
         _ => bail!(
-            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, performance-check or bridge"
+            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, refresh-play, performance-check or bridge"
         ),
     }
     Ok(())
