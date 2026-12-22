@@ -5,17 +5,18 @@ A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The a
 ## Current controller workflow
 
 Use [0.0.17 display DMA](docs/small-dma.md) with the dedicated 61-key
-controller. The matching local bundle is in `out/desktop-small-017`.
-Launch **rackforge.exe** directly. Choose the automatic controller destination in **Settings
-→ Screen → SMALL output** in RackForge Desktop. Choose **Session** for
-live control or **Components** for isolated examples. The controller
-remains linked when changing pages. Turn the switch off to end the link.
+controller. Launch `../rackforge/dist/windows-x86_64/rackforge.exe`.
+Desktop connects automatically and starts in **Session**. Change the view
+under **Controllers → Package → Display source**. Musical inputs and
+parameter mappings stay live even in **Components**. Close Desktop before
+running standalone USB diagnostics. Replace the executable at this same
+path on the next build and keep the local profiles beside it.
 
 * `native-firmware/src` contains the on-device drivers and USB protocols.
 * [Build profiles](build_support/small_profile.rs) select cumulative firmware features.
 * [Reviewed releases](src/firmware/package_audit/small_midi/releases.rs) bind package names to firmware fingerprints.
 * `src/emulation/native_lcd` exercises the actual ARM image.
-* `tools/small-midi` provides standalone diagnostics and legacy protocol fixtures. Turn SMALL off before using the diagnostics. Desktop supervises the Arturia .rfcontroller, which owns USB in the sibling rfcontroller-arturia-keylab-essential-mk3 repository.
+* `tools/small-midi` provides standalone diagnostics and legacy protocol fixtures. Desktop supervises the Arturia .rfcontroller, which owns USB in the sibling rfcontroller-arturia-keylab-essential-mk3 repository.
 * `tests/fixtures` holds portable measurements. Local captures and firmware stay outside Git.
 
 Run `./verify-small.ps1` for offline checks of the default guest, the bridge
@@ -80,7 +81,7 @@ Choose **Custom Rust** to run the independent ARM guest. Switching away from Cus
 
 ## Custom Rust
 
-The ARM image draws its own RackForge monogram and **AWAITING CONNECTION** on boot. To connect the emulator, enable **SMALL output** in **Settings → Screen**. The link reconnects automatically while the workspace and the **Custom Rust** tab remain open. Switching the output off restores the native screen. See [SMALL link v1](docs/small-link.md) for packet details.
+The ARM image draws its own RackForge monogram and **AWAITING CONNECTION** on boot. The physical controller connects automatically. Emulator diagnostics use the separate local emulator connection. Closing it restores the native screen. See [SMALL link v1](docs/small-link.md) for packet details.
 
 Start with **Components** for an isolated test. Press 4 in Studio, rotate the encoder to Parametric EQ, press it and try the four illuminated soft keys. The LCD follows the selected SMALL source. **Session**, **Live mixer**, **Live clips**, **Patterns** and **Master FX** can change the live host. Left/Right turn the dial, Enter presses it, 1 through 4 press the corresponding keys and Esc maps to 4 while linked. Hold a key for 650 ms to send its long gesture.
 
