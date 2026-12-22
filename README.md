@@ -253,3 +253,9 @@ Use `--firmware PATH` to select another copy of the same package and `--output D
 Layers execute in order. Coordinates start at the top left and cover x 0–127 and y 0–63. Fonts are `small` (11 px) and `large` (15 px). The editor accepts up to 256 layers, 1–64 printable ASCII characters per string and rectangles of at least 2 × 2 pixels. Firmware clipping applies to text.
 
 The scene format replaces the prototype's positional arrays. The [architecture guide](docs/architecture.md) describes the module boundaries. The [firmware map](docs/firmware-map.md) records observed behavior and assumptions.
+
+## License
+
+This project's original code is licensed under the [GNU General Public
+License, version 3 only](LICENSE) (`GPL-3.0-only`). Third-party dependencies
+retain their respective licenses. This project is distributed without warranty.
