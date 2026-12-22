@@ -50,3 +50,51 @@ pub fn report(reply: &mut [u8; 36]) -> usize {
     }
     22
 }
+
+#[cfg(display_dma)]
+pub use details::*;
+
+#[cfg(display_dma)]
+mod details {
+    use super::*;
+    static DECODE: AtomicU32 = AtomicU32::new(0);
+    static SPANS: AtomicU32 = AtomicU32::new(0);
+    static BYTES: AtomicU32 = AtomicU32::new(0);
+    static FALLBACKS: AtomicU32 = AtomicU32::new(0);
+    static ERRORS: AtomicU32 = AtomicU32::new(0);
+
+    fn add(counter: &AtomicU32, n: u32) {
+        counter.store(counter.load(Relaxed).wrapping_add(n), Relaxed);
+    }
+
+    pub fn decode_packet(wire: &[u8], output: &mut [u8]) -> Option<usize> {
+        let start = now();
+        let len = crate::packed_frame::decode_packet(wire, output)?;
+        if matches!(output[3], 3 | crate::refresh_protocol::PATCH) {
+            add(&DECODE, now().wrapping_sub(start));
+        }
+        Some(len)
+    }
+
+    pub fn dma_span(n: u32) {
+        add(&SPANS, 1);
+        add(&BYTES, n);
+    }
+    pub fn fallback() {
+        add(&FALLBACKS, 1);
+    }
+    pub fn dma_error() {
+        add(&ERRORS, 1);
+    }
+
+    pub fn dma_report(reply: &mut [u8; 36]) -> usize {
+        reply[..6].copy_from_slice(b"RF\x01\x20\x14\0");
+        for (field, counter) in reply[6..26]
+            .chunks_exact_mut(4)
+            .zip([&DECODE, &SPANS, &BYTES, &FALLBACKS, &ERRORS])
+        {
+            field.copy_from_slice(&counter.load(Relaxed).to_le_bytes());
+        }
+        26
+    }
+}

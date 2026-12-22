@@ -447,6 +447,7 @@ pub(super) fn receive(cpu: &mut Cpu<'_>) -> Result<Vec<u8>> {
                         | "controls"
                         | "refresh"
                         | "stream"
+                        | "dma"
                 )
             ) {
                 64

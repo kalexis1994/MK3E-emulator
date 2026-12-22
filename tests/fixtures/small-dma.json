@@ -1,0 +1,300 @@
+{
+  "firmware": "0.0.17",
+  "monitors": {
+    "download": {
+      "archive_sha256": "6799e746afb4d7a2b7dcf957eb6137988dd07c9e0ca6312d6b8d30777a019dc2",
+      "product_id": 652,
+      "expected_bytes": 63768,
+      "compared_bytes": 63768,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516878,
+      "detached_us": 174422,
+      "connect_to_profile_us": 289966,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 997,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 420,
+      "total_bytes": 63768,
+      "first_full_ms": 138339,
+      "entering_app_ms": 138365
+    },
+    "mcc_log_sha256": "69eab1082fc11ee91d61abffabc01a11d0f0b8e7599cd0e083ed6b9c944ff068",
+    "edges_sha256": "2e18a54314d6a4f5db907392ef8afdc743a42e50fc9aac12f46fbb09d05ae521",
+    "status_sha256": "bde81e083d091377026bbff694b440e5f0b790a32f341edad1ebc19945c493ae",
+    "max_skew_us": 24,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "configuration_bytes": 101,
+    "refresh_hz": 30
+  },
+  "owner_observation": {
+    "awaiting_connection": true
+  },
+  "row_delay_us": 12,
+  "desktop_rendering_included": false,
+  "optical_measurement": false,
+  "automatic": {
+    "log_sha256": "0e98af2577f7ab1ef746cfafdc05805a1028b9c2320612d80e4b5d0498e93a4a",
+    "scenes": [
+      {
+        "scene": "Menu",
+        "frames": 150,
+        "fps": 29.99,
+        "cycle_p95_us": 15511,
+        "worst_us": 15907,
+        "ack_gap_max_us": 35915,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.1,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true,
+        "host_mean_ms": {
+          "image_to_ack": 7.498,
+          "controls": 6.624
+        },
+        "device_mean_ticks": {
+          "usb_out": 0.0,
+          "after_out": 3.027,
+          "lcd_with_scans": 2.973
+        },
+        "dma": {
+          "decode_mean_ticks": 0.807,
+          "dma_spans": 510,
+          "dma_bytes": 65280,
+          "fallbacks": 0,
+          "errors": 0
+        }
+      },
+      {
+        "scene": "Meters",
+        "frames": 150,
+        "fps": 30.0,
+        "cycle_p95_us": 17171,
+        "worst_us": 17351,
+        "ack_gap_max_us": 35082,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.1,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true,
+        "host_mean_ms": {
+          "image_to_ack": 9.677,
+          "controls": 6.692
+        },
+        "device_mean_ticks": {
+          "usb_out": 0.26,
+          "after_out": 4.593,
+          "lcd_with_scans": 3.867
+        },
+        "dma": {
+          "decode_mean_ticks": 0.387,
+          "dma_spans": 450,
+          "dma_bytes": 25990,
+          "fallbacks": 0,
+          "errors": 0
+        }
+      },
+      {
+        "scene": "Full",
+        "frames": 150,
+        "fps": 30.0,
+        "cycle_p95_us": 30725,
+        "worst_us": 31109,
+        "ack_gap_max_us": 34023,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.1,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true,
+        "host_mean_ms": {
+          "image_to_ack": 23.549,
+          "controls": 6.608
+        },
+        "device_mean_ticks": {
+          "usb_out": 6.24,
+          "after_out": 8.833,
+          "lcd_with_scans": 7.113
+        },
+        "dma": {
+          "decode_mean_ticks": 2.987,
+          "dma_spans": 1200,
+          "dma_bytes": 153600,
+          "fallbacks": 0,
+          "errors": 0
+        }
+      }
+    ]
+  },
+  "playing": {
+    "log_sha256": "b5fdd024aa2c339b9226e0a6c4cc6a9034d981c551c4ebe788e860b86febb62a",
+    "scenes": [
+      {
+        "scene": "Full",
+        "frames": 900,
+        "fps": 30.0,
+        "cycle_p95_us": 30947,
+        "worst_us": 33102,
+        "ack_gap_max_us": 35614,
+        "missed_deadlines": 1,
+        "scans_per_s": 1002.1,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": false,
+        "host_mean_ms": {
+          "image_to_ack": 23.535,
+          "controls": 6.621
+        },
+        "device_mean_ticks": {
+          "usb_out": 6.223,
+          "after_out": 8.849,
+          "lcd_with_scans": 7.161
+        },
+        "dma": {
+          "decode_mean_ticks": 2.99,
+          "dma_spans": 7200,
+          "dma_bytes": 921600,
+          "fallbacks": 0,
+          "errors": 0
+        }
+      }
+    ],
+    "dial_left": 10,
+    "dial_right": 6,
+    "fader_1_adc": [
+      0,
+      4095
+    ],
+    "key_attacks": [
+      {
+        "note": 60,
+        "velocity": 13,
+        "travel_ms": 120
+      },
+      {
+        "note": 60,
+        "velocity": 82,
+        "travel_ms": 12
+      },
+      {
+        "note": 60,
+        "velocity": 127,
+        "travel_ms": 2
+      },
+      {
+        "note": 64,
+        "velocity": 121,
+        "travel_ms": 3
+      },
+      {
+        "note": 60,
+        "velocity": 115,
+        "travel_ms": 4
+      },
+      {
+        "note": 67,
+        "velocity": 115,
+        "travel_ms": 4
+      }
+    ],
+    "key_releases": [
+      60,
+      60,
+      60,
+      60,
+      64,
+      67
+    ]
+  },
+  "paced_automatic": {
+    "log_sha256": "a399529691f6ecaebfd1198927a84f0d2da8a93c0b147e3639bb56fe3bc75c54",
+    "scenes": [
+      {
+        "scene": "Full",
+        "frames": 900,
+        "fps": 29.95,
+        "cycle_p95_us": 31410,
+        "worst_us": 53832,
+        "ack_gap_max_us": 56205,
+        "missed_deadlines": 3,
+        "scans_per_s": 1002.2,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": false,
+        "host_mean_ms": {
+          "image_to_ack": 23.734,
+          "controls": 7.182
+        },
+        "device_mean_ticks": {
+          "usb_out": 6.202,
+          "after_out": 8.831,
+          "lcd_with_scans": 7.087
+        },
+        "dma": {
+          "decode_mean_ticks": 2.992,
+          "dma_spans": 7200,
+          "dma_bytes": 921600,
+          "fallbacks": 0,
+          "errors": 0
+        },
+        "pacing": {
+          "max_start_delay_us": 165,
+          "worst_including_delay_us": 53832
+        }
+      }
+    ]
+  },
+  "instrumented_automatic": {
+    "log_sha256": "93f6de76dc83ce19c47c72d2b38f27130c4bdc2758d0308f7f4f21f57f998065",
+    "scenes": [
+      {
+        "scene": "Full",
+        "frames": 900,
+        "fps": 30.0,
+        "cycle_p95_us": 31707,
+        "worst_us": 32358,
+        "ack_gap_max_us": 34176,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.4,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true,
+        "host_mean_ms": {
+          "image_to_ack": 23.729,
+          "controls": 7.331
+        },
+        "device_mean_ticks": {
+          "usb_out": 6.171,
+          "after_out": 8.873,
+          "lcd_with_scans": 7.077
+        },
+        "dma": {
+          "decode_mean_ticks": 2.993,
+          "dma_spans": 7200,
+          "dma_bytes": 921600,
+          "fallbacks": 0,
+          "errors": 0
+        },
+        "pacing": {
+          "max_start_delay_us": 189,
+          "worst_including_delay_us": 32358
+        },
+        "slowest": {
+          "frame": 24,
+          "start_delay_us": 0,
+          "image_to_ack_us": 24181,
+          "controls_us": 8176
+        }
+      }
+    ]
+  }
+}

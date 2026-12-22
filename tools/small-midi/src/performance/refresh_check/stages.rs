@@ -15,6 +15,7 @@ fn counters(reply: &[u8]) -> Result<[u32; 4]> {
 
 pub(super) struct Measurement {
     initial: Option<[u32; 4]>,
+    dma: Option<dma::Counters>,
     display: Duration,
     controls: Duration,
     frames: u32,
@@ -29,6 +30,11 @@ impl Measurement {
         };
         Ok(Self {
             initial,
+            dma: if device.dma {
+                Some(dma::Counters::read(device)?)
+            } else {
+                None
+            },
             display: Duration::ZERO,
             controls: Duration::ZERO,
             frames: 0,
@@ -41,7 +47,7 @@ impl Measurement {
         self.frames += 1;
     }
 
-    pub(super) fn report(self, device: &mut Device) -> Result<()> {
+    pub(super) fn report(self, device: &mut Device, scene: Scene) -> Result<()> {
         let frames = f64::from(self.frames);
         println!(
             "Host means in ms: image_to_ack={:.3} controls={:.3}",
@@ -63,6 +69,11 @@ impl Measurement {
                 prepare as f64 / frames,
                 paint as f64 / frames
             );
+        }
+        if let Some(initial) = self.dma {
+            let sample = dma::Counters::read(device)?.since(initial);
+            sample.report(self.frames);
+            sample.validate(scene, self.frames)?;
         }
         Ok(())
     }

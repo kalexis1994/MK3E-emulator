@@ -1,6 +1,8 @@
 # MK3E-emulator · Engineering handoff
 
-**Start here.** [0.0.16 stream](docs/small-stream.md) is installed on the KeyLab and verified in the emulator. The [hardware trial](tests/fixtures/small-stream.json) measured 29.98 FPS for menus, 30 FPS for meters and 21.79 FPS for raw frames. The 900-frame raw playing test reached 21.78 FPS with no reported scan losses. Measure decoding and LCD work next. The matching Desktop and bridge in `out/desktop-small-016` also support 0.0.15 and contextual key lights.
+**Start here.** [0.0.17 display DMA](docs/small-dma.md) is installed. Use the matching bridge and Desktop in `out/desktop-small-017`. The [hardware trial](tests/fixtures/small-dma.json) averaged 30.00 ACK/s with full frames while playing. All six note attacks and releases, dial and fader arrived at the host. One of 900 cycles missed its deadline. The automatic 900-frame follow-ups missed three and zero respectively. No lost events or DMA faults. The final run passed, but repeatable zero misses under load and the end-to-end Desktop rate remain open. Run `refresh-full-check` with Desktop closed for per-stage timing of the slowest cycle. No reflash needed.
+
+**Previous baseline.** [0.0.16 stream](docs/small-stream.md) was tested on the KeyLab and in the emulator. The [hardware trial](tests/fixtures/small-stream.json) measured 29.98 FPS for menus, 30 FPS for meters and 21.79 FPS for raw frames. The 900-frame raw playing test reached 21.78 FPS with no reported scan losses. The matching Desktop and bridge in `out/desktop-small-016` also support 0.0.15 and contextual key lights.
 
 **Earlier baseline.** [0.0.15 refresh](docs/small-refresh.md). The three monitors confirmed the upload and reconnection. The bridge sustained 30 FPS through 900 meter updates with the owner playing. No reported scan losses. Uncompressed full frames ran at 15.78 FPS. See the [hardware record](tests/fixtures/small-refresh.json).
 

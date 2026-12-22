@@ -224,6 +224,10 @@ impl PanelSession {
 use crate::performance::exchange as performance_request;
 #[cfg(streaming_midi)]
 fn performance_request(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
+    #[cfg(display_dma)]
+    if packet == crate::refresh_protocol::DMA_TIMING {
+        return Some(crate::frame_timing::dma_report(reply));
+    }
     if packet == crate::refresh_protocol::FRAME_TIMING {
         return Some(crate::frame_timing::report(reply));
     }

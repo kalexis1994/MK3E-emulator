@@ -217,3 +217,6 @@ mod control_protocol;
 mod refresh_protocol;
 #[cfg(streaming_midi)]
 mod frame_timing;
+
+#[cfg(display_dma)]
+mod packed_frame;

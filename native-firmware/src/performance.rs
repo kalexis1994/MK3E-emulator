@@ -127,5 +127,7 @@ mod controls;
 pub use crate::control_protocol::CAPABILITIES;
 #[cfg(all(fast_refresh, not(streaming_midi)))]
 pub use crate::refresh_protocol::CAPABILITIES;
-#[cfg(streaming_midi)]
+#[cfg(display_dma)]
+pub use crate::refresh_protocol::DMA_CAPABILITIES as CAPABILITIES;
+#[cfg(all(streaming_midi, not(display_dma)))]
 pub use crate::refresh_protocol::STREAM_CAPABILITIES as CAPABILITIES;

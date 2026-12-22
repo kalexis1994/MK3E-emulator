@@ -5,6 +5,9 @@ use RegisterARM::{PC, PRIMASK};
 
 fn during_redraw(cpu: &mut Cpu<'_>) -> Result<()> {
     cpu.get_data_mut().bus.polls = 0;
+    let dma = option_env!("RF_SMALL_MIDI") == Some("dma");
+    cpu.get_data_mut().lcd_dma.delay_for_scans = dma;
+    let mut active_preemptions = 0;
     let mut samples = 0;
     for _ in 0..5000 {
         let pc = cpu.reg_read(PC)?;
@@ -14,10 +17,22 @@ fn during_redraw(cpu: &mut Cpu<'_>) -> Result<()> {
         }
         if cpu.reg_read(PC)? == PARK {
             assert_eq!(samples, 24);
+            cpu.get_data_mut().lcd_dma.delay_for_scans = false;
+            if dma {
+                assert_eq!(active_preemptions, 8);
+            }
             cpu.reg_write(PC, WAKE)?;
             return interrupt::service(cpu);
         }
-        if cpu.get_data().bus.transfers.len() > samples && cpu.reg_read(PRIMASK)? == 0 {
+        // Place one of the three ticks per page inside the active DMA wait.
+        let pixel_tick = dma && samples % 3 == 2;
+        let ready = if pixel_tick {
+            cpu.get_data().lcd_dma.remaining != 0 && cpu.get_data().bus.transfers.len() == samples
+        } else {
+            cpu.get_data().bus.transfers.len() > samples
+        };
+        if ready && cpu.reg_read(PRIMASK)? == 0 {
+            active_preemptions += usize::from(pixel_tick);
             match samples {
                 0 => music::contacts(cpu, 24, true, false)?,
                 10 => music::contacts(cpu, 24, true, true)?,
@@ -111,7 +126,7 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     assert_eq!(exchange(cpu, &patch, false)?, b"RF\x01\xff\0\0");
     assert_eq!(cpu.get_data().bus.transfers.len(), 24); // waiting screen only
     cpu.get_data_mut().adc.sliders = [0; 11];
-    if option_env!("RF_SMALL_MIDI") == Some("stream") {
+    if matches!(option_env!("RF_SMALL_MIDI"), Some("stream" | "dma")) {
         verify_stream(cpu)?;
     }
     Ok(())

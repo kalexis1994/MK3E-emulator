@@ -15,7 +15,7 @@ mod refresh_protocol;
 fn controls_profile() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("controls" | "refresh" | "stream")
+        Some("controls" | "refresh" | "stream" | "dma")
     )
 }
 mod row_settling;
@@ -26,12 +26,14 @@ pub(in crate::emulation::native_lcd) use timing::RowClock;
 pub(super) fn selected() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("performance" | "velocity" | "controls" | "refresh" | "stream")
+        Some("performance" | "velocity" | "controls" | "refresh" | "stream" | "dma")
     )
 }
 
 pub(super) fn capabilities() -> &'static [u8] {
-    if option_env!("RF_SMALL_MIDI") == Some("stream") {
+    if option_env!("RF_SMALL_MIDI") == Some("dma") {
+        refresh_protocol::DMA_CAPABILITIES
+    } else if option_env!("RF_SMALL_MIDI") == Some("stream") {
         refresh_protocol::STREAM_CAPABILITIES
     } else if option_env!("RF_SMALL_MIDI") == Some("refresh") {
         refresh_protocol::CAPABILITIES
@@ -51,7 +53,7 @@ fn ticks(cpu: &mut Cpu<'_>, count: usize) -> Result<()> {
     Ok(())
 }
 
-fn start(cpu: &mut Cpu<'_>) -> Result<()> {
+pub(super) fn start(cpu: &mut Cpu<'_>) -> Result<()> {
     assert_eq!(exchange(cpu, HELLO, false)?, capabilities());
     let settings = Thresholds {
         attack: 160,
@@ -225,7 +227,7 @@ fn verify_recovery(cpu: &mut Cpu<'_>) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
+pub(super) fn verify(cpu: &mut Cpu<'_>, stall_dma: bool) -> Result<()> {
     adc::install(cpu)?;
     if timing::selected() {
         timing::install(cpu)?;
@@ -252,7 +254,10 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     verify_recovery(cpu)?;
     if controls_profile() {
         controls::verify(cpu)?;
-        if matches!(option_env!("RF_SMALL_MIDI"), Some("refresh" | "stream")) {
+        if matches!(
+            option_env!("RF_SMALL_MIDI"),
+            Some("refresh" | "stream" | "dma")
+        ) {
             refresh::verify(cpu)?;
         }
     }
@@ -280,6 +285,9 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     enumerate(cpu)?;
     ticks(cpu, 1)?;
     assert_eq!(exchange(cpu, CONTACTS, false)?, reject);
+    if matches!(option_env!("RF_SMALL_MIDI"), Some("stream" | "dma")) {
+        super::redraw_cost::verify(cpu, stall_dma)?;
+    }
     if timing::selected() {
         timing::verify_stall(cpu)?;
     }

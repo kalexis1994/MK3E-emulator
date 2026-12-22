@@ -9,6 +9,7 @@ mod entry_probe;
 pub use entry_probe::check_entry_signal;
 mod interrupt;
 mod led_bus;
+mod pixel_dma;
 mod music;
 mod rehearsal;
 #[cfg(test)]
@@ -87,6 +88,7 @@ struct State {
     contacts: [u16; 16],
     contact_row: Option<usize>,
     scans: u64,
+    lcd_dma: pixel_dma::Engine,
     led_frames: u64,
     led_colors: Option<[super::Rgb; 36]>,
     bus: Bus,
@@ -125,13 +127,20 @@ fn check_configuration(cpu: &Cpu<'_>) -> Result<()> {
 
 fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u32) -> Result<()> {
     let fault = cpu.get_data().fault;
+    if option_env!("RF_SMALL_MIDI") == Some("dma")
+        && pixel_dma::access(cpu, kind, address, width, value)?
+    {
+        return Ok(());
+    }
     if kind == MemType::READ {
         match address {
             0x5000_0c10
                 if option_env!("RF_SMALL_MIDI") == Some("surface")
                     || (matches!(
                         option_env!("RF_SMALL_MIDI"),
-                        Some("performance" | "velocity" | "controls" | "refresh" | "stream")
+                        Some(
+                            "performance" | "velocity" | "controls" | "refresh" | "stream" | "dma"
+                        )
                     ) && cpu.get_data().contact_row.is_none()) =>
             {
                 ensure!(
@@ -214,7 +223,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         0x5000_0818 | 0x5000_0828
             if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("controls" | "refresh" | "stream")
+                Some("controls" | "refresh" | "stream" | "dma")
             ) && value & 0xf800 != 0 =>
         {
             ensure!(width == 4 && value & !0xf800 == 0, "Invalid encoder mask");
@@ -281,6 +290,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
                         | "controls"
                         | "refresh"
                         | "stream"
+                        | "dma"
                 )
             ) {
                 256
@@ -292,7 +302,15 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         SET | CLEAR
             if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("surface" | "performance" | "velocity" | "controls" | "refresh" | "stream")
+                Some(
+                    "surface"
+                        | "performance"
+                        | "velocity"
+                        | "controls"
+                        | "refresh"
+                        | "stream"
+                        | "dma"
+                )
             ) && value.is_power_of_two()
                 && value & 0xf800 != 0 =>
         {

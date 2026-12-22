@@ -73,7 +73,7 @@ impl DisplayLink {
             if (i + 1) * 4 != data.len() {
                 return None;
             }
-            let size = decode(&self.wire[..len], &mut self.packet)?;
+            let size = decode_packet(&self.wire[..len], &mut self.packet)?;
             if self.packet[..size] == *b"RF\x01\x01\0\0" {
                 self.disconnect(now);
             }
@@ -163,3 +163,8 @@ impl DisplayLink {
         self.receive(data, reply, now)
     }
 }
+
+#[cfg(display_dma)]
+use crate::frame_timing::decode_packet;
+#[cfg(not(display_dma))]
+use crate::small_wire::decode as decode_packet;

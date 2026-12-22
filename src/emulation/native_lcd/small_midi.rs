@@ -1,6 +1,7 @@
 //! Run the dedicated display guest through real Thumb reset, USB IRQs and SPI.
 use super::*;
 mod panel;
+mod redraw_cost;
 pub(super) mod performance;
 mod surface;
 #[path = "../../../native-firmware/src/small_wire.rs"]
@@ -8,7 +9,16 @@ mod wire;
 fn panel_profile() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("panel" | "surface" | "performance" | "velocity" | "controls" | "refresh" | "stream")
+        Some(
+            "panel"
+                | "surface"
+                | "performance"
+                | "velocity"
+                | "controls"
+                | "refresh"
+                | "stream"
+                | "dma"
+        )
     )
 }
 
@@ -156,6 +166,7 @@ fn verify_small_midi_display() -> Result<()> {
                     | "controls"
                     | "refresh"
                     | "stream"
+                    | "dma"
             )
         ) && cfg!(feature = "private-usb-test"),
         "Wrong profile"
@@ -182,7 +193,7 @@ fn verify_small_midi_display() -> Result<()> {
             surface::verify_surface(&mut cpu)?;
         }
         if performance::selected() {
-            performance::verify(&mut cpu)?;
+            performance::verify(&mut cpu, fill == 0xa5)?;
         }
         waiting.save_preview(&output.join("waiting.png"))?;
         if output.join("preview.bin").is_file() {

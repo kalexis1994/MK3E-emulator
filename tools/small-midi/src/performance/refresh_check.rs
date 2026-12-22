@@ -8,6 +8,8 @@ use crate::{
 };
 use anyhow::Context;
 
+mod dma;
+mod pacing;
 mod playing;
 mod stages;
 const COUNT: usize = 150;
@@ -70,22 +72,23 @@ fn present(sequence: u32, pixels: [u8; 1024]) -> Vec<u8> {
 }
 
 pub(crate) fn run(device: &mut Device, command: &str) -> Result<()> {
-    let live_scene = match command {
-        "refresh-check" => None,
-        "refresh-play" => Some(Scene::Meters),
-        "refresh-full-play" => Some(Scene::Full),
+    let (scenes, count, playing): (&[Scene], _, _) = match command {
+        "refresh-check" => (&[Scene::Menu, Scene::Meters, Scene::Full], COUNT, false),
+        "refresh-full-check" => (&[Scene::Full], 900, false),
+        "refresh-play" => (&[Scene::Meters], 900, true),
+        "refresh-full-play" => (&[Scene::Full], 900, true),
         _ => anyhow::bail!("Unknown refresh workload"),
     };
     device.request(HELLO)?;
-    ensure!(device.refresh, "Requires SMALL refresh 0.0.15");
-    let result = measure(device, live_scene);
+    ensure!(device.refresh, "Requires SMALL refresh 0.0.15 or newer");
+    let result = measure(device, scenes, count, playing);
     let released = device.request(HELLO);
     result?;
     released?;
     Ok(())
 }
 
-fn measure(device: &mut Device, live_scene: Option<Scene>) -> Result<()> {
+fn measure(device: &mut Device, scenes: &[Scene], count: usize, playing: bool) -> Result<()> {
     device.request(&present(1, image(Scene::Menu, 0)))?;
     ensure!(
         arm(device, settings(std::iter::empty())?)? == 0,
@@ -93,32 +96,26 @@ fn measure(device: &mut Device, live_scene: Option<Scene>) -> Result<()> {
     );
     std::thread::sleep(Duration::from_millis(100));
     let mut passed = true;
-    let playing = live_scene.is_some();
-    let (scenes, count) = if let Some(scene) = live_scene.as_ref() {
+    if playing {
         playing::wait_for_dial(device)?;
-        println!("Measuring 900 {scene:?} frames");
-        (std::slice::from_ref(scene), 900)
-    } else {
-        (&[Scene::Menu, Scene::Meters, Scene::Full][..], COUNT)
-    };
+    }
     for &scene in scenes {
+        println!("Measuring {count} {scene:?} frames");
         let mut motion = playing::Activity::default();
         // Do not count the transition into a different workload.
         let mut previous = image(scene, 0);
         device.request(&present(device.sequence + 1, previous))?;
         let mut cycles = Vec::with_capacity(count);
         let mut intervals = Vec::with_capacity(count);
-        let mut misses = 0;
         let mut lost = 0;
         let mut invalid = 0;
         let mut last_ack = None;
         let mut stages = stages::Measurement::start(device)?;
         let scans = timing::scan_count(device)?;
         let start = Instant::now();
-        let mut scheduled = start;
+        let mut pacing = pacing::Pacing::new(start);
         for step in 1..=count {
-            std::thread::sleep(scheduled.saturating_duration_since(Instant::now()));
-            let begin = Instant::now();
+            let begin = pacing.wait_for_start();
             let next = image(scene, step);
             let reply = device.request(&changed_pages(device.sequence + 1, &previous, &next))?;
             previous = next;
@@ -140,13 +137,9 @@ fn measure(device: &mut Device, live_scene: Option<Scene>) -> Result<()> {
             let finished = Instant::now();
             cycles.push(finished.duration_since(begin));
             stages.observe(begin, ack, finished);
-            scheduled += PERIOD;
-            if finished > scheduled {
-                misses += 1;
-                // Never catch up by bursting through overdue frames.
-                scheduled = finished;
-            }
+            pacing.finish(step, begin, ack, finished);
         }
+        let misses = pacing.misses;
         let completed = timing::scan_count(device)?
             .checked_sub(scans)
             .context("Scanner restarted")?;
@@ -166,7 +159,8 @@ fn measure(device: &mut Device, live_scene: Option<Scene>) -> Result<()> {
             cycles[count - 1].as_micros(),
             intervals.last().unwrap().as_micros()
         );
-        stages.report(device)?;
+        stages.report(device, scene)?;
+        pacing.report();
         if playing {
             motion.report();
         }

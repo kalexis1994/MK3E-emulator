@@ -184,7 +184,7 @@ impl Panel {
             self.send(false, &[0xb0 + page as u8])?;
             self.send(false, &[0x10 | (column >> 4), column & 15])?;
             let offset = page * WIDTH;
-            self.send(
+            self.send_span(
                 true,
                 &pixels[offset + start as usize..offset + end as usize],
             )?;
@@ -225,5 +225,20 @@ impl Panel {
         }
         self.bytes += bytes.len() as u16;
         self.wait(BUSY, 0, Fault::Busy)
+    }
+}
+
+#[cfg(display_dma)]
+mod pixel_dma;
+
+#[cfg(fast_refresh)]
+impl Panel {
+    #[inline(always)]
+    fn send_span(&mut self, data: bool, bytes: &[u8]) -> Result<(), Fault> {
+        #[cfg(display_dma)]
+        if bytes.len() >= pixel_dma::MIN_SPAN && pixel_dma::available() {
+            return pixel_dma::send(self, bytes);
+        }
+        self.send(data, bytes)
     }
 }

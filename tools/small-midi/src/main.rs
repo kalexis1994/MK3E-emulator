@@ -14,7 +14,12 @@ mod frame_patch;
 mod frame_route;
 mod gallery;
 mod mapping;
+#[cfg(test)]
+#[path = "../../../native-firmware/src/packed_frame.rs"]
+mod packed_frame;
 mod panel_check;
+#[cfg(test)]
+use wire as small_wire;
 #[path = "../../../native-firmware/src/panel_protocol.rs"]
 #[allow(dead_code)]
 mod panel_protocol;
@@ -56,6 +61,7 @@ struct Device {
     controls: bool,
     refresh: bool,
     stream: bool,
+    dma: bool,
     base: frame_patch::CommittedFrame,
 }
 impl Device {
@@ -103,6 +109,7 @@ impl Device {
             controls: false,
             refresh: false,
             stream: false,
+            dma: false,
             base: Default::default(),
         })
     }
@@ -135,7 +142,8 @@ impl Device {
         if packet == HELLO {
             self.base = Default::default();
             self.sequence = 0;
-            self.stream = reply == refresh_protocol::STREAM_CAPABILITIES;
+            self.dma = reply == refresh_protocol::DMA_CAPABILITIES;
+            self.stream = self.dma || reply == refresh_protocol::STREAM_CAPABILITIES;
             self.refresh = self.stream || reply == refresh_protocol::CAPABILITIES;
             self.controls = self.refresh || reply == control_protocol::CAPABILITIES;
             self.adjustable_settling = self.controls || reply == settling_protocol::CAPABILITIES;
@@ -202,9 +210,10 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
-        Some(command @ ("refresh-check" | "refresh-play" | "refresh-full-play")) => {
-            performance::refresh_check::run(&mut Device::open(input, output)?, command)?
-        }
+        Some(
+            command @ ("refresh-check" | "refresh-full-check" | "refresh-play"
+            | "refresh-full-play"),
+        ) => performance::refresh_check::run(&mut Device::open(input, output)?, command)?,
         Some("frame-check") => performance::frame_check::run(&mut Device::open(input, output)?)?,
         Some("performance-check") => {
             let thresholds = performance::settings(std::env::args().skip(2))?;
@@ -220,7 +229,7 @@ fn main() -> Result<()> {
         )?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
         _ => bail!(
-            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, refresh-play, refresh-full-play, performance-check or bridge"
+            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, refresh-full-check, refresh-play, refresh-full-play, performance-check or bridge"
         ),
     }
     Ok(())
@@ -244,3 +253,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod packed_frame_tests;

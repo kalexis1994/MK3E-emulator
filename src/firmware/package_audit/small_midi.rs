@@ -37,6 +37,10 @@ const CONTROLS_REPLAY_FINGERPRINT: &str =
 const REFRESH_FINGERPRINT: &str =
     "71ab22c15a728843dfbc8c3872ab14328079e69ac512f8cddcaae825ef9b9d03";
 const STREAM_FINGERPRINT: &str = "fabefe339cbd034a2b660e4178b95ada035a4f19a200c836cedbaf342f777b87";
+const DMA_FINGERPRINT: &str = "1d051f3846701b60c89db868161ca8af86388ebc6557f60bb0cfac41a405488b";
+fn dma_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("dma")
+}
 fn stream_profile() -> bool {
     option_env!("RF_SMALL_MIDI") == Some("stream")
 }
@@ -67,7 +71,8 @@ pub(crate) struct DisplayPackage {
 impl DisplayPackage {
     pub(crate) fn save(self) -> Result<()> {
         ensure!(
-            (stream_profile() && digest(&self.application) == STREAM_FINGERPRINT)
+            (dma_profile() && digest(&self.application) == DMA_FINGERPRINT)
+                || (stream_profile() && digest(&self.application) == STREAM_FINGERPRINT)
                 || (refresh_profile() && digest(&self.application) == REFRESH_FINGERPRINT)
                 || (controls_profile() && digest(&self.application) == CONTROLS_FINGERPRINT)
                 || (velocity_profile() && digest(&self.application) == VELOCITY_FINGERPRINT)
@@ -77,7 +82,9 @@ impl DisplayPackage {
                 || digest(&self.application) == DISPLAY_FINGERPRINT,
             "Use the preserved package for historical SMALL profiles"
         );
-        let output = Path::new(if stream_profile() {
+        let output = Path::new(if dma_profile() {
+            "out/small-dma-017"
+        } else if stream_profile() {
             "out/small-stream-016"
         } else if refresh_profile() {
             "out/small-refresh-015"
@@ -95,7 +102,9 @@ impl DisplayPackage {
             "out/small-midi-009"
         });
         std::fs::create_dir_all(output)?;
-        let path = output.join(if stream_profile() {
+        let path = output.join(if dma_profile() {
+            "RackForge-61-DMA-0.0.17.kle3"
+        } else if stream_profile() {
             "RackForge-61-STREAM-0.0.16.kle3"
         } else if refresh_profile() {
             "RackForge-61-REFRESH-0.0.15.kle3"
@@ -122,7 +131,13 @@ impl DisplayPackage {
 }
 
 pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
-    let (version, name, fingerprint) = if stream_profile() {
+    let (version, name, fingerprint) = if dma_profile() {
+        (
+            "0.0.17",
+            "RackForge_61_DMA__fw0_0_17_1__2026_12_21.bin",
+            DMA_FINGERPRINT,
+        )
+    } else if stream_profile() {
         (
             "0.0.16",
             "RackForge_61_STREAM__fw0_0_16_1__2026_12_21.bin",
@@ -183,6 +198,7 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
                         | "controls"
                         | "refresh"
                         | "stream"
+                        | "dma"
                 )
             )
             && digest(NATIVE) == fingerprint
