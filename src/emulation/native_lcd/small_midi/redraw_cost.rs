@@ -1,6 +1,7 @@
 //! Count executed Thumb instructions, not cycles. Use the same raw payload,
 //! scheduling and scanner state in both profiles. Physical time needs the board.
 use super::*;
+use crate::small_profile::{SmallProfile, selected_profile};
 use std::{cell::Cell, rc::Rc};
 
 fn details(cpu: &mut Cpu<'_>) -> Result<[u32; 5]> {
@@ -16,7 +17,7 @@ fn details(cpu: &mut Cpu<'_>) -> Result<[u32; 5]> {
 
 pub(super) fn verify(cpu: &mut Cpu<'_>, stall: bool) -> Result<()> {
     performance::start(cpu)?;
-    let dma = option_env!("RF_SMALL_MIDI") == Some("dma");
+    let dma = selected_profile() == SmallProfile::Dma;
     let before = if dma { details(cpu)? } else { [0; 5] };
     let mut frame = [0; 1047];
     frame[..11].copy_from_slice(b"RF\x01\x03\x11\x04\x01\0\0\0\xff");

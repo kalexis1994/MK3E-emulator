@@ -4,7 +4,7 @@
 
 The ARM guest starts with its own RF mark. Its board uses one 4 KiB virtual register page. The emulator presents panel levels, time, signed turns and complete requests to that page. The guest owns gesture timing, the event queue, protocol validation, light output and LCD commits. RackForge owns the connected menus, navigation, editing, fonts and artwork. The original Arturia application remains independent.
 
-The lab listens on IPv4 loopback port 47861 while the Custom Rust tab is visible and in link mode. One peer can be active at a time. The local RackForge Desktop SMALL page opens the client when **Link KeyLab** is enabled. Use a trusted local machine. The protocol assumes a trusted peer on loopback and provides no authentication. There is no physical USB transport, MIDI forwarding or firmware installation in this mode.
+The lab listens on IPv4 loopback port 47861 while the Custom Rust tab is visible and in link mode. One peer can be active at a time. RackForge Desktop opens the client when **Settings → Screen → SMALL output** is enabled. Use a trusted local machine. The protocol assumes a trusted peer on loopback and provides no authentication. There is no physical USB transport, MIDI forwarding or firmware installation in this mode.
 
 ## Stream format
 

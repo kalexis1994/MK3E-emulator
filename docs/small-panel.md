@@ -4,7 +4,7 @@
 
 ## Using the bridge
 
-Start SMALL.cmd from the private desktop-small-010 bundle, then enable **Link KeyLab** in Desktop's SMALL view. Desktop's label still refers to the emulator. Keep its console open. The USB product name remains RackForge SMALL MIDI. A display-only 0.0.9 device still supports the console fallback.
+Start SMALL.cmd from the private desktop-small-010 bundle, then enable **SMALL output** in **Settings → Screen** on current Desktop builds. Keep its console open. The USB product name remains RackForge SMALL MIDI. A display-only 0.0.9 device still supports the console fallback.
 
 For an isolated navigation check, choose **Components** before linking. The Studio screen starts on Cutoff. Use the fourth key to browse examples, turn the encoder to move, then press the encoder to open the selection. Keys 2 and 3 move backward and forward. Holding the fourth key resets the gallery. Leave the page open to keep the connection alive.
 

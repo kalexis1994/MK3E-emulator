@@ -1,5 +1,6 @@
 //! Drive real IRQ handlers and consume only RF replies. Never inject decoded events.
 use super::*;
+use crate::small_profile::{SmallProfile, selected_profile};
 #[path = "../../../../native-firmware/src/performance_protocol.rs"]
 #[allow(dead_code)]
 pub(super) mod protocol;
@@ -13,10 +14,7 @@ mod refresh;
 #[path = "../../../../native-firmware/src/refresh_protocol.rs"]
 mod refresh_protocol;
 fn controls_profile() -> bool {
-    matches!(
-        option_env!("RF_SMALL_MIDI"),
-        Some("controls" | "refresh" | "stream" | "dma")
-    )
+    selected_profile() >= SmallProfile::Controls
 }
 mod row_settling;
 mod timing;
@@ -24,18 +22,15 @@ pub(in crate::emulation::native_lcd) use adc::Adc;
 pub(in crate::emulation::native_lcd) use timing::RowClock;
 
 pub(super) fn selected() -> bool {
-    matches!(
-        option_env!("RF_SMALL_MIDI"),
-        Some("performance" | "velocity" | "controls" | "refresh" | "stream" | "dma")
-    )
+    selected_profile() >= SmallProfile::Performance
 }
 
 pub(super) fn capabilities() -> &'static [u8] {
-    if option_env!("RF_SMALL_MIDI") == Some("dma") {
+    if selected_profile() == SmallProfile::Dma {
         refresh_protocol::DMA_CAPABILITIES
-    } else if option_env!("RF_SMALL_MIDI") == Some("stream") {
+    } else if selected_profile() == SmallProfile::Stream {
         refresh_protocol::STREAM_CAPABILITIES
-    } else if option_env!("RF_SMALL_MIDI") == Some("refresh") {
+    } else if selected_profile() == SmallProfile::Refresh {
         refresh_protocol::CAPABILITIES
     } else if controls_profile() {
         control_protocol::CAPABILITIES
@@ -254,10 +249,7 @@ pub(super) fn verify(cpu: &mut Cpu<'_>, stall_dma: bool) -> Result<()> {
     verify_recovery(cpu)?;
     if controls_profile() {
         controls::verify(cpu)?;
-        if matches!(
-            option_env!("RF_SMALL_MIDI"),
-            Some("refresh" | "stream" | "dma")
-        ) {
+        if selected_profile() >= SmallProfile::Refresh {
             refresh::verify(cpu)?;
         }
     }
@@ -285,7 +277,7 @@ pub(super) fn verify(cpu: &mut Cpu<'_>, stall_dma: bool) -> Result<()> {
     enumerate(cpu)?;
     ticks(cpu, 1)?;
     assert_eq!(exchange(cpu, CONTACTS, false)?, reject);
-    if matches!(option_env!("RF_SMALL_MIDI"), Some("stream" | "dma")) {
+    if selected_profile() >= SmallProfile::Stream {
         super::redraw_cost::verify(cpu, stall_dma)?;
     }
     if timing::selected() {

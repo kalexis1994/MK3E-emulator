@@ -1,25 +1,14 @@
 //! Run the dedicated display guest through real Thumb reset, USB IRQs and SPI.
 use super::*;
+use crate::small_profile::{SmallProfile, selected_profile};
 mod panel;
-mod redraw_cost;
 pub(super) mod performance;
+mod redraw_cost;
 mod surface;
 #[path = "../../../native-firmware/src/small_wire.rs"]
 mod wire;
 fn panel_profile() -> bool {
-    matches!(
-        option_env!("RF_SMALL_MIDI"),
-        Some(
-            "panel"
-                | "surface"
-                | "performance"
-                | "velocity"
-                | "controls"
-                | "refresh"
-                | "stream"
-                | "dma"
-        )
-    )
+    selected_profile() >= SmallProfile::Panel
 }
 
 fn enumerate(cpu: &mut Cpu<'_>) -> Result<()> {
@@ -96,7 +85,7 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
         exchange(cpu, HELLO, false)?,
         if performance::selected() {
             performance::capabilities()
-        } else if option_env!("RF_SMALL_MIDI") == Some("surface") {
+        } else if selected_profile() == SmallProfile::Surface {
             b"RF\x01\x02\x0a\0\x80\x40\x01\x04\x01\x0f\x0b\x1d\x24\x01".as_slice()
         } else if panel_profile() {
             b"RF\x01\x02\x06\0\x80\x40\x01\x04\x01\x0f"
@@ -156,24 +145,15 @@ fn verify_session(cpu: &mut Cpu<'_>, waiting: &Framebuffer) -> Result<()> {
 #[ignore = "Dedicated isolated USB MIDI screen profile"]
 fn verify_small_midi_display() -> Result<()> {
     ensure!(
-        matches!(
-            option_env!("RF_SMALL_MIDI"),
-            Some(
-                "1" | "panel"
-                    | "surface"
-                    | "performance"
-                    | "velocity"
-                    | "controls"
-                    | "refresh"
-                    | "stream"
-                    | "dma"
-            )
-        ) && cfg!(feature = "private-usb-test"),
+        selected_profile() >= SmallProfile::Display && cfg!(feature = "private-usb-test"),
         "Wrong profile"
     );
     let reference = ApplicationImage::open(std::path::Path::new(crate::firmware::DEFAULT_PACKAGE))?;
     let output = std::path::Path::new("out/small-midi-check");
-    std::fs::create_dir_all(output)?;
+    let save_previews = std::env::var("RF_SMALL_PREVIEWS").as_deref() == Ok("1");
+    if save_previews {
+        std::fs::create_dir_all(output)?;
+    }
     let package = crate::firmware::package_audit::small_midi_package()?;
     for (fill, control) in [(0xa5, 0), (0x5a, 2)] {
         let mut cpu = boot_from(
@@ -189,14 +169,16 @@ fn verify_small_midi_display() -> Result<()> {
         if panel_profile() {
             panel::verify_controls(&mut cpu, &waiting)?;
         }
-        if performance::selected() || option_env!("RF_SMALL_MIDI") == Some("surface") {
+        if performance::selected() || selected_profile() == SmallProfile::Surface {
             surface::verify_surface(&mut cpu)?;
         }
         if performance::selected() {
             performance::verify(&mut cpu, fill == 0xa5)?;
         }
-        waiting.save_preview(&output.join("waiting.png"))?;
-        if output.join("preview.bin").is_file() {
+        if save_previews {
+            waiting.save_preview(&output.join("waiting.png"))?;
+        }
+        if save_previews && output.join("preview.bin").is_file() {
             let data = std::fs::read(output.join("preview.bin"))?;
             ensure!(data.len() == 1024, "Invalid preview");
             cpu.get_data_mut().bus.transfers.clear();

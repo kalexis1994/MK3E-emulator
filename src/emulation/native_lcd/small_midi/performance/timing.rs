@@ -1,14 +1,12 @@
 //! Give the ARM guest a controllable SysTick clock and synthetic residual input.
 use super::*;
+use crate::small_profile::{SmallProfile, selected_profile};
 #[path = "../../../../../native-firmware/src/settling_protocol.rs"]
 pub(super) mod protocol;
 use protocol::{DEFAULT_US, MAX_US, READ_TIMING, write_timing};
 
 pub(super) fn selected() -> bool {
-    matches!(
-        option_env!("RF_SMALL_MIDI"),
-        Some("velocity" | "controls" | "refresh" | "stream" | "dma")
-    )
+    selected_profile() >= SmallProfile::Velocity
 }
 
 #[derive(Default)]

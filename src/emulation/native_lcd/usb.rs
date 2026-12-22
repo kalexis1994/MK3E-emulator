@@ -1,5 +1,6 @@
 //! Host-side control and bulk tokens on the simulated USB controller.
 use super::*;
+use crate::small_profile::{SmallProfile, selected_profile};
 mod port_marker;
 
 const USB: u64 = 0x4000_5c00;
@@ -437,19 +438,7 @@ pub(super) fn receive(cpu: &mut Cpu<'_>) -> Result<Vec<u8>> {
     let len = (descriptor >> 16) as usize;
     ensure!(
         descriptor & 0xffff == 192
-            && (6..=if matches!(
-                option_env!("RF_SMALL_MIDI"),
-                Some(
-                    "1" | "panel"
-                        | "surface"
-                        | "performance"
-                        | "velocity"
-                        | "controls"
-                        | "refresh"
-                        | "stream"
-                        | "dma"
-                )
-            ) {
+            && (6..=if selected_profile() >= SmallProfile::Display {
                 64
             } else {
                 42

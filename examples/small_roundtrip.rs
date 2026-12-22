@@ -124,7 +124,8 @@ fn main() -> Result<()> {
                 }
                 match index {
                     0 => guest.input([Soft4], 0)?,
-                    1 => guest.input([], -7)?,
+                    // The gallery is bounded. Move from Studio to Parametric EQ.
+                    1 => guest.input([], 23)?,
                     2 => guest.input([Encoder], 0)?,
                     3 => {
                         guest.display().save_preview(&out.join("eq.png"))?;

@@ -1,11 +1,12 @@
 //! Preempt the real Thumb SPI loop with synthetic scan interrupts. The
 //! interrupt schedule stresses the FIFO, not the board's physical timing.
 use super::*;
+use crate::small_profile::{SmallProfile, selected_profile};
 use RegisterARM::{PC, PRIMASK};
 
 fn during_redraw(cpu: &mut Cpu<'_>) -> Result<()> {
     cpu.get_data_mut().bus.polls = 0;
-    let dma = option_env!("RF_SMALL_MIDI") == Some("dma");
+    let dma = selected_profile() == SmallProfile::Dma;
     cpu.get_data_mut().lcd_dma.delay_for_scans = dma;
     let mut active_preemptions = 0;
     let mut samples = 0;
@@ -126,7 +127,7 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     assert_eq!(exchange(cpu, &patch, false)?, b"RF\x01\xff\0\0");
     assert_eq!(cpu.get_data().bus.transfers.len(), 24); // waiting screen only
     cpu.get_data_mut().adc.sliders = [0; 11];
-    if matches!(option_env!("RF_SMALL_MIDI"), Some("stream" | "dma")) {
+    if selected_profile() >= SmallProfile::Stream {
         verify_stream(cpu)?;
     }
     Ok(())

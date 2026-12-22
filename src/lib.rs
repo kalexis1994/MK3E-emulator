@@ -2,3 +2,4 @@
 pub mod display;
 pub mod emulation;
 pub mod firmware;
+pub(crate) mod small_profile;

@@ -76,7 +76,7 @@ The host checks both endpoint descriptors. One complete Present request is 1,047
 
 ## Music and lights
 
-Run `./build.ps1 run --locked -- gui --native` or use **OpenNativeLab.cmd**. The Custom Rust tab displays the last USB MIDI event as three hexadecimal bytes. Strike a key near the front for higher velocity. The virtual host sends pad feedback when the pointer presses a pad. Use RackForge Desktop SMALL and Link KeyLab to test screen updates and the soft key colors simultaneously. MIDI stays inside the emulator. There is no synthesizer or OS MIDI port.
+Run `./build.ps1 run --locked -- gui --native` or use **OpenNativeLab.cmd**. The Custom Rust tab displays the last USB MIDI event as three hexadecimal bytes. Strike a key near the front for higher velocity. The virtual host sends pad feedback when the pointer presses a pad. Use RackForge Desktop Settings → Screen → SMALL output to test screen updates and the soft key colors simultaneously. MIDI stays inside the emulator. There is no synthesizer or OS MIDI port.
 
 | Interface | USB endpoint | Packet memory | Use |
 | --- | --- | --- | --- |

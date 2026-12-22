@@ -98,16 +98,16 @@ and a transfer error respectively, then confirm successful polling fallback.
 
 ## Build and verify
 
-Run in PowerShell from the lab root. Use `stream` for the reference profile.
-An explicit export of 1 creates a new archive only after both boots pass.
-The exporter refuses to overwrite an existing file.
+Run `./verify-small.ps1` from the lab root. This runs the default emulator
+tests before selecting the dedicated DMA image for the hardware simulation.
+Use `-Profile stream` for the previous release. The script restores the
+environment and disables firmware export. Default runs leave no screenshots.
+Use `-SavePreviews` to write the waiting screen and optionally render a
+1,024-byte `out/small-midi-check/preview.bin` supplied by the developer.
 
-```powershell
-$env:RF_SMALL_MIDI = 'dma'
-$env:RF_EXPORT_SMALL_MIDI = '0'
-./build.ps1 test --locked --offline --features private-usb-test --lib verify_small_midi_display '--' --ignored --nocapture
-./build.ps1 test --locked --offline --manifest-path tools/small-midi/Cargo.toml
-```
+For a separate explicit export, the dedicated test accepts
+`RF_EXPORT_SMALL_MIDI=1` only after both boots have passed. The exporter
+refuses to overwrite an existing file.
 
 * Archive `out/small-dma-017/RackForge-61-DMA-0.0.17.kle3`, 64,292 bytes, SHA-256 `6799e746afb4d7a2b7dcf957eb6137988dd07c9e0ca6312d6b8d30777a019dc2`
 * USB image with header, 63,768 bytes, SHA-256 `8800777df8712ecb7472081d3321aa3d2e2f43bb17960810069b866c9054587f`

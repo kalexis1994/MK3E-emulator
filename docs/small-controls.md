@@ -65,7 +65,7 @@ Both calibrated profiles accept either endpoint order. Invalid edits preserve th
 ## Live Desktop controls
 
 Use the matched **Start SMALL.cmd** launcher with 0.0.14 and select
-**Session → Link KeyLab**. Leave the bridge console open. Desktop resolves the
+**Settings → Screen → Session → SMALL output**. Leave the bridge console open. Desktop resolves the
 KeyLab Essential mk3 controller map and the existing 61-key session links
 for the current plugin. Use MIDI Learn only for new assignments.
 Absolute controls follow Desktop's takeover

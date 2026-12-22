@@ -1,4 +1,5 @@
 //! Trace the independent LCD from reset with no stock code hooks, SVC or mailbox.
+use crate::small_profile::{SmallProfile, selected_profile};
 mod boot_diagnostics;
 pub use boot_diagnostics::diagnose_boot;
 mod usb_entry_probe;
@@ -9,8 +10,8 @@ mod entry_probe;
 pub use entry_probe::check_entry_signal;
 mod interrupt;
 mod led_bus;
-mod pixel_dma;
 mod music;
+mod pixel_dma;
 mod rehearsal;
 #[cfg(test)]
 mod reset_comparison;
@@ -127,7 +128,7 @@ fn check_configuration(cpu: &Cpu<'_>) -> Result<()> {
 
 fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u32) -> Result<()> {
     let fault = cpu.get_data().fault;
-    if option_env!("RF_SMALL_MIDI") == Some("dma")
+    if selected_profile() == SmallProfile::Dma
         && pixel_dma::access(cpu, kind, address, width, value)?
     {
         return Ok(());
@@ -135,13 +136,9 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
     if kind == MemType::READ {
         match address {
             0x5000_0c10
-                if option_env!("RF_SMALL_MIDI") == Some("surface")
-                    || (matches!(
-                        option_env!("RF_SMALL_MIDI"),
-                        Some(
-                            "performance" | "velocity" | "controls" | "refresh" | "stream" | "dma"
-                        )
-                    ) && cpu.get_data().contact_row.is_none()) =>
+                if selected_profile() == SmallProfile::Surface
+                    || (selected_profile() >= SmallProfile::Performance
+                        && cpu.get_data().contact_row.is_none()) =>
             {
                 ensure!(
                     width == 4
@@ -221,10 +218,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             usb::peripheral_reset(cpu, value)?;
         }
         0x5000_0818 | 0x5000_0828
-            if matches!(
-                option_env!("RF_SMALL_MIDI"),
-                Some("controls" | "refresh" | "stream" | "dma")
-            ) && value & 0xf800 != 0 =>
+            if selected_profile() >= SmallProfile::Controls && value & 0xf800 != 0 =>
         {
             ensure!(width == 4 && value & !0xf800 == 0, "Invalid encoder mask");
             let mut pins = 0x780;
@@ -280,19 +274,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             ensure!(width == 4, "Invalid control register width");
         }
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
-            let idle_slots = if matches!(
-                option_env!("RF_SMALL_MIDI"),
-                Some(
-                    "panel"
-                        | "surface"
-                        | "performance"
-                        | "velocity"
-                        | "controls"
-                        | "refresh"
-                        | "stream"
-                        | "dma"
-                )
-            ) {
+            let idle_slots = if selected_profile() >= SmallProfile::Panel {
                 256
             } else {
                 0
@@ -300,18 +282,8 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             led_bus::access(cpu, address, width, value, idle_slots)?;
         }
         SET | CLEAR
-            if matches!(
-                option_env!("RF_SMALL_MIDI"),
-                Some(
-                    "surface"
-                        | "performance"
-                        | "velocity"
-                        | "controls"
-                        | "refresh"
-                        | "stream"
-                        | "dma"
-                )
-            ) && value.is_power_of_two()
+            if selected_profile() >= SmallProfile::Surface
+                && value.is_power_of_two()
                 && value & 0xf800 != 0 =>
         {
             let row = value.trailing_zeros() as usize - 11;

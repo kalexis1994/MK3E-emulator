@@ -2,6 +2,28 @@
 
 A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
 
+## Current controller workflow
+
+Use [0.0.17 display DMA](docs/small-dma.md) with the dedicated 61-key
+controller. The matching local bundle is in `out/desktop-small-017`.
+Launch **Start SMALL.cmd**, keep the bridge open, and select **Settings
+→ Screen → SMALL output** in RackForge Desktop. Choose **Session** for
+live control or **Components** for isolated examples. The controller
+remains linked when changing pages. Turn the switch off to end the link.
+
+* `native-firmware/src` contains the on-device drivers and USB protocols.
+* [Build profiles](build_support/small_profile.rs) select cumulative firmware features.
+* [Reviewed releases](src/firmware/package_audit/small_midi/releases.rs) bind package names to firmware fingerprints.
+* `src/emulation/native_lcd` exercises the actual ARM image.
+* `tools/small-midi` is the USB MIDI bridge and the source for the launcher and settings.
+* `tests/fixtures` holds portable measurements. Local captures and firmware stay outside Git.
+
+Run `./verify-small.ps1` for offline checks of the default guest, the bridge
+and both DMA boot patterns. The script restores the previous profile and
+never exports a package. Use `-SavePreviews` to write optional LCD captures.
+
+### Earlier milestones
+
 The [Rust startup display](docs/rust-splash.md) ran inside the stock application on a physical KeyLab Essential 61 mk3. The subsequent [standalone SMALL MIDI firmware](docs/small-midi.md) booted on that keyboard and acknowledged 24 live LCD frames from a Rust host.
 
 The [SMALL panel API](docs/small-panel.md) extends this link with soft-key gestures, encoder events, RGB indicators and volatile settings. The host watches panel.txt for changes while linked.
@@ -58,7 +80,7 @@ Choose **Custom Rust** to run the independent ARM guest. Switching away from Cus
 
 ## Custom Rust
 
-The ARM image draws its own RackForge monogram and **AWAITING CONNECTION** on boot. To connect the emulator, open **SMALL** in RackForge Desktop and choose **Link KeyLab**. The link reconnects automatically while this page and the **Custom Rust** tab remain open. **Unlink KeyLab** restores the native screen. See [SMALL link v1](docs/small-link.md) for packet details.
+The ARM image draws its own RackForge monogram and **AWAITING CONNECTION** on boot. To connect the emulator, enable **SMALL output** in **Settings → Screen**. The link reconnects automatically while the workspace and the **Custom Rust** tab remain open. Switching the output off restores the native screen. See [SMALL link v1](docs/small-link.md) for packet details.
 
 Start with **Components** for an isolated test. Press 4 in Studio, rotate the encoder to Parametric EQ, press it and try the four illuminated soft keys. The LCD follows the selected SMALL source. **Session**, **Live mixer**, **Live clips**, **Patterns** and **Master FX** can change the live host. Left/Right turn the dial, Enter presses it, 1 through 4 press the corresponding keys and Esc maps to 4 while linked. Hold a key for 650 ms to send its long gesture.
 

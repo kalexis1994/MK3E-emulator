@@ -2,11 +2,14 @@
 use std::{env, path::PathBuf, process::Command};
 #[path = "build_support/elf.rs"]
 mod elf;
+#[path = "build_support/small_profile.rs"]
+mod small_profile;
+use small_profile::SmallProfile;
 
 fn main() {
     println!("cargo:rerun-if-env-changed=RF_SMALL_MIDI");
     println!("cargo:rerun-if-env-changed=RF_BANK_DISPLAY");
-    println!("cargo:rerun-if-changed=build_support/elf.rs");
+    println!("cargo:rerun-if-changed=build_support");
     compile_arm_image("custom-firmware", "keylab_custom", "bin");
     let splash = compile_arm_image("rust-splash", "keylab_rust_splash", "elf");
     for section in ["startup_display_call", "rust_display"] {
@@ -90,18 +93,14 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     let native = directory == "native-firmware";
     let private_test = native && env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some();
     let display = native && env::var("RF_BANK_DISPLAY").as_deref() == Ok("1");
-    let dma = native && env::var("RF_SMALL_MIDI").as_deref() == Ok("dma");
-    let stream = dma || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("stream");
-    let refresh = stream || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("refresh");
-    let controls = refresh || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("controls");
-    let velocity = controls || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("velocity");
-    let performance =
-        velocity || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("performance");
-    let surface = performance || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("surface");
-    let panel = surface || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("panel");
-    let small_midi = panel || native && env::var("RF_SMALL_MIDI").as_deref() == Ok("1");
+    let profile = if native {
+        SmallProfile::parse(env::var("RF_SMALL_MIDI").ok().as_deref())
+            .expect("Unknown RF_SMALL_MIDI profile")
+    } else {
+        SmallProfile::Disabled
+    };
     assert!(
-        !small_midi || (private_test && !display),
+        profile == SmallProfile::Disabled || (private_test && !display),
         "SMALL MIDI requires the dedicated private USB build"
     );
     assert!(
@@ -136,15 +135,18 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             "--target=thumbv6m-none-eabi",
             "-Cpanic=abort",
         ])
-        .arg(if refresh {
+        .arg(if profile >= SmallProfile::Refresh {
             "-Copt-level=3"
         } else {
             "-Copt-level=s"
         })
-        .args(dma.then_some("--cfg=display_dma"))
-        .args(stream.then_some("--cfg=streaming_midi"))
-        .args(refresh.then_some("--cfg=fast_refresh"))
-        .args(velocity.then_some("-Clink-arg=--defsym=RF_IMAGE_ALIGNMENT=8"))
+        .args((profile >= SmallProfile::Dma).then_some("--cfg=display_dma"))
+        .args((profile >= SmallProfile::Stream).then_some("--cfg=streaming_midi"))
+        .args((profile >= SmallProfile::Refresh).then_some("--cfg=fast_refresh"))
+        .args(
+            (profile >= SmallProfile::Velocity)
+                .then_some("-Clink-arg=--defsym=RF_IMAGE_ALIGNMENT=8"),
+        )
         .args([&format!("-Clink-arg=-T{layout}/memory.ld"), "-Dwarnings"])
         .args((extension == "bin").then_some("-Clink-arg=--oformat=binary"))
         .args(delayed.then_some("--cfg=entry_delay"))
@@ -152,12 +154,12 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
         .args(native.then_some("-Clink-arg=--undefined=usb_pullup"))
         .args(private_test.then_some("--cfg=private_usb_test"))
         .args(display.then_some("--cfg=bank_display"))
-        .args(small_midi.then_some("--cfg=small_midi"))
-        .args(panel.then_some("--cfg=small_panel"))
-        .args(surface.then_some("--cfg=full_panel"))
-        .args(performance.then_some("--cfg=performance"))
-        .args(velocity.then_some("--cfg=adjustable_settling"))
-        .args(controls.then_some("--cfg=aux_controls"))
+        .args((profile >= SmallProfile::Display).then_some("--cfg=small_midi"))
+        .args((profile >= SmallProfile::Panel).then_some("--cfg=small_panel"))
+        .args((profile >= SmallProfile::Surface).then_some("--cfg=full_panel"))
+        .args((profile >= SmallProfile::Performance).then_some("--cfg=performance"))
+        .args((profile >= SmallProfile::Velocity).then_some("--cfg=adjustable_settling"))
+        .args((profile >= SmallProfile::Controls).then_some("--cfg=aux_controls"))
         .args(display.then_some("-Clink-arg=--undefined=LED_PLANES"))
         .arg("-o")
         .arg(&output)
