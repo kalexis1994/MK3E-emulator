@@ -440,7 +440,13 @@ pub(super) fn receive(cpu: &mut Cpu<'_>) -> Result<Vec<u8>> {
             && (6..=if matches!(
                 option_env!("RF_SMALL_MIDI"),
                 Some(
-                    "1" | "panel" | "surface" | "performance" | "velocity" | "controls" | "refresh"
+                    "1" | "panel"
+                        | "surface"
+                        | "performance"
+                        | "velocity"
+                        | "controls"
+                        | "refresh"
+                        | "stream"
                 )
             ) {
                 64

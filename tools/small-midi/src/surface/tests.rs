@@ -69,3 +69,14 @@ fn malformed_or_lossy_reports_do_not_trigger_bindings() {
     assert!(Snapshot::parse(&report).is_err());
     assert!(Snapshot::parse(&[0; 6]).is_err());
 }
+
+#[test]
+fn dark_keys_override_a_steady_light_without_changing_the_transport() {
+    let mut colors = [[12, 34, 56]; LAMP_COUNT];
+    respect_inactive_keys(&mut colors, &[1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0]);
+    assert_eq!(
+        colors[24..28],
+        [[12, 34, 56], INHERIT, [12, 34, 56], INHERIT]
+    );
+    assert_eq!(colors[23], [12, 34, 56]);
+}

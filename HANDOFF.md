@@ -1,6 +1,8 @@
 # MK3E-emulator · Engineering handoff
 
-**Start here.** The physical KeyLab runs [0.0.15 refresh](docs/small-refresh.md). The three monitors confirmed the upload and reconnection. The bridge sustained 30 FPS through 900 meter updates with the owner playing. No reported scan losses. Uncompressed full frames still run at 15.78 FPS. See the [hardware record](tests/fixtures/small-refresh.json). Use `out/desktop-small-015/Start SMALL.cmd` for Desktop. The next measurements should separate USB, LCD and control costs for full redraws.
+**Start here.** [0.0.16 stream](docs/small-stream.md) is packaged and emulator-tested. A physical trial is pending. The matching Desktop and bridge in `out/desktop-small-016` also support 0.0.15 and contextual key lights.
+
+The physical KeyLab runs [0.0.15 refresh](docs/small-refresh.md). The three monitors confirmed the upload and reconnection. The bridge sustained 30 FPS through 900 meter updates with the owner playing. No reported scan losses. Uncompressed full frames still run at 15.78 FPS. See the [hardware record](tests/fixtures/small-refresh.json). The next physical trial should record the new USB, LCD and control timing breakdown.
 
 **Previous control measurements.** The [0.0.14 controls](docs/small-controls.md) trial matched all 35,176 submitted bytes. Nine faders, nine knobs, both wheels and the two pedal types responded. The first monitor timed out. Re-arming worked without a restart. The second diagnostic ended cleanly and pedal.txt is back in raw mode. Investigate ±1 oscillation on knob 5, diagonal transitions on 5 and 9, signed direction and the first timeout before mapping to live parameters. The gradual pedal needs endpoint calibration. Use performance-check in out/desktop-small-014. No further installation is needed for those measurements.
 

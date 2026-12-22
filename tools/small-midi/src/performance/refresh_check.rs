@@ -9,6 +9,7 @@ use crate::{
 use anyhow::Context;
 
 mod playing;
+mod stages;
 const COUNT: usize = 150;
 const PERIOD: Duration = Duration::from_nanos(1_000_000_000 / 30);
 
@@ -68,17 +69,23 @@ fn present(sequence: u32, pixels: [u8; 1024]) -> Vec<u8> {
     frame
 }
 
-pub(crate) fn run(device: &mut Device, playing: bool) -> Result<()> {
+pub(crate) fn run(device: &mut Device, command: &str) -> Result<()> {
+    let live_scene = match command {
+        "refresh-check" => None,
+        "refresh-play" => Some(Scene::Meters),
+        "refresh-full-play" => Some(Scene::Full),
+        _ => anyhow::bail!("Unknown refresh workload"),
+    };
     device.request(HELLO)?;
     ensure!(device.refresh, "Requires SMALL refresh 0.0.15");
-    let result = measure(device, playing);
+    let result = measure(device, live_scene);
     let released = device.request(HELLO);
     result?;
     released?;
     Ok(())
 }
 
-fn measure(device: &mut Device, playing: bool) -> Result<()> {
+fn measure(device: &mut Device, live_scene: Option<Scene>) -> Result<()> {
     device.request(&present(1, image(Scene::Menu, 0)))?;
     ensure!(
         arm(device, settings(std::iter::empty())?)? == 0,
@@ -86,9 +93,11 @@ fn measure(device: &mut Device, playing: bool) -> Result<()> {
     );
     std::thread::sleep(Duration::from_millis(100));
     let mut passed = true;
-    let (scenes, count) = if playing {
+    let playing = live_scene.is_some();
+    let (scenes, count) = if let Some(scene) = live_scene.as_ref() {
         playing::wait_for_dial(device)?;
-        (&[Scene::Meters][..], 900)
+        println!("Measuring 900 {scene:?} frames");
+        (std::slice::from_ref(scene), 900)
     } else {
         (&[Scene::Menu, Scene::Meters, Scene::Full][..], COUNT)
     };
@@ -103,6 +112,7 @@ fn measure(device: &mut Device, playing: bool) -> Result<()> {
         let mut lost = 0;
         let mut invalid = 0;
         let mut last_ack = None;
+        let mut stages = stages::Measurement::start(device)?;
         let scans = timing::scan_count(device)?;
         let start = Instant::now();
         let mut scheduled = start;
@@ -129,6 +139,7 @@ fn measure(device: &mut Device, playing: bool) -> Result<()> {
             }
             let finished = Instant::now();
             cycles.push(finished.duration_since(begin));
+            stages.observe(begin, ack, finished);
             scheduled += PERIOD;
             if finished > scheduled {
                 misses += 1;
@@ -155,6 +166,7 @@ fn measure(device: &mut Device, playing: bool) -> Result<()> {
             cycles[count - 1].as_micros(),
             intervals.last().unwrap().as_micros()
         );
+        stages.report(device)?;
         if playing {
             motion.report();
         }

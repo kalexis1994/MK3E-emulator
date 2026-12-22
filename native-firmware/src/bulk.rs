@@ -21,6 +21,8 @@ fn status(target: u32, clear_toggle: bool) {
 }
 
 pub fn configure(enabled: bool) {
+    #[cfg(streaming_midi)]
+    burst::reset();
     ENABLED.store(enabled, Relaxed);
     RESET.store(true, Relaxed);
     RECEIVED.store(false, Relaxed);
@@ -34,6 +36,12 @@ pub fn complete() {
     if !ENABLED.load(Relaxed) {
         status(0, true);
     } else if ep & 0x8000 != 0 {
+        #[cfg(streaming_midi)]
+        if burst::accept_continuation() {
+            write(PMA + 12, RESET_RX);
+            status(RX_READY, false);
+            return;
+        }
         status(NAK, false);
         RECEIVED.store(true, Relaxed);
     } else if ep & 0x80 != 0 {
@@ -68,6 +76,10 @@ pub fn take() -> Work {
             }
             return Work::Reset;
         }
+        #[cfg(streaming_midi)]
+        if let Some(packet) = burst::next() {
+            return Work::Packet(packet, 64);
+        }
         if !RECEIVED.load(Relaxed) {
             return Work::Idle;
         }
@@ -101,6 +113,10 @@ pub fn finish(reply: &[u8]) {
         if RESET.load(Relaxed) || !ENABLED.load(Relaxed) {
             return;
         }
+        #[cfg(streaming_midi)]
+        if burst::already_armed(reply) {
+            return;
+        }
         write(PMA + 12, RESET_RX);
         for (i, chunk) in reply.chunks(4).enumerate() {
             let mut word = [0; 4];
@@ -110,4 +126,22 @@ pub fn finish(reply: &[u8]) {
         write(PMA + 8, TX as u32 | ((reply.len() as u32) << 16));
         status(if reply.is_empty() { RX_READY } else { TX_READY }, false);
     })
+}
+
+#[cfg(streaming_midi)]
+mod burst;
+
+#[cfg(streaming_midi)]
+pub fn drain_burst() {
+    // One wake can represent an entire frame. Bound work per wake even
+    // under continuous traffic and yield to scan processing between groups.
+    for index in 0..burst::DEPTH {
+        if !critical(|| RECEIVED.load(Relaxed) || burst::pending()) {
+            break;
+        }
+        if index % 4 == 3 {
+            crate::performance::service();
+        }
+        crate::small_display::service(crate::TICKS.load(Relaxed));
+    }
 }

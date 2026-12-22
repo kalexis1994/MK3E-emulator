@@ -138,7 +138,7 @@ impl PanelSession {
             use crate::panel_protocol::*;
             #[cfg(performance)]
             if packet[3] >= 14 && !(cfg!(fast_refresh) && packet[3] == 28) {
-                return crate::performance::exchange(packet, reply);
+                return performance_request(packet, reply);
             }
             match packet[3] {
                 8 if packet == SNAPSHOT => {
@@ -179,7 +179,7 @@ impl PanelSession {
             |lcd, mask, colors| {
                 if mask != 0 {
                     #[cfg(fast_refresh)]
-                    Panel::default().refresh(&lcd.bytes, mask, spans).ok()?;
+                    refresh_display(&lcd.bytes, mask, spans)?;
                     #[cfg(not(fast_refresh))]
                     Panel::default().frame(&lcd.bytes, mask).ok()?;
                 }
@@ -218,4 +218,23 @@ impl PanelSession {
         reply[4] = 4 + count as u8;
         Some(10 + count)
     }
+}
+
+#[cfg(all(performance, not(streaming_midi)))]
+use crate::performance::exchange as performance_request;
+#[cfg(streaming_midi)]
+fn performance_request(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
+    if packet == crate::refresh_protocol::FRAME_TIMING {
+        return Some(crate::frame_timing::report(reply));
+    }
+    crate::performance::exchange(packet, reply)
+}
+
+#[cfg(fast_refresh)]
+#[inline(always)]
+fn refresh_display(pixels: &[u8; 1024], mask: u8, spans: [(u8, u8); 8]) -> Option<()> {
+    #[cfg(streaming_midi)]
+    return crate::frame_timing::paint(|| Panel::default().refresh(pixels, mask, spans)).ok();
+    #[cfg(not(streaming_midi))]
+    Panel::default().refresh(pixels, mask, spans).ok()
 }

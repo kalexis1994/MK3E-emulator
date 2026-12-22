@@ -143,7 +143,7 @@ impl Panel {
     fn send(&mut self, data: bool, bytes: &[u8]) -> Result<(), Fault> {
         pin(DC, data);
         pin(CS, false);
-        let result = self.transfer(bytes);
+        let result = self.clock_bytes(bytes);
         pin(CS, true);
         pin(DC, false);
         result?;
@@ -191,5 +191,39 @@ impl Panel {
         }
         crate::performance::service();
         Ok(())
+    }
+}
+
+impl Panel {
+    #[inline(always)]
+    fn clock_bytes(&mut self, bytes: &[u8]) -> Result<(), Fault> {
+        #[cfg(streaming_midi)]
+        if bytes.len() >= 8 {
+            return self.clock_pixels(bytes);
+        }
+        self.transfer(bytes)
+    }
+
+    /// Keep byte counters and diagnostic writes out of the pixel loop.
+    /// Slow or stalled SPI still uses the bounded waits, and every write
+    /// has a matching read before we advance to the next pixel column.
+    #[cfg(streaming_midi)]
+    fn clock_pixels(&mut self, bytes: &[u8]) -> Result<(), Fault> {
+        for &byte in bytes {
+            if read(SPI + 8) & TXE == 0 {
+                self.wait(TXE, TXE, Fault::Transmit)?;
+            }
+            // SAFETY: SPI1 is configured for single-byte frames.
+            unsafe { write_volatile((SPI + 12) as *mut u8, byte) };
+            if read(SPI + 8) & RXNE == 0 {
+                self.wait(RXNE, RXNE, Fault::Receive)?;
+            }
+            // SAFETY: RXNE confirms one byte is available.
+            unsafe {
+                let _ = read_volatile((SPI + 12) as *const u8);
+            }
+        }
+        self.bytes += bytes.len() as u16;
+        self.wait(BUSY, 0, Fault::Busy)
     }
 }

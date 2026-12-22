@@ -131,7 +131,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
                 if option_env!("RF_SMALL_MIDI") == Some("surface")
                     || (matches!(
                         option_env!("RF_SMALL_MIDI"),
-                        Some("performance" | "velocity" | "controls" | "refresh")
+                        Some("performance" | "velocity" | "controls" | "refresh" | "stream")
                     ) && cpu.get_data().contact_row.is_none()) =>
             {
                 ensure!(
@@ -212,8 +212,10 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
             usb::peripheral_reset(cpu, value)?;
         }
         0x5000_0818 | 0x5000_0828
-            if matches!(option_env!("RF_SMALL_MIDI"), Some("controls" | "refresh"))
-                && value & 0xf800 != 0 =>
+            if matches!(
+                option_env!("RF_SMALL_MIDI"),
+                Some("controls" | "refresh" | "stream")
+            ) && value & 0xf800 != 0 =>
         {
             ensure!(width == 4 && value & !0xf800 == 0, "Invalid encoder mask");
             let mut pins = 0x780;
@@ -271,7 +273,15 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         0x4000_0400..=0x4000_0434 | 0x4002_0000..=0x4002_0050 | 0x4002_080c => {
             let idle_slots = if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("panel" | "surface" | "performance" | "velocity" | "controls" | "refresh")
+                Some(
+                    "panel"
+                        | "surface"
+                        | "performance"
+                        | "velocity"
+                        | "controls"
+                        | "refresh"
+                        | "stream"
+                )
             ) {
                 256
             } else {
@@ -282,7 +292,7 @@ fn access(cpu: &mut Cpu<'_>, kind: MemType, address: u64, width: usize, value: u
         SET | CLEAR
             if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("surface" | "performance" | "velocity" | "controls" | "refresh")
+                Some("surface" | "performance" | "velocity" | "controls" | "refresh" | "stream")
             ) && value.is_power_of_two()
                 && value & 0xf800 != 0 =>
         {

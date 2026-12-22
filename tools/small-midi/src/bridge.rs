@@ -82,7 +82,7 @@ pub(super) fn session(
                 *event = profile.active.event(*event);
             }
             if device.surface && !scripted {
-                surface.sync(device, &mut reply)?;
+                surface.sync(device, &mut reply, route.soft_key_colors())?;
             }
             if !scripted && reply.len() > 10 {
                 println!("Panel input {:?}", &reply[10..]);

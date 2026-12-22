@@ -125,5 +125,7 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
 mod controls;
 #[cfg(all(aux_controls, not(fast_refresh)))]
 pub use crate::control_protocol::CAPABILITIES;
-#[cfg(fast_refresh)]
+#[cfg(all(fast_refresh, not(streaming_midi)))]
 pub use crate::refresh_protocol::CAPABILITIES;
+#[cfg(streaming_midi)]
+pub use crate::refresh_protocol::STREAM_CAPABILITIES as CAPABILITIES;

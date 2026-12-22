@@ -132,12 +132,34 @@ pub fn service(now: u32) {
             let mut reply = [0; 64];
             let len = bytes
                 .get(..count)
-                .and_then(|data| link.receive(data, &mut reply, now))
+                .and_then(|data| link.process_packet(data, &mut reply, now))
                 .unwrap_or_else(|| {
                     link.disconnect(now);
                     send(b"RF\x01\xff\0\0", &mut reply).unwrap_or_default()
                 });
             bulk::finish(&reply[..len]);
         }
+    }
+}
+
+impl DisplayLink {
+    #[inline(always)]
+    fn process_packet(&mut self, data: &[u8], reply: &mut [u8; 64], now: u32) -> Option<usize> {
+        #[cfg(streaming_midi)]
+        if data.len() == 64 && self.used != 0 && self.used + 48 <= MAX_SYSEX {
+            // A continuation carries sixteen three-byte groups. Keep the
+            // generic parser for restarts, the first packet and all endings.
+            let destination = &mut self.wire[self.used..self.used + 48];
+            for (event, bytes) in data.chunks_exact(4).zip(destination.chunks_exact_mut(3)) {
+                if event[0] != 4 || event[1] == 0xf0 {
+                    // The prefix is still untouched. Replay from the original cursor.
+                    return self.receive(data, reply, now);
+                }
+                bytes.copy_from_slice(&event[1..4]);
+            }
+            self.used += 48;
+            return Some(0);
+        }
+        self.receive(data, reply, now)
     }
 }

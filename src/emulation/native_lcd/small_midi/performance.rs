@@ -13,7 +13,10 @@ mod refresh;
 #[path = "../../../../native-firmware/src/refresh_protocol.rs"]
 mod refresh_protocol;
 fn controls_profile() -> bool {
-    matches!(option_env!("RF_SMALL_MIDI"), Some("controls" | "refresh"))
+    matches!(
+        option_env!("RF_SMALL_MIDI"),
+        Some("controls" | "refresh" | "stream")
+    )
 }
 mod row_settling;
 mod timing;
@@ -23,12 +26,14 @@ pub(in crate::emulation::native_lcd) use timing::RowClock;
 pub(super) fn selected() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("performance" | "velocity" | "controls" | "refresh")
+        Some("performance" | "velocity" | "controls" | "refresh" | "stream")
     )
 }
 
 pub(super) fn capabilities() -> &'static [u8] {
-    if option_env!("RF_SMALL_MIDI") == Some("refresh") {
+    if option_env!("RF_SMALL_MIDI") == Some("stream") {
+        refresh_protocol::STREAM_CAPABILITIES
+    } else if option_env!("RF_SMALL_MIDI") == Some("refresh") {
         refresh_protocol::CAPABILITIES
     } else if controls_profile() {
         control_protocol::CAPABILITIES
@@ -247,7 +252,7 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     verify_recovery(cpu)?;
     if controls_profile() {
         controls::verify(cpu)?;
-        if option_env!("RF_SMALL_MIDI") == Some("refresh") {
+        if matches!(option_env!("RF_SMALL_MIDI"), Some("refresh" | "stream")) {
             refresh::verify(cpu)?;
         }
     }

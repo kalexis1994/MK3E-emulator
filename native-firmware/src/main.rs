@@ -176,6 +176,8 @@ pub extern "C" fn service() {
     performance::service();
     #[cfg(small_midi)]
     small_display::service(TICKS.load(core::sync::atomic::Ordering::Relaxed));
+    #[cfg(streaming_midi)]
+    bulk::drain_burst();
     #[cfg(small_panel)]
     lights::service();
     #[cfg(not(any(bank_display, small_midi)))]
@@ -213,3 +215,5 @@ mod settling_protocol;
 mod control_protocol;
 #[cfg(fast_refresh)]
 mod refresh_protocol;
+#[cfg(streaming_midi)]
+mod frame_timing;

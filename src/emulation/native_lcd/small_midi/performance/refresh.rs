@@ -111,5 +111,100 @@ pub(super) fn verify(cpu: &mut Cpu<'_>) -> Result<()> {
     assert_eq!(exchange(cpu, &patch, false)?, b"RF\x01\xff\0\0");
     assert_eq!(cpu.get_data().bus.transfers.len(), 24); // waiting screen only
     cpu.get_data_mut().adc.sliders = [0; 11];
+    if option_env!("RF_SMALL_MIDI") == Some("stream") {
+        verify_stream(cpu)?;
+    }
+    Ok(())
+}
+
+fn verify_stream(cpu: &mut Cpu<'_>) -> Result<()> {
+    start(cpu)?;
+    let mut frame = vec![0; 1047];
+    frame[..11].copy_from_slice(b"RF\x01\x03\x11\x04\x01\0\0\0\xff");
+    for (index, pixel) in frame[23..].iter_mut().enumerate() {
+        *pixel = index.wrapping_mul(73) as u8;
+    }
+    // A reset must invalidate queued data even when foreground never ran.
+    let mut wire_bytes = [0; wire::MAX_SYSEX];
+    let n = wire::encode(&frame, &mut wire_bytes).unwrap();
+    let mut events = [0; 1616];
+    let size = wire::usb_events(&wire_bytes[..n], &mut events).unwrap();
+    assert_eq!(size.div_ceil(64), 26);
+    for chunk in events[..128].chunks_exact(64) {
+        assert!(usb::out(cpu, chunk)?);
+        usb::dispatch(cpu)?;
+    }
+    enumerate(cpu)?;
+    start(cpu)?;
+    let before = exchange(cpu, refresh_protocol::FRAME_TIMING, false)?;
+    let counter =
+        |data: &[u8], offset| u32::from_le_bytes(data[offset..offset + 4].try_into().unwrap());
+    cpu.get_data_mut().bus.transfers.clear();
+    let mut packets = 0;
+    let ack = exchange_with_service(cpu, &frame, false, |cpu| {
+        packets += 1;
+        if packets == 26 {
+            assert_eq!(cpu.get_data().ep1 & 0x3030, 0x2020);
+            during_redraw(cpu)
+        } else {
+            assert!(cpu.get_data().bus.transfers.is_empty());
+            assert_eq!(cpu.get_data().ep1 & 0x3030, 0x3020);
+            if packets % 5 == 0 {
+                interrupt::tick_without_service(cpu)?;
+            }
+            Ok(())
+        }
+    })?;
+    assert_eq!(packets, 26);
+    assert_eq!(&ack[..10], b"RF\x01\x05\x04\0\x01\0\0\0");
+    assert_eq!(
+        decode_frame(&cpu.get_data().bus.transfers)?.bytes(),
+        &frame[23..]
+    );
+    let after = exchange(cpu, refresh_protocol::FRAME_TIMING, false)?;
+    assert_eq!(&after[..6], b"RF\x01\x1e\x10\0");
+    for (offset, expected) in [(6, 1), (10, 5), (14, 0), (18, 24)] {
+        assert_eq!(
+            counter(&after, offset).wrapping_sub(counter(&before, offset)),
+            expected
+        );
+    }
+    assert_eq!(
+        drain(cpu)?,
+        [[0x90, 60, 88, 13, 10, 0], [0x80, 60, 0, 4, 0, 0]]
+    );
+    cpu.get_data_mut().adc.sliders = [0; 11];
+    // Exercise ring wrap and partial drains. A damaged final byte must not
+    // commit the frame even though the endpoint already accepted its prefix.
+    for sequence in 2..=4 {
+        frame[6] = sequence;
+        frame[23..].rotate_left(17);
+        cpu.get_data_mut().bus.transfers.clear();
+        let mut received = 0;
+        let damaged = sequence == 4;
+        let reply = exchange_with_service(cpu, &frame, damaged, |cpu| {
+            received += 1;
+            if received % 7 == 0 || received == 26 {
+                interrupt::service(cpu)?;
+            }
+            Ok(())
+        })?;
+        assert_eq!(received, 26);
+        if damaged {
+            assert_eq!(reply, b"RF\x01\xff\0\0");
+            assert_eq!(cpu.get_data().bus.transfers.len(), 24);
+            assert_ne!(
+                decode_frame(&cpu.get_data().bus.transfers)?.bytes(),
+                &frame[23..]
+            );
+        } else {
+            assert_eq!(&reply[..7], &[b'R', b'F', 1, 5, 4, 0, sequence]);
+            assert_eq!(
+                decode_frame(&cpu.get_data().bus.transfers)?.bytes(),
+                &frame[23..]
+            );
+        }
+    }
+    assert_eq!(exchange(cpu, HELLO, false)?, capabilities());
     Ok(())
 }

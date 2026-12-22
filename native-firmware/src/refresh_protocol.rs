@@ -79,3 +79,7 @@ pub fn expand(
     present[4..6].copy_from_slice(&((used - 6) as u16).to_le_bytes());
     Some(used)
 }
+
+pub const STREAM_CAPABILITIES: &[u8] =
+    b"RF\x01\x02\x13\0\x80\x40\x01\x04\x01\x1e\x0e\x1d\x24\x01\x3d\x08\x01\x01\x09\x09\x03\x01\x01";
+pub const FRAME_TIMING: &[u8] = b"RF\x01\x1d\0\0";

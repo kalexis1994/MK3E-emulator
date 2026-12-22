@@ -9,6 +9,10 @@ pub struct FrameRoute {
 }
 
 impl FrameRoute {
+    pub fn soft_key_colors(&self) -> &[u8; 12] {
+        &self.sent
+    }
+
     pub fn forward(
         &mut self,
         packet: &[u8],
@@ -68,6 +72,7 @@ mod tests {
         let normal = Mapping::default();
         let mut frame = vec![0; 1047];
         frame[..11].copy_from_slice(b"RF\x01\x03\x11\x04\x01\0\0\0\xff");
+        frame[11] = 1;
         assert!(route.forward(POLL, &normal, 0).is_err());
         assert_eq!(route.forward(&frame, &normal, 0)?, frame);
         let edited =

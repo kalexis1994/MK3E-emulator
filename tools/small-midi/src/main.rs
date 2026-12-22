@@ -55,6 +55,7 @@ struct Device {
     adjustable_settling: bool,
     controls: bool,
     refresh: bool,
+    stream: bool,
     base: frame_patch::CommittedFrame,
 }
 impl Device {
@@ -101,6 +102,7 @@ impl Device {
             adjustable_settling: false,
             controls: false,
             refresh: false,
+            stream: false,
             base: Default::default(),
         })
     }
@@ -133,7 +135,8 @@ impl Device {
         if packet == HELLO {
             self.base = Default::default();
             self.sequence = 0;
-            self.refresh = reply == refresh_protocol::CAPABILITIES;
+            self.stream = reply == refresh_protocol::STREAM_CAPABILITIES;
+            self.refresh = self.stream || reply == refresh_protocol::CAPABILITIES;
             self.controls = self.refresh || reply == control_protocol::CAPABILITIES;
             self.adjustable_settling = self.controls || reply == settling_protocol::CAPABILITIES;
             self.performance =
@@ -199,10 +202,9 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
-        Some("refresh-check" | "refresh-play") => performance::refresh_check::run(
-            &mut Device::open(input, output)?,
-            mode.as_deref() == Some("refresh-play"),
-        )?,
+        Some(command @ ("refresh-check" | "refresh-play" | "refresh-full-play")) => {
+            performance::refresh_check::run(&mut Device::open(input, output)?, command)?
+        }
         Some("frame-check") => performance::frame_check::run(&mut Device::open(input, output)?)?,
         Some("performance-check") => {
             let thresholds = performance::settings(std::env::args().skip(2))?;
@@ -218,7 +220,7 @@ fn main() -> Result<()> {
         )?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
         _ => bail!(
-            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, refresh-play, performance-check or bridge"
+            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, refresh-play, refresh-full-play, performance-check or bridge"
         ),
     }
     Ok(())

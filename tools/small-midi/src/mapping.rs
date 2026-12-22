@@ -78,6 +78,10 @@ impl Mapping {
         let mut output = [0; 12];
         for (i, key) in self.keys.iter().enumerate() {
             let j = (*key as usize - 1) * 3;
+            // A palette can recolor an enabled action, never relight a disabled one.
+            if logical[j..j + 3] == [0; 3] {
+                continue;
+            }
             let color = self.colors[i]
                 .as_ref()
                 .map(|v| v.as_slice())
@@ -160,6 +164,7 @@ mod tests {
             m.lights(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
             [63, 32, 0, 10, 11, 12, 1, 2, 3, 7, 8, 9]
         );
+        assert_eq!(m.lights(&[0; 12]), [0; 12]);
         Ok(())
     }
     #[test]

@@ -9,7 +9,6 @@ pub(super) fn wait_for_dial(device: &mut Device) -> Result<()> {
         LiveSurface::check_switches(device)?;
         NoteBatch::parse(&device.exchange_raw(EVENTS)?)?;
         if reply[10..].iter().any(|code| matches!(code, 10 | 11)) {
-            println!("Measuring 900 meter frames");
             return Ok(());
         }
         std::thread::sleep(PERIOD);

@@ -171,7 +171,12 @@ impl LiveSurface {
         Ok(())
     }
 
-    pub fn sync(&mut self, device: &mut Device, reply: &mut Vec<u8>) -> Result<()> {
+    pub fn sync(
+        &mut self,
+        device: &mut Device,
+        reply: &mut Vec<u8>,
+        soft_keys: &[u8; 12],
+    ) -> Result<()> {
         self.reload()?;
         let report = device.switches()?;
         trace_events(&report);
@@ -181,7 +186,8 @@ impl LiveSurface {
                 self.pending.push_back(action);
             }
         }
-        let colors = self.profile.colors(report.tick, report.down);
+        let mut colors = self.profile.colors(report.tick, report.down);
+        respect_inactive_keys(&mut colors, soft_keys);
         if self.sent.as_ref() != Some(&colors) {
             device.set_lights(&colors)?;
             self.sent = Some(colors);
@@ -189,5 +195,15 @@ impl LiveSurface {
         let count = self.pending.len().min(42 - reply.len());
         reply.extend(self.pending.drain(..count));
         Ok(())
+    }
+}
+
+fn respect_inactive_keys(colors: &mut Colors, soft_keys: &[u8; 12]) {
+    // A profile may set a steady color or a blink pattern. A dark logical key
+    // must still inherit the zero sent with the current display frame.
+    for (light, rgb) in colors[24..28].iter_mut().zip(soft_keys.chunks_exact(3)) {
+        if rgb == [0; 3] {
+            *light = INHERIT;
+        }
     }
 }
