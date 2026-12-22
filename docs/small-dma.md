@@ -53,7 +53,7 @@ Comparing the 150 raw frames with 0.0.16, mean time to ACK fell from
 
 ## Pixel path
 
-[The decoder](../native-firmware/src/packed_frame.rs) checks seven-bit
+[The decoder](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/packed_frame.rs) checks seven-bit
 cleanliness and the transport sum while unpacking each group. Only scratch
 memory changes until the message passes validation. The normal terminal
 still checks sequence, geometry and colors. Short requests use the original
@@ -61,7 +61,7 @@ decoder. The host tests compare both implementations at every supported
 length, with short destinations, damaged checksums, truncated frames,
 noncanonical tails and single-byte MSB changes.
 
-[The LCD driver](../native-firmware/src/panel/pixel_dma.rs) retains the
+[The LCD driver](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/panel/pixel_dma.rs) retains the
 existing SPI clock, mode, panel addressing and startup. Commands and spans
 shorter than 32 bytes still use polling. For longer spans the driver copies
 at most 128 bytes into static SRAM. It pairs DMA1 channels 1 (fixed RX sink)

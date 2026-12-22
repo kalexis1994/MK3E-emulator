@@ -1,4 +1,7 @@
 $ErrorActionPreference = "Stop"
+if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'firmware/build_support/native_image.rs'))) {
+    throw 'Missing firmware sources. Run git submodule update --init --recursive in the emulator checkout.'
+}
 $labDirectory = Join-Path $env:LOCALAPPDATA "keylab61-lab"
 $buildTools = Join-Path $labDirectory "build-tools"
 # A subsequent Desktop build in this shell must keep its own target and SDK.

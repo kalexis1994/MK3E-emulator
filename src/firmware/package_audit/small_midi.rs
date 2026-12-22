@@ -2,7 +2,8 @@
 use super::*;
 use crate::emulation::check_logo_member;
 use std::io::{Cursor, Write};
-use zip::{ZipWriter, write::SimpleFileOptions};
+#[path = "../../../firmware/src/package.rs"]
+mod package;
 
 mod releases;
 use crate::small_profile::selected_profile;
@@ -46,39 +47,14 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
         "Unexpected display build: {}",
         digest(NATIVE)
     );
-    let mut header = [0u8; HEADER_SIZE];
-    header[..6].copy_from_slice(&[0x75, 0x1c, 0x8c, 2, 0, 0]);
-    header[6..10].copy_from_slice(&u32::try_from(NATIVE.len())?.to_le_bytes());
-    header[11] = 1;
-    header[12..16].copy_from_slice(&(APPLICATION_START as u32).to_le_bytes());
-    header[16..20].copy_from_slice(&0x0803fff7u32.to_le_bytes());
-    let sum = |bytes: &[u8]| bytes.iter().copied().fold(0u8, u8::wrapping_sub);
-    header[10] = sum(NATIVE);
-    header[63] = sum(&header[..63]);
-    let manifest = json!({"version_number":version,"date":"2026_12_21","vendorid":"0x1C75",
-        "method":"dfu","images":[{"image_num":0,"file_name":name,"productid":"652"}]});
-    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
-    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    writer.start_file("info.json", options)?;
-    writer.write_all(&serde_json::to_vec_pretty(&manifest)?)?;
-    writer.start_file(name, options)?;
-    writer.write_all(&header)?;
-    writer.write_all(NATIVE)?;
-    let archive = writer.finish()?.into_inner();
+    let archive = package::encode(NATIVE, version, "2026_12_21", name)?;
+    // Retain the independent emulator check on the actual ZIP member.
     let mut zip = zip::ZipArchive::new(Cursor::new(&archive))?;
-    ensure!(
-        zip.len() == 2
-            && serde_json::from_reader::<_, Value>(zip.by_name("info.json")?)? == manifest,
-        "Unexpected manifest"
-    );
     let mut member = Vec::new();
     zip.by_name(name)?.read_to_end(&mut member)?;
     check_logo_member(&member)?;
     let application = member.split_off(HEADER_SIZE);
-    ensure!(
-        application == NATIVE && member == header,
-        "Application readback mismatch"
-    );
+    ensure!(application == NATIVE, "Application readback mismatch");
     drop(zip);
     Ok(DisplayPackage {
         archive,

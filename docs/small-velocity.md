@@ -20,9 +20,9 @@ Key 37 (MIDI 72) produced one attack at 8 ms and velocity 94, followed by one re
 
 ## What changes
 
-A residual low column from the previous row could explain why all 71 recorded key attacks had zero travel. The [row reader](../native-firmware/src/performance/settling.rs) now waits after every selector write, including transitions between first and second contacts. The minimum wait defaults to **12 µs**, adjustable from **1 to 20 µs** in one-microsecond steps. These are trial settings. The velocity curves and the 1 ms sampling interval are unchanged.
+A residual low column from the previous row could explain why all 71 recorded key attacks had zero travel. The [row reader](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/performance/settling.rs) now waits after every selector write, including transitions between first and second contacts. The minimum wait defaults to **12 µs**, adjustable from **1 to 20 µs** in one-microsecond steps. These are trial settings. The velocity curves and the 1 ms sampling interval are unchanged.
 
-The reader uses the 16 MHz SysTick downcounter and handles one wrap. It limits each wait to 64 polls. A timeout discards the incomplete sweep and increments a session fault counter. SysTick captures raw rows and pad samples into a [16-frame queue](../native-firmware/src/performance/capture.rs). Foreground processing uses the original sample tick for each event. Skipped frames increment the existing loss counter, as do dropped note events.
+The reader uses the 16 MHz SysTick downcounter and handles one wrap. It limits each wait to 64 polls. A timeout discards the incomplete sweep and increments a session fault counter. SysTick captures raw rows and pad samples into a [16-frame queue](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/performance/capture.rs). Foreground processing uses the original sample tick for each event. Skipped frames increment the existing loss counter, as do dropped note events.
 
 ## Live experiment after installation
 
@@ -40,7 +40,7 @@ With Desktop closed, run the matching diagnostic from the repository root.
 
 ## RF v1 extension
 
-The [shared protocol](../native-firmware/src/settling_protocol.rs) uses the existing SysEx envelope. The hello payload ends in the decimal bytes `13 29 36 1 61 8 1 1` after the first six panel fields. Arm with request 14 as in 0.0.12. Request 22 has an empty payload for a read, or a single byte for a new minimum delay. Reply 23 returns 26 payload bytes, little endian.
+The [shared protocol](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/settling_protocol.rs) uses the existing SysEx envelope. The hello payload ends in the decimal bytes `13 29 36 1 61 8 1 1` after the first six panel fields. Arm with request 14 as in 0.0.12. Request 22 has an empty payload for a read, or a single byte for a new minimum delay. Reply 23 returns 26 payload bytes, little endian.
 
 | Payload offset | Type | Meaning |
 | --- | --- | --- |

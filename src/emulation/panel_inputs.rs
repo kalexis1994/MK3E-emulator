@@ -55,7 +55,7 @@ const FIRST_BUTTON: u8 = PanelButton::MidiChannel as u8;
 const BUTTON_COUNT: usize = (PanelButton::Encoder as u8 - FIRST_BUTTON + 1) as usize;
 
 #[cfg(test)]
-#[path = "../../native-firmware/src/panel_protocol.rs"]
+#[path = "../../firmware/native-firmware/src/panel_protocol.rs"]
 #[allow(dead_code)]
 mod protocol;
 

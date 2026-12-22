@@ -29,11 +29,11 @@ The [stock ADC and encoder observations](peripheral-evidence.md) supply the foll
 | Pedal | Bank 0, channel 8 | Raw value independent of pedal polarity |
 | Knobs 1–9 | PC11–15, PC9/10 then PC7/8, skipping the central encoder | Signed cumulative quadrature transitions and current phases |
 
-Request 14 arms the performance scanner. It holds PB10 high through the key sweep, reads the first 11 ADC channels, returns PB10 low and scans the rotary matrix before sampling the other bank. Pad processing continues with channels 0–7 of bank 0. The firmware discards a failed analog pair and reports the existing ADC fault. Keyboard and digital knob acquisition remain independent of valid analog readings. The [control scanner](../native-firmware/src/performance/controls.rs) stores positions and phases in the same timestamped queue as the keyboard. Desktop navigation still uses the separate central encoder.
+Request 14 arms the performance scanner. It holds PB10 high through the key sweep, reads the first 11 ADC channels, returns PB10 low and scans the rotary matrix before sampling the other bank. Pad processing continues with channels 0–7 of bank 0. The firmware discards a failed analog pair and reports the existing ADC fault. Keyboard and digital knob acquisition remain independent of valid analog readings. The [control scanner](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/performance/controls.rs) stores positions and phases in the same timestamped queue as the keyboard. Desktop navigation still uses the separate central encoder.
 
 ## USB contract
 
-The [RF v1 protocol](../native-firmware/src/control_protocol.rs) adds two empty requests to the armed session. Both replies have 36 bytes including the six-byte RF header. All integers are little endian. Byte ranges below are inclusive and start at the first RF byte.
+The [RF v1 protocol](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/control_protocol.rs) adds two empty requests to the armed session. Both replies have 36 bytes including the six-byte RF header. All integers are little endian. Byte ranges below are inclusive and start at the first RF byte.
 
 | Request and reply | Bytes 6–9 | Bytes 10–33 | Byte 34 | Byte 35 |
 | --- | --- | --- | --- | --- |

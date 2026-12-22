@@ -1,6 +1,32 @@
-# KeyLab 61 Firmware Lab
+# MK3E emulator
 
-A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The application reads the installed 1.2.1 package, executes Thumb instructions in Unicorn and reconstructs display transfers. The keyboard can stay unplugged.
+Offline Rust emulator for the Arturia KeyLab Essential 61 mk3, build 746.
+It executes Thumb instructions in Unicorn and reconstructs LCD transfers.
+The keyboard can stay unplugged.
+
+The [standalone firmware](https://github.com/kalexis1994/MK3E-firmware)
+owns the ARM sources, build profiles and release pipeline.
+[Download experimental .kle3 packages](https://github.com/kalexis1994/MK3E-firmware/releases)
+there. The emulator keeps a pinned Git submodule in `firmware/` so a new
+firmware release cannot silently change a replay.
+
+## Get the emulator and its guest
+
+```sh
+git clone --recurse-submodules https://github.com/kalexis1994/MK3E-emulator.git
+cd MK3E-emulator
+```
+
+For an existing checkout run `git submodule update --init --recursive`
+after pulling. GitHub's source ZIP omits submodule contents.
+To test a different guest, check out the desired revision inside
+`firmware/` and run the emulator checks. Record the new submodule pointer
+only after reviewing the results and the expected image fingerprints.
+
+Install rustup, Visual Studio C++ build tools, CMake and Python on Windows.
+The default firmware comparison and SMALL boot tests expect the owner's
+official 1.2.1 package installed by MIDI Control Center. This repository
+contains no vendor image. The standalone firmware build works without it.
 
 ## Current controller workflow
 
@@ -12,8 +38,8 @@ parameter mappings stay live even in **Components**. Close Desktop before
 running standalone USB diagnostics. Replace the executable at this same
 path on the next build and keep the local profiles beside it.
 
-* `native-firmware/src` contains the on-device drivers and USB protocols.
-* [Build profiles](build_support/small_profile.rs) select cumulative firmware features.
+* `firmware/native-firmware/src` contains the on-device drivers and USB protocols.
+* [Build profiles](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/build_support/small_profile.rs) select cumulative firmware features.
 * [Reviewed releases](src/firmware/package_audit/small_midi/releases.rs) bind package names to firmware fingerprints.
 * `src/emulation/native_lcd` exercises the actual ARM image.
 * `tools/small-midi` provides standalone diagnostics and legacy protocol fixtures. Desktop supervises the Arturia .rfcontroller, which owns USB in the sibling rfcontroller-arturia-keylab-essential-mk3 repository.
@@ -204,7 +230,7 @@ $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab disassemble 0x0802C594 --count 28
 ```
 
-The build cross-compiles the embedded guest with the Rust target `thumbv6m-none-eabi` declared in `rust-toolchain.toml`. If needed, run `rustup target add thumbv6m-none-eabi`. Run `.\build.ps1 test --locked --test custom_firmware` to check the guest without an installed Arturia package. Format the standalone guest using `rustfmt --edition 2024 custom-firmware/src/main.rs`.
+The build cross-compiles the embedded guest with the Rust target `thumbv6m-none-eabi` declared in `rust-toolchain.toml`. If needed, run `rustup target add thumbv6m-none-eabi`. Run `.\build.ps1 test --locked --test custom_firmware` to check the guest without an installed Arturia package. Format the standalone guest using `rustfmt --edition 2024 firmware/custom-firmware/src/main.rs`.
 
 The launcher reuses the debug binary. Rebuild after changing Rust code. Build products are outside OneDrive. The CMake toolchain copies Unicorn's static archive alias on Windows because creating a symlink can require additional privileges.
 

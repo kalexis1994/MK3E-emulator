@@ -4,42 +4,42 @@ use midir::{Ignore, MidiInput, MidiOutput};
 use std::{sync::mpsc, time::Duration};
 
 mod bridge;
-#[path = "../../../native-firmware/src/control_protocol.rs"]
+#[path = "../../../firmware/native-firmware/src/control_protocol.rs"]
 mod control_protocol;
 mod demo;
 mod display_transfer;
-#[path = "../../../custom-firmware/src/font.rs"]
+#[path = "../../../firmware/custom-firmware/src/font.rs"]
 mod font;
 mod frame_patch;
 mod frame_route;
 mod gallery;
 mod mapping;
 #[cfg(test)]
-#[path = "../../../native-firmware/src/packed_frame.rs"]
+#[path = "../../../firmware/native-firmware/src/packed_frame.rs"]
 mod packed_frame;
 mod panel_check;
 #[cfg(test)]
 use wire as small_wire;
-#[path = "../../../native-firmware/src/panel_protocol.rs"]
+#[path = "../../../firmware/native-firmware/src/panel_protocol.rs"]
 #[allow(dead_code)]
 mod panel_protocol;
-#[path = "../../../native-firmware/src/panel_settings.rs"]
+#[path = "../../../firmware/native-firmware/src/panel_settings.rs"]
 mod panel_settings;
 mod performance;
-#[path = "../../../native-firmware/src/performance_protocol.rs"]
+#[path = "../../../firmware/native-firmware/src/performance_protocol.rs"]
 mod performance_protocol;
-#[path = "../../../native-firmware/src/refresh_protocol.rs"]
+#[path = "../../../firmware/native-firmware/src/refresh_protocol.rs"]
 #[allow(dead_code)]
 mod refresh_protocol;
-#[path = "../../../native-firmware/src/settling_protocol.rs"]
+#[path = "../../../firmware/native-firmware/src/settling_protocol.rs"]
 mod settling_protocol;
 mod surface;
 use panel_settings::PanelSettings;
-#[path = "../../../custom-firmware/src/geometry.rs"]
+#[path = "../../../firmware/custom-firmware/src/geometry.rs"]
 mod geometry;
-#[path = "../../../custom-firmware/src/lcd.rs"]
+#[path = "../../../firmware/custom-firmware/src/lcd.rs"]
 mod lcd;
-#[path = "../../../native-firmware/src/small_wire.rs"]
+#[path = "../../../firmware/native-firmware/src/small_wire.rs"]
 #[allow(dead_code)]
 mod wire;
 

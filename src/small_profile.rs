@@ -1,5 +1,5 @@
 //! Read the profile baked into the emulator, regardless of the runtime environment.
-#[path = "../build_support/small_profile.rs"]
+#[path = "../firmware/build_support/small_profile.rs"]
 mod selector;
 pub(crate) use selector::SmallProfile;
 

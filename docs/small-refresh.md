@@ -47,7 +47,7 @@ processing and analog readings continue even if digital positions match.
 The first image after HELLO is always complete. The adapter retains the
 last acknowledged image and chooses a patch only if it reduces the RF packet
 size. Type 28 retains the sequence, page mask and key colors of PRESENT.
-[The decoder](../native-firmware/src/refresh_protocol.rs) handles unchanged
+[The decoder](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/refresh_protocol.rs) handles unchanged
 columns, literals, repeated bytes and uniform bit inversions for moving
 selections. A page expands to exactly 128 bytes. Truncated or oversized
 runs, missing pages and trailing data are rejected before rendering.

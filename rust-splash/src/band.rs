@@ -1,5 +1,5 @@
 //! One LCD page, 128 columns by 8 pixels. The four digits are hexadecimal.
-#[path = "../../custom-firmware/src/font.rs"]
+#[path = "../../firmware/custom-firmware/src/font.rs"]
 mod font;
 
 pub fn render(row: &mut [u8; 128], ticks: u16) {

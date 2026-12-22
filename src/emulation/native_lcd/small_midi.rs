@@ -5,7 +5,7 @@ mod panel;
 pub(super) mod performance;
 mod redraw_cost;
 mod surface;
-#[path = "../../../native-firmware/src/small_wire.rs"]
+#[path = "../../../firmware/native-firmware/src/small_wire.rs"]
 mod wire;
 fn panel_profile() -> bool {
     selected_profile() >= SmallProfile::Panel

@@ -1,5 +1,5 @@
 //! Keep the custom firmware's processor, controls and display independent of the stock image.
-#[path = "../../../custom-firmware/src/board_layout.rs"]
+#[path = "../../../firmware/custom-firmware/src/board_layout.rs"]
 mod board_layout;
 mod processor;
 mod transport;

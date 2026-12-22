@@ -1,15 +1,24 @@
 //! Build independent ARM experiments for the offline emulator.
 use std::{env, path::PathBuf, process::Command};
-#[path = "build_support/elf.rs"]
+#[path = "firmware/build_support/elf.rs"]
 mod elf;
-#[path = "build_support/small_profile.rs"]
+#[path = "firmware/build_support/small_profile.rs"]
 mod small_profile;
 use small_profile::SmallProfile;
+#[path = "firmware/build_support/native_image.rs"]
+mod native_image;
 
 fn main() {
     println!("cargo:rerun-if-env-changed=RF_SMALL_MIDI");
     println!("cargo:rerun-if-env-changed=RF_BANK_DISPLAY");
-    println!("cargo:rerun-if-changed=build_support");
+    for directory in [
+        "build_support",
+        "startup-probe",
+        "native-firmware",
+        "custom-firmware",
+    ] {
+        println!("cargo:rerun-if-changed=firmware/{directory}");
+    }
     compile_arm_image("custom-firmware", "keylab_custom", "bin");
     let splash = compile_arm_image("rust-splash", "keylab_rust_splash", "elf");
     for section in ["startup_display_call", "rust_display"] {
@@ -87,47 +96,34 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
     } else {
         directory
     };
-    println!("cargo:rerun-if-changed={source}");
+    if !matches!(source, "native-firmware" | "custom-firmware") {
+        println!("cargo:rerun-if-changed={source}");
+    }
     let output =
         PathBuf::from(env::var_os("OUT_DIR").unwrap()).join(format!("{directory}.{extension}"));
-    let native = directory == "native-firmware";
-    let private_test = native && env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some();
-    let display = native && env::var("RF_BANK_DISPLAY").as_deref() == Ok("1");
-    let profile = if native {
-        SmallProfile::parse(env::var("RF_SMALL_MIDI").ok().as_deref())
-            .expect("Unknown RF_SMALL_MIDI profile")
-    } else {
-        SmallProfile::Disabled
-    };
-    assert!(
-        profile == SmallProfile::Disabled || (private_test && !display),
-        "SMALL MIDI requires the dedicated private USB build"
-    );
-    assert!(
-        !display || private_test,
-        "Display probe needs the private USB profile"
-    );
-    if private_test {
-        println!(
-            "cargo:warning=Shared 1209:0001 identity for in-house USB tests only. Not unique. Do not redistribute devices."
+    if directory == "native-firmware" {
+        let profile = SmallProfile::parse(env::var("RF_SMALL_MIDI").ok().as_deref())
+            .expect("Unknown RF_SMALL_MIDI profile");
+        native_image::compile(
+            "firmware",
+            &output,
+            profile,
+            env::var_os("CARGO_FEATURE_PRIVATE_USB_TEST").is_some(),
+            env::var("RF_BANK_DISPLAY").as_deref() == Ok("1"),
         );
+        return output;
     }
-    let layout = if native
-        || matches!(
-            directory,
-            "entry-probe"
-                | "gpio-display-probe"
-                | "warm-display-probe"
-                | "usb-entry-probe"
-                | "early-entry-probe"
-                | "port-pulse-probe"
-                | "entry-delay-probe"
-        ) {
-        "startup-probe"
-    } else {
+    // Keep the virtual guest's relative source paths stable in panic metadata.
+    let guest = directory == "custom-firmware";
+    let layout = if guest {
+        "custom-firmware"
+    } else if directory == "rust-splash" {
         directory
+    } else {
+        "firmware/startup-probe"
     };
     let status = Command::new(env::var_os("RUSTC").unwrap())
+        .current_dir(if guest { "firmware" } else { "." })
         .args([
             &format!("{source}/src/main.rs"),
             &format!("--crate-name={crate_name}"),
@@ -135,32 +131,10 @@ fn compile_arm_image(directory: &str, crate_name: &str, extension: &str) -> Path
             "--target=thumbv6m-none-eabi",
             "-Cpanic=abort",
         ])
-        .arg(if profile >= SmallProfile::Refresh {
-            "-Copt-level=3"
-        } else {
-            "-Copt-level=s"
-        })
-        .args((profile >= SmallProfile::Dma).then_some("--cfg=display_dma"))
-        .args((profile >= SmallProfile::Stream).then_some("--cfg=streaming_midi"))
-        .args((profile >= SmallProfile::Refresh).then_some("--cfg=fast_refresh"))
-        .args(
-            (profile >= SmallProfile::Velocity)
-                .then_some("-Clink-arg=--defsym=RF_IMAGE_ALIGNMENT=8"),
-        )
+        .arg("-Copt-level=s")
         .args([&format!("-Clink-arg=-T{layout}/memory.ld"), "-Dwarnings"])
         .args((extension == "bin").then_some("-Clink-arg=--oformat=binary"))
         .args(delayed.then_some("--cfg=entry_delay"))
-        .args(native.then_some("-Clink-arg=--undefined=diagnostic_setup"))
-        .args(native.then_some("-Clink-arg=--undefined=usb_pullup"))
-        .args(private_test.then_some("--cfg=private_usb_test"))
-        .args(display.then_some("--cfg=bank_display"))
-        .args((profile >= SmallProfile::Display).then_some("--cfg=small_midi"))
-        .args((profile >= SmallProfile::Panel).then_some("--cfg=small_panel"))
-        .args((profile >= SmallProfile::Surface).then_some("--cfg=full_panel"))
-        .args((profile >= SmallProfile::Performance).then_some("--cfg=performance"))
-        .args((profile >= SmallProfile::Velocity).then_some("--cfg=adjustable_settling"))
-        .args((profile >= SmallProfile::Controls).then_some("--cfg=aux_controls"))
-        .args(display.then_some("-Clink-arg=--undefined=LED_PLANES"))
         .arg("-o")
         .arg(&output)
         .status()

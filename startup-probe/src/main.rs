@@ -4,7 +4,7 @@
 
 use core::{arch::global_asm, panic::PanicInfo};
 
-global_asm!(include_str!("reset.s"));
+global_asm!(include_str!("../../firmware/startup-probe/src/reset.s"));
 
 #[used]
 #[unsafe(link_section = ".external_interrupts")]

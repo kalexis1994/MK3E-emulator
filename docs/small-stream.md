@@ -43,7 +43,7 @@ were outside the measurement.
 
 A raw frame contains 1,024 LCD bytes. With the RF envelope, seven-bit packing
 and USB MIDI events it takes 26 OUT transfers. The previous build waited for
-foreground processing after every transfer. The new [EP1 queue](../native-firmware/src/bulk/burst.rs)
+foreground processing after every transfer. The new [EP1 queue](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/bulk/burst.rs)
 holds up to 25 complete continuation packets in RAM. Only full cable-zero
 CIN 4 packets qualify. A short packet, ending, unexpected event or a full queue
 retains the original backpressure. Reset discards pending work. Processing a

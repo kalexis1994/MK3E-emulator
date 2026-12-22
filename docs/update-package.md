@@ -63,7 +63,7 @@ The default ZIP writer reproduced every member but differed in 20 archive bytes.
 | NMI position | 0x0800839D | 0xAF00B580, instruction bytes |
 | HardFault position | 0x0800839F | 0xDEFEDE00, instruction bytes |
 
-The [virtual linker script](../custom-firmware/memory.ld) defines two vector words. The stock image has a 48-word vector layout. Bytes at positions 2 through 47 of this guest fail the reference layout check. Its SVC instruction yields to Unicorn. Its [virtual mailbox](../custom-firmware/src/board_layout.rs) begins at 0x40000000, where the stock model already observes a timer. Changing the file wrapper cannot replace startup code, clocks, interrupt handling, USB, panel scanning or LCD and LED drivers.
+The [virtual linker script](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/custom-firmware/memory.ld) defines two vector words. The stock image has a 48-word vector layout. Bytes at positions 2 through 47 of this guest fail the reference layout check. Its SVC instruction yields to Unicorn. Its [virtual mailbox](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/custom-firmware/src/board_layout.rs) begins at 0x40000000, where the stock model already observes a timer. Changing the file wrapper cannot replace startup code, clocks, interrupt handling, USB, panel scanning or LCD and LED drivers.
 
 The reference application ends at 0x08036B44 exclusive. The emulator models persistent storage from 0x08037000 and user programs at 0x0803C800 through 0x0803DFFF. The declared limit extends across these regions. Treat the tail as unavailable until the real storage and erase boundaries are established. The update contains no image of the loader below 0x08007800. See the [firmware map](firmware-map.md) for the distinction between measured addresses and synthetic peripherals.
 
@@ -338,9 +338,9 @@ The [local comparison report](../out/ghidra/arm-reset/comparison.json) records t
 
 ## ELF load ranges
 
-Explicit program headers in [the linker script](../startup-probe/memory.ld) exclude ELF metadata. Older ELF builds exposed a read-only 276-byte load segment at 0x08000000 even though the flat binary omitted those bytes. This was a discrepancy between two artifact formats. No loader was observed processing either file.
+Explicit program headers in [the linker script](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/startup-probe/memory.ld) exclude ELF metadata. Older ELF builds exposed a read-only 276-byte load segment at 0x08000000 even though the flat binary omitted those bytes. This was a discrepancy between two artifact formats. No loader was observed processing either file.
 
-The [build check](../build_support/elf.rs) now requires every file-backed load segment to match the contiguous flat image byte for byte, including the RAM initializer at its flash load address. It validates the reset entry, memory bounds and the RAM-only zero-fill segment separately. The private build occupies [0x08007800, 0x0800C618). The 19,992-byte diagnostic image includes explicit initialization of sleep and interrupt priority fields. Run `cargo test --locked --test elf_layout` with either build profile. The new `native_guest.elf_load_check` report describes only the ELF and cannot constrain a physical erase performed by a separate updater.
+The [build check](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/build_support/elf.rs) now requires every file-backed load segment to match the contiguous flat image byte for byte, including the RAM initializer at its flash load address. It validates the reset entry, memory bounds and the RAM-only zero-fill segment separately. The private build occupies [0x08007800, 0x0800C618). The 19,992-byte diagnostic image includes explicit initialization of sleep and interrupt priority fields. Run `cargo test --locked --test elf_layout` with either build profile. The new `native_guest.elf_load_check` report describes only the ELF and cannot constrain a physical erase performed by a separate updater.
 
 ## Protection of the preceding region
 

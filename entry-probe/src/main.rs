@@ -8,7 +8,7 @@ mod pattern;
 mod registers;
 mod startup;
 
-global_asm!(include_str!("../../startup-probe/src/reset.s"));
+global_asm!(include_str!("../../firmware/startup-probe/src/reset.s"));
 global_asm!(
     r#"
     .syntax unified

@@ -73,9 +73,9 @@ The [STM32G0B1 datasheet, DS13560 Rev 6](https://www.st.com/resource/en/datashee
 
 ## Reset experiment
 
-The [linker script](../startup-probe/memory.ld) reserves the first RAM word, starts at the observed application base and limits flash to 128 KiB for the experiment. The build uses the Rust toolchain's LLVM objcopy to keep the initial values for RAM at their ELF flash load address. Files stay in Cargo's build directory.
+The [linker script](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/startup-probe/memory.ld) reserves the first RAM word, starts at the observed application base and limits flash to 128 KiB for the experiment. The build uses the Rust toolchain's LLVM objcopy to keep the initial values for RAM at their ELF flash load address. Files stay in Cargo's build directory.
 
-The [entry code](../startup-probe/src/reset.s) assumes privileged thread mode. It masks configurable interrupts, reloads MSP, selects the main stack, writes VTOR, copies initialized data and clears BSS. All populated exception and external interrupt slots lead to a parked handler. The reset vector has its own entry.
+The [entry code](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/startup-probe/src/reset.s) assumes privileged thread mode. It masks configurable interrupts, reloads MSP, selects the main stack, writes VTOR, copies initialized data and clears BSS. All populated exception and external interrupt slots lead to a parked handler. The reset vector has its own entry.
 
 The [test harness](../src/emulation/startup_probe.rs) checks the 48-word window against the original, then runs four combinations of initial MSP or PSP selection and SRAM filled with 0xA5 or 0x5A. It supplies a stale stack pointer in both modes. At the first Rust instruction it checks the active stack, interrupt mask, system page, eight initialized bytes, 32 cleared bytes and every other SRAM byte. A corrupted initializer must fail. No peripheral addresses or virtual host services are mapped. The Cortex-M0 model treats VTOR as a memory location. This tests the store, leaving actual vector dispatch unverified.
 

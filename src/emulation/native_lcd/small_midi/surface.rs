@@ -1,7 +1,7 @@
 //! Exercise the 0.0.11 commands via the compiled ARM guest and modeled pins.
 use super::*;
 use crate::emulation::Rgb;
-#[path = "../../../../native-firmware/src/panel_protocol.rs"]
+#[path = "../../../../firmware/native-firmware/src/panel_protocol.rs"]
 #[allow(dead_code)]
 mod protocol;
 use protocol::*;

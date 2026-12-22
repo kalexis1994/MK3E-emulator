@@ -9,7 +9,7 @@ mod marker;
 #[path = "../../entry-probe/src/registers.rs"]
 mod registers;
 
-global_asm!(include_str!("../../startup-probe/src/reset.s"));
+global_asm!(include_str!("../../firmware/startup-probe/src/reset.s"));
 global_asm!(
     r#"
     .syntax unified

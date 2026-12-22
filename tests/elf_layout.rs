@@ -1,4 +1,4 @@
-#[path = "../build_support/elf.rs"]
+#[path = "../firmware/build_support/elf.rs"]
 mod elf;
 
 const ARM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/native-firmware.elf"));

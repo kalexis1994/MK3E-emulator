@@ -1,5 +1,12 @@
 # MK3E-emulator · Engineering handoff
 
+**Repository split.** Initialize the `firmware/` submodule with
+`git submodule update --init --recursive`. Make firmware changes in
+[MK3E-firmware](https://github.com/kalexis1994/MK3E-firmware).
+Its tagged builds publish the verified packages. This repository owns the
+emulator, experiments and offline validation. The historical paths below
+describe the original lab. Keep the submodule pinned during comparisons.
+
 **Start here.** [0.0.17 display DMA](docs/small-dma.md) is installed. Launch `../rackforge/dist/windows-x86_64/rackforge.exe` directly. Reuse that path for every local Desktop build and preserve the adjacent profiles. The [hardware trial](tests/fixtures/small-dma.json) averaged 30.00 ACK/s with full frames while playing. All six note attacks and releases, dial and fader arrived at the host. One of 900 cycles missed its deadline. The automatic 900-frame follow-ups missed three and zero respectively. No lost events or DMA faults. The final run passed, but repeatable zero misses under load and the end-to-end Desktop rate remain open. Run `refresh-full-check` with Desktop closed for per-stage timing of the slowest cycle. No reflash needed.
 
 **Workspace layout.** Desktop connects the enabled Arturia .rfcontroller automatically through Controller API 1.5. The driver lives in the sibling rfcontroller-arturia-keylab-essential-mk3 repository. Choose the display view in Controllers → Package. Close Desktop before standalone USB diagnostics. Emulator tests use a separate loopback connection. The verified active image remains under `out/small-dma-017`. Earlier bundle paths in historical notes describe the original trials. Disposable builds and generated screenshots have been removed. The owner’s local `out/lab-recordings.zip` contains the original USB sessions, MCC logs under `local/` and the historical 0.0.9–0.0.14 packages with distinct installed fingerprints. For offline replay, extract into an empty private folder and pass that folder to `replay-update --captures`. Keep this archive private.
@@ -135,9 +142,9 @@ The first unresolved question is whether the loader ever enters the diagnostic r
 | Path | What actually runs | Current limit |
 | --- | --- | --- |
 | Original, `src/emulation` | Verified Arturia Thumb instructions in Unicorn, from reset through scheduler, UI and selected peripheral callbacks | Synthetic peripheral readiness, scan timing, DMA and interrupts. Delay and SPI routines are normally intercepted. The optional `lcd-trace` path executes the SPI routine. |
-| [Custom Rust](custom-firmware/src/main.rs), `19e2baf` | Independent `no_std` ARM application, native waiting screen, optional local menu and SMALL terminal | Two initial vector words, SVC yield and a virtual 4 KiB register page at `0x40000000`. On the candidate board this conflicts with TIM2. Keep this path as a working reference. |
-| [Startup experiment](startup-probe/src/reset.s), `d69d198` | Independent Cortex-M reset code, [linker script](startup-probe/memory.ld) and Rust entry | Verification stops before the first Rust instruction. Interrupt handlers park. No peripheral drivers, host link or LCD output. |
-| [Native LCD](native-firmware/src/main.rs) | Independent boot, SPI LCD, GPIO keys and dial, simulated USB enumeration, three fixed diagnostic queries and SMALL fragments | The harness supplies IRQ8 and SysTick events, exception stacking and return. ARM foreground code handles bulk packets. SysTick sends MIDI independently of SMALL. The host decodes TIM3 DMA frames for four soft lights and eight pads. The model checks 16 GPIOC selector writes per key scan. Physical USB, LED and key timing remain unverified. |
+| [Custom Rust](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/custom-firmware/src/main.rs), `19e2baf` | Independent `no_std` ARM application, native waiting screen, optional local menu and SMALL terminal | Two initial vector words, SVC yield and a virtual 4 KiB register page at `0x40000000`. On the candidate board this conflicts with TIM2. Keep this path as a working reference. |
+| [Startup experiment](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/startup-probe/src/reset.s), `d69d198` | Independent Cortex-M reset code, [linker script](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/startup-probe/memory.ld) and Rust entry | Verification stops before the first Rust instruction. Interrupt handlers park. No peripheral drivers, host link or LCD output. |
+| [Native LCD](https://github.com/kalexis1994/MK3E-firmware/blob/v0.0.17/native-firmware/src/main.rs) | Independent boot, SPI LCD, GPIO keys and dial, simulated USB enumeration, three fixed diagnostic queries and SMALL fragments | The harness supplies IRQ8 and SysTick events, exception stacking and return. ARM foreground code handles bulk packets. SysTick sends MIDI independently of SMALL. The host decodes TIM3 DMA frames for four soft lights and eight pads. The model checks 16 GPIOC selector writes per key scan. Physical USB, LED and key timing remain unverified. |
 
 **Frequent trap.** A successful virtual SMALL session, a matching vector layout and an exact reconstruction of the original ZIP are three different results. None tests bootloader acceptance or proves hardware compatibility.
 
@@ -160,7 +167,7 @@ git status -sb
 .\build.ps1 test --locked
 .\build.ps1 clippy --locked --all-targets --no-deps '--' -D warnings -A clippy::chunks_exact_to_as_chunks
 .\build.ps1 fmt --all '--' --check
-rustfmt --edition 2024 --check custom-firmware/src/main.rs startup-probe/src/main.rs native-firmware/src/main.rs
+rustfmt --edition 2024 --check firmware/custom-firmware/src/main.rs startup-probe/src/main.rs firmware/native-firmware/src/main.rs
 
 $lab = "$env:LOCALAPPDATA\keylab61-lab\target\debug\keylab61-lab.exe"
 & $lab package-audit
@@ -218,7 +225,7 @@ The [native display report](docs/native-lcd.md) covers the completed reset, bus,
 ./build.ps1 run --locked -- native-lcd
 ./build.ps1 run --locked -- rehearse-install
 ./build.ps1 test --locked
-rustfmt --edition 2024 --check native-firmware/src/main.rs
+rustfmt --edition 2024 --check firmware/native-firmware/src/main.rs
 ```
 
 The new stock trace reconstructed 58 transfers from 2,107 data register writes. The 19,028-byte independent application produced the exact 1,024-byte RF waiting screen from reset. The cross-project peer compares both ARM images on every transaction. The latest run matched across 57 LCD changes including 44 animated changes. The peer also checked 57 MIDI note pairs and the soft lights. Totals depend on timing. The owner reported one prior recovery to stock after an earlier modified image failed to boot. A separate owner-coordinated [USB descriptor session](docs/hardware-validation.md#normal-and-update-mode-on-the-same-unit) confirmed normal, DFU-only and normal enumeration again on the same port without a device write.

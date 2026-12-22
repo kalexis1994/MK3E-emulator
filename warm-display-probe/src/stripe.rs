@@ -1,5 +1,5 @@
 //! The two halves carry the same register sample in opposite polarities.
-#[path = "../../custom-firmware/src/font.rs"]
+#[path = "../../firmware/custom-firmware/src/font.rs"]
 mod font;
 
 pub fn render(mask: u32, control: u32) -> [u8; 128] {

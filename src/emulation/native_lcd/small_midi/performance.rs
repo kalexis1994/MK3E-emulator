@@ -1,17 +1,17 @@
 //! Drive real IRQ handlers and consume only RF replies. Never inject decoded events.
 use super::*;
 use crate::small_profile::{SmallProfile, selected_profile};
-#[path = "../../../../native-firmware/src/performance_protocol.rs"]
+#[path = "../../../../firmware/native-firmware/src/performance_protocol.rs"]
 #[allow(dead_code)]
 pub(super) mod protocol;
 use protocol::*;
 mod adc;
-#[path = "../../../../native-firmware/src/control_protocol.rs"]
+#[path = "../../../../firmware/native-firmware/src/control_protocol.rs"]
 mod control_protocol;
 mod controls;
 mod refresh;
 #[allow(dead_code)]
-#[path = "../../../../native-firmware/src/refresh_protocol.rs"]
+#[path = "../../../../firmware/native-firmware/src/refresh_protocol.rs"]
 mod refresh_protocol;
 fn controls_profile() -> bool {
     selected_profile() >= SmallProfile::Controls

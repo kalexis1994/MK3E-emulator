@@ -9,7 +9,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::Path};
 
-#[path = "../../../custom-firmware/src/font.rs"]
+#[path = "../../../firmware/custom-firmware/src/font.rs"]
 mod font;
 
 const SOURCE: &str = "c57604bebb688f3c03d508ff5a24171fb142331edd64a1cdde815aad06dbfc93";
