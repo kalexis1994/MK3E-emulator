@@ -1,8 +1,43 @@
 # SMALL stream 0.0.16
 
 The firmware is an experimental build for the dedicated KeyLab Essential 61 mk3.
-It has passed offline checks only. The last measured device still runs
-[0.0.15](small-refresh.md). The 30 FPS target on incompressible frames remains open.
+The [hardware trial](../tests/fixtures/small-stream.json) confirmed the new
+firmware on the keyboard. The 30 FPS target on raw frames remains open.
+
+## Hardware results
+
+USBPcap matched all 61,104 bytes of the selected image over 955 blocks.
+The final DFU status was 000100000700. MCC reported completion. The port
+monitor observed reconnection with no ETW losses. Windows returned the
+101-byte SMALL configuration and both MIDI ports. The owner confirmed
+AWAITING CONNECTION and the bridge received the new timing reports.
+The comparison covers USB traffic only. No flash readback was performed.
+The capture processes stopped and the original MCC log configuration hash matched.
+
+| Scene | Frames | ACK/s | Cycle p95 | Missed deadlines | Scans/s | Lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Menu | 150 | 29.98 | 19.709 ms | 0 | 1002.4 | 0 |
+| Meters | 150 | 30.00 | 18.908 ms | 0 | 1002.4 | 0 |
+| Full | 150 | 21.79 | 46.633 ms | 150 | 1002.4 | 0 |
+| Full while playing | 900 | 21.78 | 46.571 ms | 900 | 1002.3 | 0 |
+
+Both commands returned a failed timing verdict. Raw throughput improved
+by 38% from the [0.0.15 baseline](small-refresh.md) of 15.78 ACK/s.
+All 1,050 raw cycles exceeded the 33.33 ms target. The automatic full
+cycle averaged 39.655 ms through ACK and 6.231 ms polling controls.
+Inside the ACK interval, reception averaged 6.193 ticks, remaining preparation
+13.440 ticks and LCD work with scanning 19.013 ticks. Even eliminating
+the control round trips alone would leave the average over budget.
+Measure packet decoding, framebuffer copies and SPI waits separately in
+the next experiment. Preserve the 12 µs row delay and keep the raw workload.
+
+During 900 raw updates the three middle C strikes had velocities 13, 34
+and 115. The C major chord included notes 60, 67 and 64 before the first
+chord release. All six releases arrived. Fader 1 reached both ADC endpoints
+and the encoder registered 12 left and 8 right after the start gesture.
+The two runs reported zero invalid encoder transitions. These are bridge
+measurements with synthetic scenes. Desktop rendering and optical latency
+were outside the measurement.
 
 ## What changed
 
@@ -68,9 +103,9 @@ $env:RF_EXPORT_SMALL_MIDI = '0'
 * USB image including header, 61,104 bytes, SHA-256 `3c797c8f7fa74387d3a8df2c98ae94e2788a5df3053aca0c1c5d2c53e9e5d8a8`
 * ARM payload, 61,040 bytes, SHA-256 `fabefe339cbd034a2b660e4178b95ada035a4f19a200c836cedbaf342f777b87`
 
-## Next physical trial
+## Repeating the trial
 
-After a separately coordinated installation, with Desktop, MCC and the live
+With the installed 0.0.16 and Desktop, MCC and the live
 bridge closed, use the matching executable in `out/desktop-small-016`.
 Run `rackforge-small-midi.exe refresh-check` first. This repeats the menu,
 meter and uncompressed workloads with 150 frames per scene. Compare each

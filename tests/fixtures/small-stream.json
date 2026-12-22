@@ -1,0 +1,190 @@
+{
+  "firmware": "0.0.16",
+  "monitors": {
+    "download": {
+      "archive_sha256": "6cb86e6a6eda73acec7a7d795884aaef33b143becd75e3d5c9bde4b8bf298784",
+      "product_id": 652,
+      "expected_bytes": 61104,
+      "compared_bytes": 61104,
+      "coverage_complete": true,
+      "bytes_match": true,
+      "reason": null
+    },
+    "timing": {
+      "stage": "small_lab_candidate",
+      "manifest_to_disconnect_us": 516048,
+      "detached_us": 172753,
+      "connect_to_profile_us": 290242,
+      "profile_to_language_us": null,
+      "application_entered": null
+    },
+    "dfu_pairs": 955,
+    "final_status": "000100000700",
+    "mcc_progress": {
+      "samples": 403,
+      "total_bytes": 61104,
+      "first_full_ms": 170090,
+      "entering_app_ms": 170116
+    },
+    "mcc_log_sha256": "b1a28a060f7e4421db86aa93ee32e27681169d2b903e90677860b26afbbd3147",
+    "edges_sha256": "9b50d8d8e147c498e30491a03068c5b9ccdfc07a368108c358050eb72c7daf41",
+    "status_sha256": "f387ec15d3dda6af0200e9b7916475376d29b000c8b4126a4e5897e998b1d93f",
+    "max_skew_us": 115,
+    "flash_contents_verified": false
+  },
+  "usb": {
+    "product": "RackForge SMALL MIDI",
+    "configuration_bytes": 101,
+    "refresh_hz": 30
+  },
+  "owner_observation": {
+    "awaiting_connection": true
+  },
+  "row_delay_us": 12,
+  "desktop_rendering_included": false,
+  "optical_measurement": false,
+  "automatic": {
+    "log_sha256": "864b6b7548678bea5c36414f3d9b0cbb56155f645cf03cb70b637442ecd0d463",
+    "scenes": [
+      {
+        "scene": "Menu",
+        "frames": 150,
+        "fps": 29.98,
+        "cycle_p95_us": 19709,
+        "worst_us": 20854,
+        "ack_gap_max_us": 36414,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.4,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true,
+        "host_mean_ms": {
+          "image_to_ack": 11.69,
+          "controls": 6.278
+        },
+        "device_mean_ticks": {
+          "usb_out": 0.0,
+          "after_out": 3.087,
+          "lcd_with_scans": 7.28
+        }
+      },
+      {
+        "scene": "Meters",
+        "frames": 150,
+        "fps": 30.0,
+        "cycle_p95_us": 18908,
+        "worst_us": 19338,
+        "ack_gap_max_us": 34981,
+        "missed_deadlines": 0,
+        "scans_per_s": 1002.4,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": true,
+        "host_mean_ms": {
+          "image_to_ack": 11.678,
+          "controls": 6.299
+        },
+        "device_mean_ticks": {
+          "usb_out": 0.213,
+          "after_out": 4.913,
+          "lcd_with_scans": 5.32
+        }
+      },
+      {
+        "scene": "Full",
+        "frames": 150,
+        "fps": 21.79,
+        "cycle_p95_us": 46633,
+        "worst_us": 46699,
+        "ack_gap_max_us": 46211,
+        "missed_deadlines": 150,
+        "scans_per_s": 1002.4,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": false,
+        "host_mean_ms": {
+          "image_to_ack": 39.655,
+          "controls": 6.231
+        },
+        "device_mean_ticks": {
+          "usb_out": 6.193,
+          "after_out": 13.44,
+          "lcd_with_scans": 19.013
+        }
+      }
+    ]
+  },
+  "playing": {
+    "log_sha256": "3e9be217ff1ecfb5f6f734fd3235c8e9d4c81f2b028014f236eacab775c55b4b",
+    "scenes": [
+      {
+        "scene": "Full",
+        "frames": 900,
+        "fps": 21.78,
+        "cycle_p95_us": 46571,
+        "worst_us": 49841,
+        "ack_gap_max_us": 49037,
+        "missed_deadlines": 900,
+        "scans_per_s": 1002.3,
+        "lost": 0,
+        "invalid_encoders": 0,
+        "pass": false,
+        "host_mean_ms": {
+          "image_to_ack": 39.491,
+          "controls": 6.262
+        },
+        "device_mean_ticks": {
+          "usb_out": 6.139,
+          "after_out": 13.572,
+          "lcd_with_scans": 19.008
+        }
+      }
+    ],
+    "dial_left": 12,
+    "dial_right": 8,
+    "fader_1_adc": [
+      0,
+      4095
+    ],
+    "key_attacks": [
+      {
+        "note": 60,
+        "velocity": 13,
+        "travel_ms": 164
+      },
+      {
+        "note": 60,
+        "velocity": 34,
+        "travel_ms": 37
+      },
+      {
+        "note": 60,
+        "velocity": 115,
+        "travel_ms": 4
+      },
+      {
+        "note": 60,
+        "velocity": 44,
+        "travel_ms": 26
+      },
+      {
+        "note": 67,
+        "velocity": 44,
+        "travel_ms": 26
+      },
+      {
+        "note": 64,
+        "velocity": 71,
+        "travel_ms": 16
+      }
+    ],
+    "key_releases": [
+      60,
+      60,
+      60,
+      60,
+      64,
+      67
+    ]
+  }
+}
