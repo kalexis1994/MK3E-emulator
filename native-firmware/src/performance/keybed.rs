@@ -13,6 +13,8 @@ pub(super) struct Keybed {
     blocked: [u8; 8],
     releasing: [u8; 8],
     started: [u32; 64],
+    #[cfg(fast_refresh)]
+    previous_rows: Option<[u16; 16]>,
 }
 
 impl Default for Keybed {
@@ -24,12 +26,23 @@ impl Default for Keybed {
             blocked: [255; 8],
             releasing: [0; 8],
             started: [0; 64],
+            #[cfg(fast_refresh)]
+            previous_rows: None,
         }
     }
 }
 
 impl Keybed {
     pub fn scan(&mut self, rows: [u16; 16], now: u32, events: &mut Events) {
+        // Identical pin samples still matter during the second release tick.
+        // Always run the first sample to establish held-at-start suppression.
+        #[cfg(fast_refresh)]
+        {
+            if self.previous_rows.as_ref() == Some(&rows) && self.releasing == [0; 8] {
+                return;
+            }
+            self.previous_rows = Some(rows);
+        }
         for (group, row) in ROWS.into_iter().enumerate() {
             let valid = if group == 7 { 0x1f } else { 0xff };
             let first = contacts(rows[row], valid);

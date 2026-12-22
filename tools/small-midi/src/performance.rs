@@ -7,6 +7,7 @@ pub(super) mod frame_check;
 mod live;
 pub(super) use live::LiveControls;
 mod pedal;
+pub(super) mod refresh_check;
 mod reports;
 mod timing;
 use reports::{Contacts, NoteBatch, PadReadings};
@@ -34,7 +35,7 @@ pub(super) fn check(device: &mut Device, limits: Thresholds) -> Result<()> {
     device.request(HELLO)?;
     ensure!(
         device.performance,
-        "Requires performance firmware 0.0.12 through 0.0.14"
+        "Requires performance firmware 0.0.12 through 0.0.15"
     );
     let result = monitor(device, limits);
     let release = device.request(HELLO);

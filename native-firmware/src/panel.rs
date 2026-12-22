@@ -165,4 +165,31 @@ impl Panel {
         }
         self.wait(BUSY, 0, Fault::Busy)
     }
+
+    #[cfg(fast_refresh)]
+    pub fn refresh(
+        &mut self,
+        pixels: &[u8; DISPLAY_BYTES],
+        mask: u8,
+        spans: [(u8, u8); 8],
+    ) -> Result<(), Fault> {
+        // Consume the capture FIFO before the first page and between pages.
+        // The USB ACK still means the last byte is physically off the SPI bus.
+        for (page, (start, end)) in spans.into_iter().enumerate() {
+            if mask & (1 << page) == 0 || start == end {
+                continue;
+            }
+            crate::performance::service();
+            let column = 4 + start;
+            self.send(false, &[0xb0 + page as u8])?;
+            self.send(false, &[0x10 | (column >> 4), column & 15])?;
+            let offset = page * WIDTH;
+            self.send(
+                true,
+                &pixels[offset + start as usize..offset + end as usize],
+            )?;
+        }
+        crate::performance::service();
+        Ok(())
+    }
 }

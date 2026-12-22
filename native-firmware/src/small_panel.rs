@@ -137,7 +137,7 @@ impl PanelSession {
         if self.linked {
             use crate::panel_protocol::*;
             #[cfg(performance)]
-            if packet[3] >= 14 {
+            if packet[3] >= 14 && !(cfg!(fast_refresh) && packet[3] == 28) {
                 return crate::performance::exchange(packet, reply);
             }
             match packet[3] {
@@ -157,15 +157,36 @@ impl PanelSession {
                 _ => {}
             }
         }
+        #[cfg(fast_refresh)]
+        let mut expanded = [0; crate::small_wire::MAX_PACKET];
+        #[cfg(fast_refresh)]
+        let mut spans = crate::refresh_protocol::FULL_WIDTH;
+        #[cfg(fast_refresh)]
+        let packet = if packet[3] == crate::refresh_protocol::PATCH {
+            let size = crate::refresh_protocol::expand(
+                packet,
+                terminal.committed_pixels()?,
+                &mut expanded,
+                &mut spans,
+            )?;
+            &expanded[..size]
+        } else {
+            packet
+        };
         let was_active = terminal.active();
         terminal.exchange(
             packet,
             |lcd, mask, colors| {
                 if mask != 0 {
+                    #[cfg(fast_refresh)]
+                    Panel::default().refresh(&lcd.bytes, mask, spans).ok()?;
+                    #[cfg(not(fast_refresh))]
                     Panel::default().frame(&lcd.bytes, mask).ok()?;
                 }
-                self.colors = colors;
-                self.refresh_lights();
+                if !cfg!(fast_refresh) || self.colors != colors {
+                    self.colors = colors;
+                    self.refresh_lights();
+                }
                 Some(())
             },
             |kind, body| {

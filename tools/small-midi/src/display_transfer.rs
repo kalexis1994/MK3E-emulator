@@ -16,11 +16,12 @@ impl DisplayTransfer {
         scanning: bool,
     ) -> Result<Vec<u8>> {
         // The first frame must be complete. Scanning starts after that frame.
-        let parts = if scanning && request != POLL && request[10].count_ones() > 4 {
-            Some(split(request)?)
-        } else {
-            None
-        };
+        let parts =
+            if scanning && !device.refresh && request != POLL && request[10].count_ones() > 4 {
+                Some(split(request)?)
+            } else {
+                None
+            };
         let mut reply = if let Some([first, second]) = parts {
             let ack = device.request(&first)?;
             self.gestures.extend(&ack[10..]);
@@ -44,7 +45,7 @@ impl DisplayTransfer {
 
 /// The frame router has already validated the mask and page payload.
 /// The second transfer consumes one extra USB sequence, invisible to Desktop.
-fn split(request: &[u8]) -> Result<[Vec<u8>; 2]> {
+pub(crate) fn split(request: &[u8]) -> Result<[Vec<u8>; 2]> {
     let mut remaining = request[10];
     for _ in 0..4 {
         remaining &= remaining - 1;

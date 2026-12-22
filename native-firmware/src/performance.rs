@@ -123,5 +123,7 @@ pub fn exchange(packet: &[u8], reply: &mut [u8; 36]) -> Option<usize> {
 
 #[cfg(aux_controls)]
 mod controls;
-#[cfg(aux_controls)]
+#[cfg(all(aux_controls, not(fast_refresh)))]
 pub use crate::control_protocol::CAPABILITIES;
+#[cfg(fast_refresh)]
+pub use crate::refresh_protocol::CAPABILITIES;

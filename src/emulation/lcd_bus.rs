@@ -18,6 +18,8 @@ pub(super) struct Bus {
     bytes: Vec<u8>,
     busy: bool,
     pub stalled: bool,
+    #[cfg(test)]
+    pub allow_column_spans: bool,
     pub transfers: Vec<PanelTransfer>,
     pub reset: Vec<bool>,
     pub polls: usize,
@@ -71,6 +73,10 @@ impl Bus {
                         let transfer = match (old & DC != 0, bytes.len()) {
                             (false, 1..=2) => PanelTransfer::Command(bytes),
                             (true, WIDTH) => PanelTransfer::Data(bytes),
+                            #[cfg(test)]
+                            (true, 1..WIDTH) if self.allow_column_spans => {
+                                PanelTransfer::Data(bytes)
+                            }
                             _ => bail!("Malformed LCD transfer"),
                         };
                         self.transfers.push(transfer);

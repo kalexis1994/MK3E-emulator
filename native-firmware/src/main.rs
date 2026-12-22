@@ -211,3 +211,5 @@ mod performance_protocol;
 mod settling_protocol;
 #[cfg(aux_controls)]
 mod control_protocol;
+#[cfg(fast_refresh)]
+mod refresh_protocol;

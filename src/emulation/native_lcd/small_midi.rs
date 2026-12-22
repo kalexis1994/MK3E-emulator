@@ -8,7 +8,7 @@ mod wire;
 fn panel_profile() -> bool {
     matches!(
         option_env!("RF_SMALL_MIDI"),
-        Some("panel" | "surface" | "performance" | "velocity" | "controls")
+        Some("panel" | "surface" | "performance" | "velocity" | "controls" | "refresh")
     )
 }
 
@@ -41,6 +41,15 @@ fn enumerate(cpu: &mut Cpu<'_>) -> Result<()> {
 }
 
 fn exchange(cpu: &mut Cpu<'_>, packet: &[u8], corrupt: bool) -> Result<Vec<u8>> {
+    exchange_with_service(cpu, packet, corrupt, interrupt::service)
+}
+
+fn exchange_with_service(
+    cpu: &mut Cpu<'_>,
+    packet: &[u8],
+    corrupt: bool,
+    mut service: impl FnMut(&mut Cpu<'_>) -> Result<()>,
+) -> Result<Vec<u8>> {
     let mut sysex = [0; wire::MAX_SYSEX];
     let count = wire::encode(packet, &mut sysex).context("SysEx packet")?;
     if corrupt {
@@ -51,7 +60,7 @@ fn exchange(cpu: &mut Cpu<'_>, packet: &[u8], corrupt: bool) -> Result<Vec<u8>> 
     for chunk in events[..size].chunks(64) {
         ensure!(usb::out(cpu, chunk)?, "NAK on OUT");
         usb::dispatch(cpu)?;
-        interrupt::service(cpu)?;
+        service(cpu)?;
     }
     let answer = usb::receive(cpu)?;
     let mut received = Vec::new();
@@ -139,7 +148,7 @@ fn verify_small_midi_display() -> Result<()> {
     ensure!(
         matches!(
             option_env!("RF_SMALL_MIDI"),
-            Some("1" | "panel" | "surface" | "performance" | "velocity" | "controls")
+            Some("1" | "panel" | "surface" | "performance" | "velocity" | "controls" | "refresh")
         ) && cfg!(feature = "private-usb-test"),
         "Wrong profile"
     );

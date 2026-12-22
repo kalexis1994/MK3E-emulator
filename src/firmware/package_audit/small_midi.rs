@@ -13,24 +13,32 @@ const DISPLAY_REPLAY_FINGERPRINT: &str =
 const PANEL_FINGERPRINT: &str = "377296e97730b85df3485577d46c923470b083600a545c85c8b2481b9a490391";
 // Only five Rust panic line numbers moved in the 0.0.10 offline rebuild.
 const PANEL_REPLAY_FINGERPRINT: &str =
-    "4b9d099fc579d17ad36634293e63fab93b5cdbb5700d126bac692c6688405b31";
+    "54eed4e71614c2f50e99f3355d572d59e8ddb5b4e2d882a8c83876146725033a";
 const SURFACE_FINGERPRINT: &str =
     "426c5ad523893eadaaed234cce887fb430eba9ba4f0a2856c7daae465315bd2b";
 // Four panic line numbers moved in small_panel.rs. Preserve the installed 0.0.11 package.
 const SURFACE_REPLAY_FINGERPRINT: &str =
-    "cc34a5781aec9f220b18bc0244999c98404797ef40810fbf55fe8ee544fc7353";
+    "b25a233acfe80c59bcc05b6d6ff36f3e8f73769bacbebf382cce908a9da2c139";
 const PERFORMANCE_FINGERPRINT: &str =
     "494629a56610ae6dbac61d5f39a81f527727dec5bf2af56bbcb20d0f509f5a2e";
-// Only the performance.rs panic line at offset 23740 changed (66 to 89).
+// Four panic line numbers moved (23044, 23740, 23932, 23948).
 const PERFORMANCE_REPLAY_FINGERPRINT: &str =
-    "fa4199647a363216b15be3c2ade4c98582dbbc161f0ba524816f01ea494e917e";
+    "453e0b54e1d5b2e77b8fc51904655f58fb02b643a8833edcd6623cf53eef34ce";
 const VELOCITY_FINGERPRINT: &str =
     "8655a951a15291eee05f801cdc3357393792fe1cf010f9a61f0b91a08c2cb962";
-// Only the panic line numbers in performance.rs and capture.rs moved (offsets 24072, 24668).
+// Five panic line numbers moved (24072, 24588, 24668, 26572, 26588).
 const VELOCITY_REPLAY_FINGERPRINT: &str =
-    "caf1199510e0c884392745cf9fa49cd2a87f526a0c32ddaadd582839be188e70";
+    "faa848f9c90dd70a711460832e124b7db0b46e61d0f5f29f953cfc48fed0641b";
 const CONTROLS_FINGERPRINT: &str =
     "e155465bebd8654c99846d5db8de0baa47267625dd2496078b6b3923ee051a5c";
+// Three panic locations moved in small_panel.rs and keybed.rs (25600, 27512, 27528).
+const CONTROLS_REPLAY_FINGERPRINT: &str =
+    "369bd47a9d10f2228a19c663e8a5cd54a13513c0209e374a387c0106d4fef022";
+const REFRESH_FINGERPRINT: &str =
+    "71ab22c15a728843dfbc8c3872ab14328079e69ac512f8cddcaae825ef9b9d03";
+fn refresh_profile() -> bool {
+    option_env!("RF_SMALL_MIDI") == Some("refresh")
+}
 fn controls_profile() -> bool {
     option_env!("RF_SMALL_MIDI") == Some("controls")
 }
@@ -55,7 +63,8 @@ pub(crate) struct DisplayPackage {
 impl DisplayPackage {
     pub(crate) fn save(self) -> Result<()> {
         ensure!(
-            controls_profile()
+            (refresh_profile() && digest(&self.application) == REFRESH_FINGERPRINT)
+                || (controls_profile() && digest(&self.application) == CONTROLS_FINGERPRINT)
                 || (velocity_profile() && digest(&self.application) == VELOCITY_FINGERPRINT)
                 || (performance_profile() && digest(&self.application) == PERFORMANCE_FINGERPRINT)
                 || (surface_profile() && digest(&self.application) == SURFACE_FINGERPRINT)
@@ -63,7 +72,9 @@ impl DisplayPackage {
                 || digest(&self.application) == DISPLAY_FINGERPRINT,
             "Use the preserved package for historical SMALL profiles"
         );
-        let output = Path::new(if controls_profile() {
+        let output = Path::new(if refresh_profile() {
+            "out/small-refresh-015"
+        } else if controls_profile() {
             "out/small-controls-014"
         } else if velocity_profile() {
             "out/small-velocity-013"
@@ -77,7 +88,9 @@ impl DisplayPackage {
             "out/small-midi-009"
         });
         std::fs::create_dir_all(output)?;
-        let path = output.join(if controls_profile() {
+        let path = output.join(if refresh_profile() {
+            "RackForge-61-REFRESH-0.0.15.kle3"
+        } else if controls_profile() {
             "RackForge-61-CONTROLS-0.0.14.kle3"
         } else if velocity_profile() {
             "RackForge-61-VELOCITY-0.0.13.kle3"
@@ -100,11 +113,17 @@ impl DisplayPackage {
 }
 
 pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
-    let (version, name, fingerprint) = if controls_profile() {
+    let (version, name, fingerprint) = if refresh_profile() {
+        (
+            "0.0.15",
+            "RackForge_61_REFRESH__fw0_0_15_1__2026_12_21.bin",
+            REFRESH_FINGERPRINT,
+        )
+    } else if controls_profile() {
         (
             "0.0.14",
             "RackForge_61_CONTROLS__fw0_0_14_1__2026_12_21.bin",
-            CONTROLS_FINGERPRINT,
+            CONTROLS_REPLAY_FINGERPRINT,
         )
     } else if velocity_profile() {
         (
@@ -141,7 +160,9 @@ pub(crate) fn small_midi_package() -> Result<DisplayPackage> {
         cfg!(feature = "private-usb-test")
             && matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("1" | "panel" | "surface" | "performance" | "velocity" | "controls")
+                Some(
+                    "1" | "panel" | "surface" | "performance" | "velocity" | "controls" | "refresh"
+                )
             )
             && digest(NATIVE) == fingerprint
             && NATIVE.len().is_multiple_of(8),

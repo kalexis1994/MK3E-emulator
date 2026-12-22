@@ -18,7 +18,10 @@ fn present(device: &mut Device, step: u8, pages: usize) -> Result<()> {
 
 pub(crate) fn run(device: &mut Device) -> Result<()> {
     device.request(HELLO)?;
-    ensure!(device.controls, "Expected 0.0.14");
+    ensure!(
+        device.controls && !device.refresh,
+        "Expected 0.0.14. Use refresh-check for 0.0.15"
+    );
     present(device, 0, 8)?;
     let result = measure(device);
     let release = device.request(HELLO);

@@ -80,4 +80,10 @@ impl Terminal {
         self.sequence = seq;
         Some((mask, colors))
     }
+
+    /// Only a committed screen is a valid base for a differential update.
+    #[allow(dead_code)] // Only the physical refresh profile reads the base.
+    pub fn committed_pixels(&self) -> Option<&[u8; 1024]> {
+        self.active().then_some(&self.display.bytes)
+    }
 }

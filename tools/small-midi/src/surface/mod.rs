@@ -136,6 +136,10 @@ pub(super) struct LiveSurface {
     sent: Option<Colors>,
 }
 impl LiveSurface {
+    pub(crate) fn check_switches(device: &mut Device) -> Result<()> {
+        device.switches().map(|_| ())
+    }
+
     pub fn reset_bindings(&mut self) {
         self.bindings = Bindings::default();
         self.pending.clear();

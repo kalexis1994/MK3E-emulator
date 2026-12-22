@@ -10,6 +10,7 @@ mod demo;
 mod display_transfer;
 #[path = "../../../custom-firmware/src/font.rs"]
 mod font;
+mod frame_patch;
 mod frame_route;
 mod gallery;
 mod mapping;
@@ -22,6 +23,9 @@ mod panel_settings;
 mod performance;
 #[path = "../../../native-firmware/src/performance_protocol.rs"]
 mod performance_protocol;
+#[path = "../../../native-firmware/src/refresh_protocol.rs"]
+#[allow(dead_code)]
+mod refresh_protocol;
 #[path = "../../../native-firmware/src/settling_protocol.rs"]
 mod settling_protocol;
 mod surface;
@@ -50,6 +54,8 @@ struct Device {
     performance: bool,
     adjustable_settling: bool,
     controls: bool,
+    refresh: bool,
+    base: frame_patch::CommittedFrame,
 }
 impl Device {
     fn open(mut input: MidiInput, output: MidiOutput) -> Result<Self> {
@@ -94,6 +100,8 @@ impl Device {
             performance: false,
             adjustable_settling: false,
             controls: false,
+            refresh: false,
+            base: Default::default(),
         })
     }
     fn exchange_raw(&mut self, packet: &[u8]) -> Result<Vec<u8>> {
@@ -116,18 +124,27 @@ impl Device {
                     && packet.len() == 6 + u16::from_le_bytes([packet[4], packet[5]]) as usize),
             "Invalid SMALL request"
         );
-        let reply = self.exchange_raw(packet)?;
+        let patch = if self.refresh && packet[3] == 3 {
+            self.base.encode(packet)
+        } else {
+            None
+        };
+        let reply = self.exchange_raw(patch.as_deref().unwrap_or(packet))?;
         if packet == HELLO {
-            self.controls = reply == control_protocol::CAPABILITIES;
+            self.base = Default::default();
+            self.sequence = 0;
+            self.refresh = reply == refresh_protocol::CAPABILITIES;
+            self.controls = self.refresh || reply == control_protocol::CAPABILITIES;
             self.adjustable_settling = self.controls || reply == settling_protocol::CAPABILITIES;
             self.performance =
                 self.adjustable_settling || reply == performance_protocol::CAPABILITIES;
             self.surface = self.performance || reply == panel_protocol::CAPABILITIES;
             self.panel = self.surface || reply == PANEL_CAPS;
-            self.sequence = 0;
             ensure!(reply == CAPS || self.panel, "Expected SMALL capabilities");
             if self.surface {
-                return Ok(PANEL_CAPS.to_vec());
+                let mut caps = PANEL_CAPS.to_vec();
+                caps[11] = reply[11];
+                return Ok(caps);
             }
         } else if let Some(settings) = config {
             let mut expected = settings.packet();
@@ -141,13 +158,16 @@ impl Device {
                     && reply[10..].iter().all(|code| (1..=11).contains(code)),
                 "Panel rejected the update or sent invalid gestures"
             );
-            if packet != POLL {
-                self.sequence = u32::from_le_bytes(packet[6..10].try_into()?);
+            let expected = if packet == POLL {
+                self.sequence
+            } else {
+                u32::from_le_bytes(packet[6..10].try_into()?)
+            };
+            ensure!(reply[6..10] == expected.to_le_bytes(), "Wrong sequence");
+            if self.refresh && packet != POLL {
+                self.base.commit(packet);
             }
-            ensure!(
-                reply[6..10] == self.sequence.to_le_bytes(),
-                "Wrong sequence"
-            );
+            self.sequence = expected;
         }
         Ok(reply)
     }
@@ -179,6 +199,9 @@ fn main() -> Result<()> {
         }
         Some("demo") => demo::run(&mut Device::open(input, output)?)?,
         Some("panel-check") => panel_check::run(&mut Device::open(input, output)?)?,
+        Some("refresh-check") => {
+            performance::refresh_check::run(&mut Device::open(input, output)?)?
+        }
         Some("frame-check") => performance::frame_check::run(&mut Device::open(input, output)?)?,
         Some("performance-check") => {
             let thresholds = performance::settings(std::env::args().skip(2))?;
@@ -194,7 +217,7 @@ fn main() -> Result<()> {
         )?,
         Some("bridge") => bridge::run(&mut Device::open(input, output)?)?,
         _ => bail!(
-            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, performance-check or bridge"
+            "Expected ports, demo, panel-check, surface-check, switch-check, frame-check, refresh-check, performance-check or bridge"
         ),
     }
     Ok(())

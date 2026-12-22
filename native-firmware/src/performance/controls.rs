@@ -16,6 +16,7 @@ pub(super) fn configure() {
     modify(PORT_C, 0xffff_c000, 0x5540_0000);
 }
 
+#[cfg_attr(fast_refresh, inline(never))]
 fn read_phases() -> u32 {
     let mut packed = 0;
     for row in 0..5 {
@@ -86,6 +87,9 @@ impl Controls {
         let Some(previous) = self.latest.replace(sample) else {
             return;
         };
+        if cfg!(fast_refresh) && previous.phases == sample.phases {
+            return;
+        }
         for (index, total) in self.transitions.iter_mut().enumerate() {
             let shift = 2 * index;
             let old = (previous.phases >> shift) & 3;

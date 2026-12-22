@@ -439,7 +439,9 @@ pub(super) fn receive(cpu: &mut Cpu<'_>) -> Result<Vec<u8>> {
         descriptor & 0xffff == 192
             && (6..=if matches!(
                 option_env!("RF_SMALL_MIDI"),
-                Some("1" | "panel" | "surface" | "performance" | "velocity" | "controls")
+                Some(
+                    "1" | "panel" | "surface" | "performance" | "velocity" | "controls" | "refresh"
+                )
             ) {
                 64
             } else {

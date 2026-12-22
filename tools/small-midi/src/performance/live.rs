@@ -24,9 +24,8 @@ impl LiveControls {
         if !self.armed {
             let fault = arm(device, settings(std::iter::empty())?)?;
             anyhow::ensure!(fault == 0, "Control ADC fault {fault}");
-            // This mode only uses positions and turns. Key velocity diagnostics
-            // always start a separate session with the original 12 us delay.
-            if !super::timing::set_delay(device, 3)? {
+            // Only the older 0.0.14 bridge needs the shorter settling time.
+            if !device.refresh && !super::timing::set_delay(device, 3)? {
                 eprintln!("SMALL scan adjustment pending. Release all keys.");
             }
             self.armed = true;

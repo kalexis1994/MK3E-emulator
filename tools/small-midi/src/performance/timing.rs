@@ -91,6 +91,15 @@ pub(super) fn set_delay(device: &mut Device, delay: u8) -> Result<bool> {
     Ok(timing.active == delay)
 }
 
+pub(super) fn scan_count(device: &mut Device) -> Result<u32> {
+    let timing = Timing::decode(&device.exchange_raw(READ_TIMING)?)?;
+    ensure!(
+        timing.active == DEFAULT_US && timing.requested == DEFAULT_US,
+        "Unexpected settling time"
+    );
+    Ok(timing.scans)
+}
+
 pub(super) struct LiveTiming {
     path: PathBuf,
     last_poll: Instant,
