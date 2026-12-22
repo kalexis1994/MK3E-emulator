@@ -3,6 +3,9 @@ use super::{Device, HELLO, performance_protocol::*};
 use anyhow::{Result, ensure};
 use std::time::{Duration, Instant};
 mod controls;
+pub(super) mod frame_check;
+mod live;
+pub(super) use live::LiveControls;
 mod pedal;
 mod reports;
 mod timing;
@@ -41,7 +44,7 @@ pub(super) fn check(device: &mut Device, limits: Thresholds) -> Result<()> {
     Ok(())
 }
 
-fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
+fn arm(device: &mut Device, limits: Thresholds) -> Result<u8> {
     let mut command = limits.packet();
     let reply = device.exchange_raw(&command)?;
     command[3] = 15;
@@ -50,9 +53,14 @@ fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
         reply.len() == 11 && reply.starts_with(&command) && reply[10] <= 1,
         "Invalid performance handshake"
     );
+    Ok(reply[10])
+}
+
+fn monitor(device: &mut Device, limits: Thresholds) -> Result<()> {
+    let fault = arm(device, limits)?;
     println!(
         "Performance scanner active for 300 seconds. Attack {} release {}. ADC fault {}",
-        limits.attack, limits.release, reply[10]
+        limits.attack, limits.release, fault
     );
     let stop = std::env::var_os("RF_PANEL_STOP_FILE").map(std::path::PathBuf::from);
     let mut timing = timing::LiveTiming::connect(device)?;

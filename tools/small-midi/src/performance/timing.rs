@@ -74,6 +74,23 @@ impl Timing {
     }
 }
 
+pub(super) fn set_delay(device: &mut Device, delay: u8) -> Result<bool> {
+    let request = write_timing(delay).context("Invalid delay")?;
+    let mut timing = Timing::decode(&device.exchange_raw(&request)?)?;
+    // The firmware applies the setting only when the capture queue is
+    // empty and all keys are released. Allow a quiet interval to catch up.
+    for wait_ms in [100, 300] {
+        ensure!(timing.requested == delay, "Unconfirmed row timing");
+        if timing.active == delay {
+            return Ok(true);
+        }
+        std::thread::sleep(Duration::from_millis(wait_ms));
+        timing = Timing::decode(&device.exchange_raw(READ_TIMING)?)?;
+    }
+    ensure!(timing.requested == delay, "Unconfirmed row timing");
+    Ok(timing.active == delay)
+}
+
 pub(super) struct LiveTiming {
     path: PathBuf,
     last_poll: Instant,

@@ -31,6 +31,44 @@ fn words<const N: usize>(bytes: &[u8]) -> [u16; N] {
     std::array::from_fn(|i| u16::from_le_bytes([bytes[10 + i * 2], bytes[11 + i * 2]]))
 }
 
+pub(super) fn analog_sample(bytes: &[u8]) -> Result<Option<(u32, [u16; 12])>> {
+    let Some(tick) = page(bytes, 25)? else {
+        return Ok(None);
+    };
+    ensure!(bytes[34] == 0, "Control ADC fault {}", bytes[34]);
+    let raw = words::<12>(bytes);
+    ensure!(
+        raw.iter().all(|&x| x <= 4095),
+        "Invalid 12-bit control reading"
+    );
+    Ok(Some((tick, raw)))
+}
+
+pub(super) struct RotarySample {
+    pub tick: u32,
+    pub invalid: u16,
+    pub phases: u32,
+    pub counters: [i16; 9],
+}
+
+pub(super) fn rotary_sample(bytes: &[u8]) -> Result<Option<RotarySample>> {
+    let Some(tick) = page(bytes, 27)? else {
+        return Ok(None);
+    };
+    let invalid = u16::from_le_bytes(bytes[28..30].try_into()?);
+    let phases = u32::from_le_bytes(bytes[30..34].try_into()?);
+    ensure!(
+        invalid < 512 && phases < 1 << 18 && bytes[34] == 0,
+        "Invalid encoder report"
+    );
+    Ok(Some(RotarySample {
+        tick,
+        invalid,
+        phases,
+        counters: words::<9>(bytes).map(|v| v as i16),
+    }))
+}
+
 #[derive(Default)]
 pub(super) struct Monitor {
     pedal: pedal::Pedal,
@@ -52,15 +90,9 @@ impl Monitor {
     }
 
     fn analog(&mut self, bytes: &[u8]) -> Result<()> {
-        let Some(tick) = page(bytes, 25)? else {
+        let Some((tick, raw)) = analog_sample(bytes)? else {
             return Ok(());
         };
-        ensure!(bytes[34] == 0, "Control ADC fault {}", bytes[34]);
-        let raw = words::<12>(bytes);
-        ensure!(
-            raw.iter().all(|&x| x <= 4095),
-            "Invalid 12-bit control reading"
-        );
         self.pedal.observe(tick, raw[11]);
         let initial = self.baseline.is_none();
         if initial {
@@ -80,20 +112,20 @@ impl Monitor {
     }
 
     fn rotary(&mut self, bytes: &[u8]) -> Result<()> {
-        let Some(tick) = page(bytes, 27)? else {
+        let Some(RotarySample {
+            tick,
+            invalid,
+            phases,
+            counters,
+        }) = rotary_sample(bytes)?
+        else {
             return Ok(());
         };
-        let invalid = u16::from_le_bytes(bytes[28..30].try_into()?);
-        let phases = u32::from_le_bytes(bytes[30..34].try_into()?);
-        ensure!(
-            invalid < 512 && phases < 1 << 18 && bytes[34] == 0,
-            "Invalid encoder report"
-        );
         if invalid != self.invalid {
             println!("{tick} ms encoder diagonal transitions mask={invalid:03x}");
             self.invalid = invalid;
         }
-        for (i, current) in words::<9>(bytes).map(|v| v as i16).into_iter().enumerate() {
+        for (i, current) in counters.into_iter().enumerate() {
             // One poll interval is much shorter than a half counter wrap at 1 kHz.
             let change = current.wrapping_sub(self.previous[i]);
             self.previous[i] = current;

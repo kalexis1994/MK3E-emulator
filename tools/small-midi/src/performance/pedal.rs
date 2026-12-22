@@ -117,6 +117,13 @@ impl Pedal {
         Ok(())
     }
 
+    /// Snapshot the current position on link or profile changes.
+    pub(super) fn changed_value(&mut self, raw: u16) -> Option<u8> {
+        let value = self.profile.value(raw, self.previous)?;
+        let before = self.previous.replace(value)?;
+        (before != value).then_some(value)
+    }
+
     pub(super) fn observe(&mut self, tick: u32, raw: u16) {
         if let Some(value) = self.profile.value(raw, self.previous)
             && self.previous.replace(value) != Some(value)

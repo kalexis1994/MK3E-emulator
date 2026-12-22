@@ -19,6 +19,9 @@ pub(super) fn session(
     let mut profile = mapping::Profile::new()?;
     let mut route = frame_route::FrameRoute::default();
     let mut surface = surface::LiveSurface::default();
+    let mut controls = performance::LiveControls::default();
+    let mut display = display_transfer::DisplayTransfer::default();
+    let mut offer_controls = false;
     let scripted = std::env::var("RF_SMALL_GALLERY").as_deref() == Ok("1");
     loop {
         let mut packet = vec![0; 6];
@@ -41,7 +44,17 @@ pub(super) fn session(
             } else {
                 println!("Physical panel linked.");
             }
+            offer_controls = device.controls
+                && !scripted
+                && std::env::var("RF_SMALL_CONTROLS").as_deref() == Ok("1");
+            if offer_controls {
+                // This extension is local. The USB protocol stays unchanged.
+                reply[4] += 1;
+                reply.push(1);
+            }
             linked = true;
+        } else if offer_controls && packet == b"RF\x01\x40\0\0" {
+            reply = controls.poll(device)?;
         } else {
             if device.panel && !scripted {
                 let old = profile.active.settings;
@@ -54,7 +67,7 @@ pub(super) fn session(
                 }
             }
             let request = route.forward(&packet, &profile.active, device.sequence)?;
-            reply = device.request(&request)?;
+            reply = display.exchange(device, &request, controls.armed())?;
             reply[6..10].copy_from_slice(&route.desktop_sequence.to_le_bytes());
             if packet[3] == 3 {
                 finish = committed(&packet)?;

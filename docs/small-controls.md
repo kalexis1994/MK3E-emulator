@@ -62,6 +62,71 @@ The bridge checks [pedal.txt](../tools/small-midi/pedal.txt) beside the executab
 
 Both calibrated profiles accept either endpoint order. Invalid edits preserve the previous profile. Calibration runs on the PC and writes nothing to flash. Changing profiles cannot add intermediate values if the pedal input only delivers two levels.
 
+## Live Desktop controls
+
+Use the matched **Start SMALL.cmd** launcher with 0.0.14 and select
+**Session → Link KeyLab**. Leave the bridge console open. Desktop resolves the
+KeyLab Essential mk3 controller map and the existing 61-key session links
+for the current plugin. Use MIDI Learn only for new assignments.
+Absolute controls follow Desktop's takeover
+setting. The gallery stays isolated. No instrument notes are routed by this bridge.
+
+The launcher sets `RF_SMALL_CONTROLS=1` for the bridge. Leave it unset with
+legacy Desktop builds. Only a controls-capable device offers the extra
+capability byte 1 after the six display bytes. A local empty request 0x40
+arms scanning on first use. Reply 0x41 carries zero or more three-byte
+records, one index and one unsigned little-endian 16-bit value each.
+These packets stay on loopback. The keyboard still uses the original USB
+commands. Initial readings on each link establish a silent baseline.
+
+| Index | Control | Desktop input on channel 1 |
+| --- | --- | --- |
+| 0–8 | Faders | CC 105–113 |
+| 9 | Pitch | 14-bit bend centered at 8192 |
+| 10 | Modulation | CC 1 |
+| 11 | Pedal | CC 64 only with a calibrated pedal.txt |
+| 12–20 | Knobs | CC 96–104 |
+
+Faders use the full ADC span. Wheel limits and center use the initial
+measurements above. Knobs use four transitions per step and signed
+seven-bit two's complement. The assumed leftward sign is provisional.
+Use the link's invert setting if necessary. Confirm hardware direction
+and endpoints before treating these as final calibrations.
+
+## LCD timing with scanning active
+
+The first Desktop preview closed the panel session when the unused note
+queue reported a loss. This sent a fresh Hello, which clears all lamps.
+The counter includes missed 1 kHz scans as well as dropped note events.
+It cannot say how many keys were played. The bridge now validates and drains
+the queue, logs gaps and keeps the independent panel session. Diagnostics
+that consume notes still reject any loss.
+
+The opt-in `frame-check` command compares the same full LCD workload on
+0.0.14. Close Desktop and the bridge and release the keys first. One
+physical trial with six frames per setting produced the following medians.
+The cycle includes the display, notes, ADC, rotary and switch requests.
+
+| Row delay | Pages per transfer | Display | Whole cycle | Frames reporting gaps |
+| --- | --- | --- | --- | --- |
+| 12 µs | 8 | 338 ms | 402 ms | 6/6 |
+| 6 µs | 8 | 78 ms | 121 ms | 6/6 |
+| 3 µs | 8 | 60 ms | 90 ms | 6/6 |
+| 3 µs | 4 | 85 ms | 114 ms | 0/6 |
+| 3 µs | 2 | 107 ms | 129 ms | 0/6 |
+
+The live link sends its initial full image before arming. It requests
+3 µs with a quiet interval for the queue to empty, then sends up to four
+dirty pages per transfer. Each physical transfer validates its own
+sequence and preserves gestures. Desktop sees one acknowledgement per
+logical image. The diagnostic session still starts at 12 µs. Key velocity
+and musical performance at 3 µs have not been validated.
+
+In a separate end-to-end bridge check, 57 frames and 12 polls completed in
+one session with no reported loss. Median cycles after startup were 114 ms
+for a full image, 41 ms for two pages and 14 ms for unchanged content.
+The test kept the controls at rest and did not measure finger-to-LCD latency.
+
 ## Offline verification
 
 ```powershell

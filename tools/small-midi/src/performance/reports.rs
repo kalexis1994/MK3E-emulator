@@ -84,15 +84,28 @@ pub(super) struct Note {
 pub(super) struct NoteBatch {
     pub tick: u32,
     pub events: Vec<Note>,
+    pub lost: u16,
 }
 impl NoteBatch {
     pub fn parse(reply: &[u8]) -> Result<Self> {
+        let batch = Self::drain(reply)?;
+        anyhow::ensure!(
+            batch.lost == 0,
+            "Lost {} performance events. Restart to resynchronize.",
+            batch.lost
+        );
+        Ok(batch)
+    }
+
+    /// LCD sessions consume no notes. A gap still matters for diagnostics,
+    /// but cannot invalidate an independent panel or position snapshot.
+    pub fn drain(reply: &[u8]) -> Result<Self> {
         let tick = timestamp(reply, 21)?;
         ensure!(
             reply.len() >= 12 && reply.len().is_multiple_of(6),
             "Invalid note batch"
         );
-        check_loss(&reply[10..12])?;
+        let lost = u16::from_le_bytes(reply[10..12].try_into()?);
         let mut events = Vec::new();
         for entry in reply[12..].chunks_exact(6) {
             let message: [u8; 3] = entry[..3].try_into()?;
@@ -115,7 +128,7 @@ impl NoteBatch {
                 measurement,
             });
         }
-        Ok(Self { tick, events })
+        Ok(Self { tick, events, lost })
     }
 }
 
@@ -133,10 +146,14 @@ mod tests {
         for size in 0..reply.len() {
             assert!(NoteBatch::parse(&reply[..size]).is_err());
         }
-        reply[10] = 1;
-        assert!(NoteBatch::parse(&reply).is_err());
+        for loss in [4, 5, 7] {
+            reply[10] = loss;
+            assert_eq!(NoteBatch::drain(&reply).unwrap().lost, u16::from(loss));
+            assert!(NoteBatch::parse(&reply).is_err());
+        }
         reply[10] = 0;
         reply[13] = 97;
+        assert!(NoteBatch::drain(&reply).is_err());
         assert!(NoteBatch::parse(&reply).is_err());
         reply[12] = 0x99;
         reply[13] = 36;
