@@ -6,7 +6,7 @@ A local Rust workspace for the Arturia KeyLab Essential 61 mk3, build 746. The a
 
 Use [0.0.17 display DMA](docs/small-dma.md) with the dedicated 61-key
 controller. The matching local bundle is in `out/desktop-small-017`.
-Launch **Start SMALL.cmd**, keep the bridge open, and select **Settings
+Launch **rackforge.exe** directly. Choose the automatic controller destination in **Settings
 → Screen → SMALL output** in RackForge Desktop. Choose **Session** for
 live control or **Components** for isolated examples. The controller
 remains linked when changing pages. Turn the switch off to end the link.
@@ -15,7 +15,7 @@ remains linked when changing pages. Turn the switch off to end the link.
 * [Build profiles](build_support/small_profile.rs) select cumulative firmware features.
 * [Reviewed releases](src/firmware/package_audit/small_midi/releases.rs) bind package names to firmware fingerprints.
 * `src/emulation/native_lcd` exercises the actual ARM image.
-* `tools/small-midi` is the USB MIDI bridge and the source for the launcher and settings.
+* `tools/small-midi` provides standalone diagnostics and legacy protocol fixtures. Turn SMALL off before using the diagnostics. Desktop supervises the Arturia .rfcontroller, which owns USB in the sibling rfcontroller-arturia-keylab-essential-mk3 repository.
 * `tests/fixtures` holds portable measurements. Local captures and firmware stay outside Git.
 
 Run `./verify-small.ps1` for offline checks of the default guest, the bridge

@@ -115,7 +115,7 @@ refuses to overwrite an existing file.
 
 ## Hardware check
 
-Use `out/desktop-small-017` for the updated bridge. HELLO adds one capability
+Use the Arturia controller destination in `out/desktop-small-017/rackforge.exe`. Disable SMALL output before using the standalone diagnostics. HELLO adds one capability
 byte. The new bridge also recognizes 0.0.16. The existing timing report stays
 unchanged. Linked request 31 (empty) returns type 32 with five cumulative
 little-endian u32 values in order. They count decode ticks for display
